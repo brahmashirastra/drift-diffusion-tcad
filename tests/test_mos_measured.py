@@ -22,9 +22,8 @@ import numpy as np
 import pytest
 
 from drift_diffusion_tcad.constants import get_constants
-
-mos_cv_mod = pytest.importorskip("drift_diffusion_tcad.mos.quasi_static")  # D5 module (d5-mos)
-from drift_diffusion_tcad.mos.analytic import MOSStack  # noqa: E402
+from drift_diffusion_tcad.mos import quasi_static as mos_cv_mod
+from drift_diffusion_tcad.mos.analytic import MOSStack
 
 pytestmark = pytest.mark.measured
 
@@ -71,9 +70,12 @@ def test_bk_calibration(bk):
     assert abs(bk["cox_a"] * 1e12 - 138.20) < 0.1
 
 
-def test_bk_hf_within_3pct(bk):
-    """One V_FB shift, then |dC| <= 3 % of C_ox at every point (expected about 0.5 %, a 6x margin)."""
+def test_berman_kerr_cv(bk):
+    """SPEC D5 row (D5-12, T11): one V_FB shift, then |dC| <= 3 % of C_ox at every point (expected about 0.5 %, a 6x
+    margin), and the HF C_min plateau within 3 % of the measured 36.4 pF. Shape check only: N_D was fitted to the
+    same curve (the blind-doping test below does not reuse it)."""
     assert bk["err"] <= 0.03
+    assert abs(float(np.interp(-4.0, bk["vf"], bk["cf"])) * 1e12 / 36.4 - 1) <= 0.03
     assert -0.45 < bk["vfb"] < -0.25
     assert np.sqrt(np.mean(bk["dev"] ** 2)) <= 0.01
 
