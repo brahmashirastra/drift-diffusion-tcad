@@ -63,3 +63,8 @@ Not mine: test_ct_mobility, test_masetti_*, test_mobility_*, test_srh_zero_at_eq
   iterations (plan diode to -50 V: 20.6 s, 5600 its) to 5-7 iterations per step (0.6 s, 151 its); forward to 1.2 V
   160 -> 46 its; every D3 regression number and the prototype's damping counts (6/7/9) unchanged. Tests:
   test_reverse_sweep_robust (generation current 0.80 x q n_i W/(2 tau)), test_high_injection_converges.
+- 10:40 Merged build/d5-mos. d5's dd/boundary.py (a DDSystem1D subclass with its own Robin rows) is now a thin layer
+  on the native flux contacts: BoundarySolver (stateful continuation), solve_circuit / solve_current_drive (block C),
+  image force via DDSystem1D(image_force=True) / flux_params_at (Genius form, n-type only). d5's tests kept as
+  tests/test_contacts_drives.py (all 6 pass unchanged on the native path); mine stay tests/test_contacts_dd.py.
+  One implementation of the boundary rows now, so they cannot disagree.

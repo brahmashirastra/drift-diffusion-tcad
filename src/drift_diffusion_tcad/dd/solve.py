@@ -176,13 +176,16 @@ def _result(system, u, n, p, bias, info, prov, report, converged=True):
                       bias=dict(bias), current=contact_currents(system, u, n, p), Jn=Jn, Jp=Jp)
 
 
-def build_system(device, consts, models=None):
+def build_system(device, consts, models=None, image_force=False, Nc=None, Nv=None):
     rec, mob, prov = resolve_models(models, consts, device)
-    return DDSystem1D(device, consts, rec, mob), prov
+    if image_force:
+        prov = dict(prov)
+        prov["image_force"] = True
+    return DDSystem1D(device, consts, rec, mob, image_force=image_force, Nc=Nc, Nv=Nv), prov
 
 
 def _solve_at(system, z, bias, opts: DDOptions, info: NewtonInfo):
-    ufix, nfix, pfix = contact_values(system.device, system.consts, bias)
+    ufix, nfix, pfix = contact_values(system.device, system.consts, bias, system=system)
     if opts.gummel:
         z, ns = gummel_sweeps(system, z, ufix, nfix, pfix, switch_tol=opts.gummel_switch)
         info.history.append(("gummel", ns))
