@@ -30,7 +30,7 @@ def test_dd_current_regression():
 
 def test_short_base_srh_off():
     """Analytic short base: J = q n_i^2 (D_n/(N_A W_p) + D_p/(N_D W_n)) (e^{V/U_T} - 1), W from the depletion edges."""
-    V, J = iv(None)
+    _V, J = iv(None)
     c = CODATA
     NA, ND, vt = 1e16, 1e17, c.Vt
     Vbi = vt * np.log(NA * ND / c.ni**2)
@@ -38,7 +38,7 @@ def test_short_base_srh_off():
         W = np.sqrt(2 * c.eps_si_abs * (Vbi - v) / c.q * (1 / NA + 1 / ND))
         xp, xn = W * ND / (NA + ND), W * NA / (NA + ND)
         Ja = c.q * c.ni**2 * (400 * vt / (NA * (2e-4 - xp)) + 200 * vt / (ND * (2e-4 - xn))) * np.expm1(v / vt)
-        ratio = J[int(round(v * 100))] / Ja
+        ratio = J[round(v * 100)] / Ja
         assert abs(ratio - 1) <= 0.02, (v, ratio)   # measured 0.9934, 0.9927, 0.9917 (D3-09)
 
 

@@ -9,10 +9,7 @@ from __future__ import annotations
 
 import numpy as np
 
-try:
-    from ..kernels.bernoulli import bernoulli_pair as _bern  # type: ignore
-except Exception:  # pragma: no cover
-    from .bernoulli_local import bernoulli_and_derivative as _bern
+from ..kernels.bernoulli import bernoulli_pair as _bern
 
 
 def sg_flux_n(psi_i, psi_j, n_i, n_j, h, mu, Vt):

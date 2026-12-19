@@ -19,7 +19,6 @@ from .assemble1d import DDSystem1D
 from .contacts import contact_values
 from .current import contact_currents, edge_currents
 from .gummel import gummel_sweeps
-from .models_local import ConstantMobility, Recombination
 from .newton import NewtonInfo, newton_solve
 from .stopping import stop_report
 
@@ -69,14 +68,14 @@ class _ModelSetMobility:
 def resolve_models(models, consts, device):
     """Return (recombination, mobility, provenance) objects for the assembly.
 
-    models may be None (constant mobility: consts.mu_n/mu_p if set, else 400/200; SRH with consts.tau or 1e-5 s),
-    a tuple (Recombination-like, mobility-like) for tests, or a physics.models.ModelSet. With a ModelSet, models
-    the 1D drift-diffusion assembly does not carry yet are refused (field mobility, Klaassen, BGN, Fermi-Dirac).
+    models: a physics.models.ModelSet (None -> ModelSet(): Masetti with named dopants, SRH with consts.tau or
+    DEVSIM's 1e-5 s, the INTERFACE.md defaults), or a tuple (recombination, mobility) of duck-typed objects with
+    ``rate(n, p, ni)`` and ``edge(Nd_e, Na_e)``. Models the 1D drift-diffusion assembly does not carry yet are
+    refused (field mobility, Klaassen, BGN, Fermi-Dirac).
     """
     if models is None:
-        mob = ConstantMobility(consts.mu_n or 400.0, consts.mu_p or 200.0)
-        rec = Recombination(consts.tau_n or 1e-5, consts.tau_p or 1e-5)
-        return rec, mob, {"mobility_model": "constant", "recombination": f"srh tau {rec.tau_n:g}/{rec.tau_p:g}"}
+        from ..physics.models import ModelSet
+        models = ModelSet()
     if isinstance(models, tuple):
         rec, mob = models
         return rec, mob, {"mobility_model": type(mob).__name__, "recombination": repr(rec)}
@@ -99,7 +98,7 @@ def resolve_models(models, consts, device):
 # ------------------------------------------------------------------------------------------ equilibrium
 def equilibrium_state(system, tol=1e-14, max_iter=200):
     """Zero-bias Poisson with Boltzmann carriers (Newton on u, banded), returns full (u, n, p)."""
-    ufix, nfix, pfix = contact_values(system.device, system.consts, {})
+    ufix, _nfix, _pfix = contact_values(system.device, system.consts, {})
     ni = system.ni
     g = system.g
     N = system.N
