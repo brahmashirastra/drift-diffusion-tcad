@@ -35,6 +35,16 @@ Measured (package solver, dd.solve_bias_1d on DEVSIM's nodes): J vs DEVSIM float
   fails T9a against DEVSIM's own-grid numbers (verify list C2 confirmed on the package).
 - Auger (Dziewior-Schmid 2.8e-31 / 9.9e-32) on DEVSIM's nodes vs g3_b1_auger: T9a passes.
 
+## D8 cross-check (round 3)
+- I wrote a D8 AC solver while no d8-cv branch existed; d8-cv finished first, so mine is withdrawn from the package
+  and kept as `tests/reference/ac1d_indep.py` (linearises through the D3 Jacobian; d8-cv's builds its own).
+- `tests/test_ac_crosscheck.py`: reference vs DEVSIM ssac C at T9a (passes now); package vs reference on 5 devices
+  (parity ssac/B1/20 um, codata Masetti 4 um and its mirror), 1 Hz-1e11 Hz: agree to <= 1e-8 against d8-cv's
+  build/d8-cv 7a3f4d3 (run in a worktree). Skips on this branch until ac_solve is on main.
+- `test_package_models_none` FAILS against build/d8-cv 7a3f4d3: ac_solve(models=None) in codata mode raises
+  RefusalError("no mobility given") while dd.solve_bias_1d(models=None) uses ModelSet(). Told d8-cv on BOARD. After
+  the lead merges d8-cv this row stays red until that is fixed (it is a real interface mismatch, not a tolerance).
+
 ## Findings / for lead
 - (negligible, no result moves) `constants.contact_densities` adds DEVSIM's 1e-10 cm^-3 to the minority density
   too: 100.0000000001 vs DEVSIM's n_i^2/(1e18 + 1e-10) = 99.99999999999999 (simple_physics.py l.337-344 adds it to
