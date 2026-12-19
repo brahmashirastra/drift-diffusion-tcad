@@ -178,7 +178,7 @@ def _solve_at(system, z, bias, opts: DDOptions, info: NewtonInfo):
             z, info = newton_solve(system, z, ufix, nfix, pfix, tol=opts.tol_update, maxit=opts.max_newton,
                                    info=info)
         else:
-            raise ConvergenceError(f"lagged quasi-Fermi mobility did not reach a fixed point (last change {change:.1e})")
+            raise ConvergenceError(f"lagged quasi-Fermi mobility: no fixed point (last change {change:.1e})")
         info.history.append(("qf_picard", k))
     return z, (ufix, nfix, pfix)
 
