@@ -305,7 +305,7 @@ class Structure:
             if rel > REMAP_WARN:
                 self.warnings.append(f"{name}: 2D double integral changed {rel:.2%} in remap (warn above 1 %)")
         nx, ny = mesh.shape
-        idx = lambda i, j: mesh.index(i, j)  # noqa: E731
+        idx = lambda i, j: mesh.index(i, j)
         qinfo = self.oxide_charge()
         if contacts is None:
             bottom = idx(np.arange(nx), ny - 1)

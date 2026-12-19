@@ -173,7 +173,8 @@ def f11():
 # ------------------------------------------------------------------------------------------------- F12
 def f12():
     try:
-        from drift_diffusion_tcad.mos.quasi_static import MOSStack, mos_cv
+        from drift_diffusion_tcad.mos.analytic import closed_forms, lf_minimum
+        from drift_diffusion_tcad.mos.quasi_static import MOSStack, lf_minimum_numeric, mos_cv, threshold_voltage
     except ImportError:
         return None, [], "skipped: mos.quasi_static (D5) not in this build"
     from drift_diffusion_tcad.constants import get_constants
@@ -189,16 +190,26 @@ def f12():
     ax.set_ylabel(r"$C/C_{ox}$")
     ax.set_ylim(0, 1.05)
     ax.legend(frameon=False)
-    lf = np.asarray(cv.C_lf) / cox
+    cmin, vmin = lf_minimum_numeric(stack, c)
+    ax.plot([vmin], [cmin], ls="none", marker=ps.MARKERS[0], color=ps.PALETTE[0], **{k: v for k, v in
+            ps.DATA_MARKER.items() if k != "linestyle"})
     checks = [Check("C_ox (uF/cm^2)", cox * 1e6, 0.3453, 0.5e-4, absolute=True, source="appB (T2)"),
-              Check("LF minimum / C_ox", lf.min(), 0.2424, 0.005, source="D5 guide (0.01 V grid here, 5e-3)")]
+              Check("V_T closed form (V)", closed_forms(stack, c)["V_T"], 1.3150, 0.5e-4, absolute=True,
+                    source="appB, D5 (T2)"),
+              Check("V_T numerical (V)", threshold_voltage(stack, c), 1.3150, 2e-3, absolute=True,
+                    source="D5 test_mos_cv (2e-3, mesh)"),
+              Check("LF minimum / C_ox, exact-charge form", lf_minimum(stack, c)[0], 0.2424, 0.5e-4, absolute=True,
+                    source="D5 guide, verify run (T2)"),
+              Check("LF minimum / C_ox, numerical", cmin, 0.2424, 5e-4, absolute=True,
+                    source="D5 test_mos_cv (5e-4, mesh)"),
+              Check("LF minimum at V_G (V)", vmin, 1.1741, 5e-3, absolute=True, source="D5 test_mos_cv (5e-3)")]
     return fig, checks, "MOS p 1e17, 10 nm, phi_ms 0, Q_f 0, codata2022"
 
 
 # ------------------------------------------------------------------------------------------------- F13
 def f13():
     from drift_diffusion_tcad.constants import get_constants
-    from drift_diffusion_tcad.dd import ConstantMobility, Recombination, plan_diode, sweep
+    from drift_diffusion_tcad.dd import constant_models, plan_diode, sweep
 
     c = get_constants("codata2022")
     S1 = math.log(10) * c.Vt * 1e3
@@ -207,7 +218,7 @@ def f13():
     V = np.round(np.arange(0.0, 0.5 + 1e-9, 0.01), 4)
     out = {}
     for tau in (None, 1e-8):
-        rs = sweep(dev, "anode", V, c, models=(Recombination(tau, tau), ConstantMobility(400.0, 200.0)), step=0.01)
+        rs = sweep(dev, "anode", V, c, models=constant_models(tau), step=0.01)
         out[tau] = np.array([r.current["anode"] for r in rs])
 
     def slope(J):

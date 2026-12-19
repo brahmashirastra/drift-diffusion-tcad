@@ -3,7 +3,7 @@ conditions diff-checked, T6/T2/T10 per check as scripts/make_figures.py states e
 
 The caption conditions are the numbers each figure's caption quotes (tcad-plan vol1 ch04 fig:F10-F14, appB), each
 recomputed by the package and compared with the stated tolerance inside the script; this test fails on any FAIL
-line. F12 (MOS C-V) is skipped by the script until mos.quasi_static (D5) is in the build. Pixels are not compared
+line. Pixels are not compared
 (font rasterisers differ across machines); the PNG and PDF must exist.
 """
 import importlib.util
@@ -33,7 +33,7 @@ def test_figures(tmp_path):
     lines, ok = _load().make(tmp_path, usetex=False)
     assert ok, "\n".join(ln for ln in lines if "FAIL" in ln)
     text = "\n".join(lines)
-    for stem in ("F10_bernoulli", "F11_pn_equilibrium", "F13_ideality", "F14_mobility"):
+    for stem in ("F10_bernoulli", "F11_pn_equilibrium", "F12_mos_cv", "F13_ideality", "F14_mobility"):
         assert (tmp_path / f"{stem}.png").is_file(), stem
         assert stem in text
     assert "F12_mos_cv" in text
