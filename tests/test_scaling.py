@@ -7,8 +7,11 @@ test_markowich_benchmark_numbers (D0 guide sec. 3: lambda^2 1.0447e-5, delta^2 1
 import numpy as np
 from tolerance import assert_abs, assert_rel
 
-from drift_diffusion_tcad.constants import contact_potential, get_constants
+from drift_diffusion_tcad.constants import get_constants
+from drift_diffusion_tcad.mesh.grid1d import Mesh1D
+from drift_diffusion_tcad.poisson.equilibrium1d import poisson_residual, solve_equilibrium_1d
 from drift_diffusion_tcad.scaling import Scale
+from drift_diffusion_tcad.structure import Contact, Device1D
 
 
 def test_scaling_round_trip():
@@ -31,35 +34,14 @@ def _graded(L, n, h0):
 
 
 def _psi_block(x, N, consts):
-    """Equilibrium psi-block Jacobian (physical units, rows = flux balance in C/cm^2 per V), interior nodes only."""
-    eps = consts.eps_si_abs
-    q, vt, ni = consts.q, consts.Vt, consts.ni
-    h = np.diff(x)
-    vol = np.r_[h[0] / 2, (h[1:] + h[:-1]) / 2, h[-1] / 2]
-    psi = np.interp(x, x[[0, -1]], contact_potential(N[[0, -1]], consts))
-    psi = vt * np.arcsinh(N / (2 * ni))
-    m = len(x)
-    for _ in range(200):
-        n = ni * np.exp(psi / vt)
-        p = ni * np.exp(-psi / vt)
-        F = np.zeros(m)
-        fl = eps * np.diff(psi) / h
-        F[:-1] += fl
-        F[1:] -= fl
-        F += q * vol * (p - n + N)
-        A = np.zeros((m, m))
-        i = np.arange(m - 1)
-        A[i, i] -= eps / h
-        A[i + 1, i + 1] -= eps / h
-        A[i, i + 1] += eps / h
-        A[i + 1, i] += eps / h
-        A[np.diag_indices(m)] += -q * vol * (n + p) / vt
-        Ai = A[1:-1, 1:-1]
-        d = np.linalg.solve(Ai, -F[1:-1])
-        psi[1:-1] += np.clip(d, -0.5, 0.5)
-        if np.abs(d).max() < 1e-14:
-            break
-    return psi, A
+    """Equilibrium psi-block Jacobian from the package's Poisson assembly (poisson.equilibrium1d.poisson_residual,
+    C/cm^2 per V), all nodes; callers drop the Dirichlet (contact) rows and columns (reviewer R2-2)."""
+    mesh = Mesh1D(x)
+    dev = Device1D(mesh, np.where(N > 0, N, 0.0), np.where(N < 0, -N, 0.0),
+                   [Contact("left", 0), Contact("right", len(x) - 1)])
+    res = solve_equilibrium_1d(dev, consts)
+    F, J = poisson_residual(res.state.psi, dev, consts)
+    return res.state.psi, J.toarray()
 
 
 def test_scaled_span():
@@ -76,15 +58,16 @@ def test_scaled_span():
 
 
 def test_psi_block_condition_ratio():
-    """Interior psi block (Dirichlet nodes eliminated): physical vs Markowich-scaled condition ratio 1 within 1e-8."""
+    """Interior psi block (Dirichlet nodes eliminated): physical vs Markowich-scaled condition ratio 1 within 1e-8.
+    With uniform C0 and L the scaled block is a scalar multiple of the physical one, so this checks that the
+    assembly carries no unscaled (unit) rows once Dirichlet nodes are removed."""
     c = get_constants()
     x = _graded(2e-4, 201, 2e-8)
     N = np.where(x < 0, -1e18, 1e18)
     _, A = _psi_block(x, N, c)
     Ai = A[1:-1, 1:-1]
     s = Scale.for_device(2e-4, 1e18, c)
-    # Markowich: unknown psi^ = psi/U_T, equations divided by q C0 L -> J^ = J * U_T / (q C0 L)
-    As = Ai * (s.Vt / (c.q * s.C0 * s.L))
+    As = Ai * (s.Vt / (c.q * s.C0 * s.L))  # Markowich: psi^ = psi/U_T, rows divided by q C0 L
     LD = np.sqrt(c.eps_si_abs * c.Vt / (c.q * c.ni))
     Ad = Ai * (c.Vt / (c.q * c.ni * LD))  # De Mari
     cp, cs, cd = np.linalg.cond(Ai), np.linalg.cond(As), np.linalg.cond(Ad)
