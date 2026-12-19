@@ -39,3 +39,16 @@
   extended run gives 3.4207664770275457e-4 (5.3e-6 higher), and DEVSIM's top/bottom currents differ by 1.3e-4 at
   0.4 V in double. T9b (10 x spread) absorbs it; the extended fixture is the better target (T9a, 1e-9). Suggest the
   SPEC row point to b4_diode_masetti_eq2.json.
+
+## Ready to merge (round 3, 10:40 UTC)
+- Klaassen mobility inside the 1D Newton: `physics.mobility.AssemblyMobility` (replaces the adapter in dd/solve.py;
+  node model with central-difference n/p derivatives, geometric-mean edge mobility as DEVSIM Klaassen.py,
+  Canali on top via d mu/d mu_L), `dd/assemble1d.py` gains the n-p cross terms. The Klaassen refusal in
+  resolve_models is removed (BGN/FD refusals stay).
+- `tests/test_b4_diode.py`: DEVSIM Klaassen diode at 300 and 350 K (doping +1 cm^-3 because Klaassen.py divides by
+  the dopants) within 1e-14 (T9a); Jacobian column checks (u, n, p columns vs central differences) for Klaassen,
+  Klaassen+Canali, Canali. Note: the n-p cross terms are below what a column check can resolve here (removing
+  dmu_n/dp still passes); the u-terms are caught.
+- `tests/test_mobility_measured.py` (marker measured, T11): Klaassen vs Sproul D_n(T) chi^2/N < 1 (verify C6),
+  Masetti vs NBS P fit rms/RSD < 1, Klaassen lattice vs Canali within 5 %.
+- 350 K parity keeps DEVSIM's n_i = 1e10 (parity only; physics runs need n_i(T)).
