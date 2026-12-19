@@ -94,3 +94,10 @@ balance, n-type mirror (1e-10), closed forms vs SymPy/mpmath derivation (1e-12).
 - d3's Schottky/SRV assembly landed on main (it builds on my physics.contacts blocks). I removed my parallel
   BoundaryDDSystem1D; dd/boundary.py is now only a thin driver on d3's system: image-force lowering (Genius form,
   n-type) and circuit drives (current, series resistor, floating). tests/test_contact_drives.py keeps only those rows.
+
+## Round 6 (10:43 UTC)
+- test_mos_mesh_convergence_order (T7): C_LF, Brews C_HF and psi_s at order 1.99-2.00 under ratio-2 subdivision.
+- test_symmetry_edge (SPEC contacts row, was missing): mirrored n+ p n+ vs the half device with a zero-flux end, 0 V
+  difference (d2's equilibrium Poisson; the box method needs no code for an insulating edge).
+- BoundarySolver refuses BGN / Fermi-Dirac models (contact n_ie is not passed there; d7's contact_values(ni=...) is
+  the place once BGN is on main).

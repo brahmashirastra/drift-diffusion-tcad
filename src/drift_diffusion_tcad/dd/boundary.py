@@ -32,6 +32,9 @@ class BoundarySolver:
     """Bias continuation with state kept between calls; ``image_force=True`` lowers Schottky barriers with bias."""
 
     def __init__(self, device, consts, models=None, options: DDOptions | None = None, image_force: bool = False):
+        if getattr(models, "bgn", None) not in (None, "none") or getattr(models, "fermi_dirac", False):
+            raise RefusalError("BoundarySolver: band-gap narrowing / Fermi-Dirac not wired here (contact n_ie); "
+                               "use dd.solve_bias_1d")
         self.sys, self.prov = build_system(device, consts, models)
         self.device, self.consts = device, consts
         self.opts = options or DDOptions()

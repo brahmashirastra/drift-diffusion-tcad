@@ -223,3 +223,19 @@ def test_top_level_api_keywords():
     import drift_diffusion_tcad as ddt
     r = ddt.mos_cv(STACK, [0.0], CODATA, hf_mode="frozen")
     assert r.hf_mode == "frozen" and abs(r.C_lf[0] / r.C_ox - 0.69884) <= 5e-5
+
+
+def test_mos_mesh_convergence_order():
+    """T7: C_LF, Brews C_HF and psi_s converge at order 2 under uniform subdivision (ratio 2) of a graded mesh, as
+    DEVSIM's g5 run does (golden MANIFEST: order 2.0); measured 1.99-2.00 at -1, 0.6, 1.1741, 1.3150, 2 V."""
+    from tolerance import assert_T7
+
+    V = [-1.0, 0.6, 1.1741, 1.3150, 2.0]
+    base, iif, _ = mos_mesh(STACK, n_ox=10, h_si0=4e-9, n_si=100)
+    out = []
+    for m in (1, 2, 4, 8):
+        x = np.concatenate([[base.x[0]]] + [np.linspace(a, b, m + 1)[1:] for a, b in zip(base.x[:-1], base.x[1:])])
+        r = mos_cv(STACK, V, CODATA, mesh=Mesh1D(x, np.repeat(base.material, m)), iif=iif * m)
+        out.append(np.r_[r.C_lf / r.C_ox, r.extra["C_hf_brews"] / r.C_ox, r.psi_s])
+    d = np.abs(np.diff(np.array(out), axis=0))
+    assert_T7(np.log2(d[:-1] / d[1:]).ravel(), 2.0)

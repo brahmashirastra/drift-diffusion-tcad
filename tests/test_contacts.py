@@ -155,3 +155,26 @@ def test_circuit_drive_rows():
         CircuitDrive("magic")
     d = damp_contact_voltage([1e-6, -2.0], C.Vt)
     assert d[0] == pytest.approx(1e-6, rel=1e-4) and -2.0 < d[1] < 0
+
+
+def test_symmetry_edge():
+    """Insulating / symmetry edge needs no code in the box method (contacts sec. 3.5): an n+ p n+ device mirrored about
+    its mid-plane gives, on each half, the potential of the half device whose mid-plane end carries no contact (zero
+    flux), to rounding (T6; measured 0 V difference), and the full solution is mirror-symmetric."""
+    from drift_diffusion_tcad.mesh.grid1d import Mesh1D
+    from drift_diffusion_tcad.poisson.equilibrium1d import solve_equilibrium_1d
+    from drift_diffusion_tcad.structure import Contact, Device1D
+
+    xh = np.linspace(0.0, 1e-4, 201)
+    xf = np.r_[xh, 2e-4 - xh[::-1][1:]]
+
+    def dop(x):
+        near = np.minimum(x, 2e-4 - x) < 0.3e-4
+        return np.where(near, 1e18, 0.0), np.where(near, 0.0, 1e16)
+
+    full = Device1D(Mesh1D(xf), *dop(xf), [Contact("a", 0), Contact("b", len(xf) - 1)])
+    half = Device1D(Mesh1D(xh), *dop(xh), [Contact("a", 0)])
+    rf, rh = solve_equilibrium_1d(full, C), solve_equilibrium_1d(half, C)
+    assert np.max(np.abs(rf.state.psi[: xh.size] - rh.state.psi)) <= 1e-12
+    assert np.max(np.abs(rf.state.psi - rf.state.psi[::-1])) <= 1e-12
+    assert np.allclose(rf.state.n[: xh.size], rh.state.n, rtol=1e-12, atol=0)
