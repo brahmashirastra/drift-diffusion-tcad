@@ -224,20 +224,13 @@ def _side_charge(state, device, consts, x_cut):
     return consts.q * float(np.sum((rho * vol)[m]))
 
 
-def run_recipe(path, output=None, keep_states=True) -> dict:
-    """Run a device recipe. Returns {"result": stem path, "summary": dict, "arrays": dict, "sidecar": dict}."""
+def run_device(dev, consts, analyses: dict, models=None, structure=None, phi_ms: float = 0.0, keep_states=True):
+    """Run recipe-style analyses on a built Device1D. Returns (arrays {path: (values, units)}, summary, solver
+    provenance). ``structure`` (a Structure) supplies the junction depth and oxide thickness when given; otherwise
+    they come from the device (net-doping sign change; oxide = silicon-free depth above x = 0)."""
     from .dd.solve import solve_bias_1d, sweep
-    from .io.results import write_results
-    from .io.structure_reader import read_structure
 
-    rec = load_recipe(path)
-    base = Path(rec["_dir"])
-    th = rec.get("thermal_history")
-    st = read_structure(base / rec["structure"], thermal_history=None if th is None else base / th)
-    consts = get_constants(rec.get("constants", "codata2022"), float(rec.get("temperature_K", 300.0)))
-    dev = build_device(rec, st)
-    models = _models(rec.get("models"))
-    an = rec["analyses"]
+    an = analyses
     top, bottom = dev.contacts[0].name, dev.contacts[-1].name
     gate = dev.contacts[0].kind == "gate"
     arrays, summary, prov_solver = {}, {}, {}
@@ -259,9 +252,14 @@ def run_recipe(path, output=None, keep_states=True) -> dict:
         res = sweep(dev, contact, vs, consts, models, step=min(0.05, float(spec.get("step", 0.05))))
         J = np.array([r.current[contact] for r in res])
         arrays.update({"/iv/V": (np.array(vs), "V"), "/iv/J": (J, "A/cm^2"),
-                       "/iv/history/iterations": (np.array([r.iterations for r in res], float), "1")})
+                       "/iv/history/iterations": (np.array([r.iterations for r in res], float), "1"),
+                       "/iv/history/stop_continuity_over_J0": (np.array(
+                           [r.provenance.get("stop_continuity_over_J0", np.nan) for r in res], float), "1"),
+                       "/iv/history/stop_poisson_rel": (np.array(
+                           [r.provenance.get("stop_poisson_rel", np.nan) for r in res], float), "1")})
         if keep_states:
-            arrays.update({"/iv/states/psi": (np.array([r.state.psi for r in res]), "V"),
+            arrays.update({"/iv/states/x": (x, "cm"),
+                           "/iv/states/psi": (np.array([r.state.psi for r in res]), "V"),
                            "/iv/states/n": (np.array([r.state.n for r in res]), "cm^-3"),
                            "/iv/states/p": (np.array([r.state.p for r in res]), "cm^-3")})
         summary["iv"] = {"contact": contact, "V_last": vs[-1], "J_last_A_cm2": float(J[-1])}
@@ -269,10 +267,14 @@ def run_recipe(path, output=None, keep_states=True) -> dict:
     if an.get("cj"):
         spec = an["cj"]
         dv = float(spec.get("dV", 0.01))
-        xj = st.junction_depths()
+        if structure is not None:
+            xj = structure.junction_depths()
+        else:
+            from .mesh.remap import junction_depths
+            xj = list(junction_depths(x, dev.net))
         if not xj:
             raise RefusalError("cj needs a p-n junction (net doping changes sign); none in this structure")
-        cut = xj[0]
+        cut = float(xj[0])
         vs = _voltages(spec, "cj")
         C = []
         for v in vs:
@@ -285,6 +287,7 @@ def run_recipe(path, output=None, keep_states=True) -> dict:
         if not gate:
             raise RefusalError("cv needs a gate (a structure file with an oxide)")
         try:
+            from .mos.analytic import closed_forms
             from .mos.quasi_static import MOSStack, mos_cv
         except ImportError:
             raise RefusalError("cv needs the MOS module (mos.quasi_static, D5), not in this build") from None
@@ -293,17 +296,35 @@ def run_recipe(path, output=None, keep_states=True) -> dict:
         net = Nd - Na
         if np.ptp(net) > 1e-12 * np.max(np.abs(net)):
             raise RefusalError("cv here takes a uniform substrate (D5 MOSStack); this channel is not uniform")
-        sub_type = "p" if net[0] < 0 else "n"
-        stack = MOSStack(t_ox=st.t_ox, N_sub=float(abs(net[0])), sub_type=sub_type,
-                         phi_ms=float((rec.get("device") or {}).get("phi_ms_V", 0.0)), Qf=dev.Qf)
+        t_ox = structure.t_ox if structure is not None else float(-x[0])
+        stack = MOSStack(t_ox=t_ox, N_sub=float(abs(net[0])), sub_type="p" if net[0] < 0 else "n",
+                         phi_ms=float(phi_ms), Qf=dev.Qf)
         vs = _voltages(an["cv"], "cv")
         cv = mos_cv(stack, np.array(vs), consts)
+        cf = closed_forms(stack, consts)
         arrays.update({"/cv/V": (np.asarray(cv.V), "V"), "/cv/C_lf": (np.asarray(cv.C_lf), "F/cm^2"),
-                       "/cv/C_hf": (np.asarray(cv.C_hf), "F/cm^2")})
-        if getattr(cv, "psi_s", None) is not None:
-            arrays["/cv/psi_s"] = (np.asarray(cv.psi_s), "V")
-        summary["cv"] = {"points": len(vs), "C_ox_F_cm2": consts.eps_ox_abs / st.t_ox}
+                       "/cv/C_hf": (np.asarray(cv.C_hf), "F/cm^2"), "/cv/psi_s": (np.asarray(cv.psi_s), "V")})
+        summary["cv"] = {"points": len(vs), "C_ox_F_cm2": float(cv.C_ox), "hf_mode": cv.hf_mode,
+                         "V_FB_V": float(cf["V_FB"]), "V_T_V": float(cf["V_T"])}
         prov_solver = getattr(cv, "provenance", prov_solver)
+    return arrays, summary, prov_solver
+
+
+def run_recipe(path, output=None, keep_states=True) -> dict:
+    """Run a device recipe. Returns {"result": stem path, "summary": dict, "arrays": dict, "sidecar": dict}."""
+    from .io.results import write_results
+    from .io.structure_reader import read_structure
+
+    rec = load_recipe(path)
+    base = Path(rec["_dir"])
+    th = rec.get("thermal_history")
+    st = read_structure(base / rec["structure"], thermal_history=None if th is None else base / th)
+    consts = get_constants(rec.get("constants", "codata2022"), float(rec.get("temperature_K", 300.0)))
+    dev = build_device(rec, st)
+    models = _models(rec.get("models"))
+    arrays, summary, prov_solver = run_device(dev, consts, rec["analyses"], models, st,
+                                              phi_ms=float((rec.get("device") or {}).get("phi_ms_V", 0.0)),
+                                              keep_states=keep_states)
     side = {
         "producer": {"package": "drift_diffusion_tcad", "version": __version__},
         "recipe": {k: v for k, v in rec.items() if not k.startswith("_")},
