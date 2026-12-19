@@ -41,11 +41,21 @@ class EdgeFluxes:
     cp: np.ndarray
     Fn: np.ndarray
     Fp: np.ndarray
+    # hole-flux Bernoulli pieces: the same arrays as the electron ones unless band-gap narrowing shifts the
+    # carriers' effective potentials apart (u + theta for electrons, u - theta for holes; d7-models)
+    hBp: np.ndarray | None = None
+    hBm: np.ndarray | None = None
+    hdB: np.ndarray | None = None
+    hdBm: np.ndarray | None = None
+
+    def __post_init__(self):
+        if self.hBp is None:
+            self.hBp, self.hBm, self.hdB, self.hdBm = self.Bp, self.Bm, self.dB, self.dBm
 
     def largest_term(self, n, p) -> float:
         """J0/q: the largest single one-sided SG term on the mesh (the scale of the numbers that cancel)."""
         return float(np.max(np.abs(np.r_[self.cn * self.Bp * n[1:], self.cn * self.Bm * n[:-1],
-                                         self.cp * self.Bp * p[:-1], self.cp * self.Bm * p[1:]])))
+                                         self.cp * self.hBp * p[:-1], self.cp * self.hBm * p[1:]])))
 
 
 class DDSystem1D:
@@ -63,7 +73,10 @@ class DDSystem1D:
         The Jacobian gets the chain-rule terms F/mu dmu/d(var) for both.
     """
 
-    def __init__(self, device, consts, recombination, mobility):
+    def __init__(self, device, consts, recombination, mobility, ni_nodes=None):
+        """ni_nodes: effective intrinsic density n_ie per node (band-gap narrowing bundle, physics.bgn). Then
+        n = n_ie e^u, p = n_ie e^-u at equilibrium and the SG fluxes use u + theta (electrons) and u - theta
+        (holes), theta = ln(n_ie/n_i) (symmetric split of the apparent narrowing between the bands)."""
         mesh = device.mesh
         if np.any(mesh.material != "Si"):
             raise RefusalError("the 1D drift-diffusion solver takes an all-silicon mesh (oxide is D5)")
@@ -82,6 +95,14 @@ class DDSystem1D:
         self.vol = mesh.vol
         self.Vt = consts.Vt
         self.ni = consts.ni
+        self.dtheta = None
+        if ni_nodes is not None:
+            nie = np.broadcast_to(np.asarray(ni_nodes, float), (self.N,)).copy()
+            if np.any(~(nie > 0)):
+                raise RefusalError("effective intrinsic density must be positive")
+            self.ni = nie
+            th = np.log(nie / consts.ni)
+            self.dtheta = np.diff(th) if np.any(th != 0) else None
         self.C = device.net
         self.Cvol = self.vol * self.C
         Nd_e = 0.5 * (device.Nd[1:] + device.Nd[:-1])
@@ -171,9 +192,19 @@ class DDSystem1D:
             self.mu_n, self.mu_p = m["mu_n"], m["mu_p"]
         cn = self.mu_n * self.Vt / self.h
         cp = self.mu_p * self.Vt / self.h
-        Fn = cn * (Bp * n[1:] - Bm * n[:-1])
-        Fp = cp * (Bp * p[:-1] - Bm * p[1:])
-        return EdgeFluxes(d, Bp, Bm, dB, dBm, cn, cp, Fn, Fp)
+        if self.dtheta is None:
+            Fn = cn * (Bp * n[1:] - Bm * n[:-1])
+            Fp = cp * (Bp * p[:-1] - Bm * p[1:])
+            return EdgeFluxes(d, Bp, Bm, dB, dBm, cn, cp, Fn, Fp)
+        dn_ = d + self.dtheta
+        dh_ = d - self.dtheta
+        eBp, edB = _bern(dn_)
+        eBm = eBp + dn_
+        hBp, hdB = _bern(dh_)
+        hBm = hBp + dh_
+        Fn = cn * (eBp * n[1:] - eBm * n[:-1])
+        Fp = cp * (hBp * p[:-1] - hBm * p[1:])
+        return EdgeFluxes(d, eBp, eBm, edB, edB + 1.0, cn, cp, Fn, Fp, hBp, hBm, hdB, hdB + 1.0)
 
     def node_residuals(self, u, n, p, ef: EdgeFluxes | None = None):
         """Full-length node residuals (FP, FN, FH) in cm^-2 (contact rows included, for diagnostics)."""
@@ -238,9 +269,9 @@ class DDSystem1D:
         dFn_du = ef.cn * (ef.dB * n[1:] - ef.dBm * n[:-1])   # d Fn / d u_J = - d Fn / d u_I
         dFn_dnJ = ef.cn * ef.Bp
         dFn_dnI = -ef.cn * ef.Bm
-        dFp_du = ef.cp * (ef.dB * p[:-1] - ef.dBm * p[1:])
-        dFp_dpI = ef.cp * ef.Bp
-        dFp_dpJ = -ef.cp * ef.Bm
+        dFp_du = ef.cp * (ef.hdB * p[:-1] - ef.hdBm * p[1:])
+        dFp_dpI = ef.cp * ef.hBp
+        dFp_dpJ = -ef.cp * ef.hBm
         mvar = self.edge_mobility(u, n, p) if self.variable_mobility else None
         if mvar is not None:   # F = mu(...) G: dF/dvar += F/mu dmu/dvar; the field term is antisymmetric in I, J
             rn = ef.Fn / mvar["mu_n"]

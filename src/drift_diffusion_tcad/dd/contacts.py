@@ -12,10 +12,12 @@ from ..constants import contact_densities, contact_potential
 from ..errors import RefusalError
 
 
-def contact_values(device, consts, bias: dict):
+def contact_values(device, consts, bias: dict, ni=None):
     """Full-length arrays (u, n, p) holding the fixed values on contact nodes (other entries: placeholders).
 
     bias maps contact name -> applied voltage (V); contacts not named are at 0 V. Unknown names are refused.
+    ni: per-node effective intrinsic density (band-gap narrowing on); the contact uses n_ie of its own node, the same
+    statistics and n_ie as the bulk equations (ch04 contacts paragraph).
     """
     names = {c.name for c in device.contacts}
     for k in bias:
@@ -30,8 +32,12 @@ def contact_values(device, consts, bias: dict):
         if not np.isfinite(V):
             raise RefusalError(f"bias on {c.name!r} is not finite")
         C = device.net[c.node]
-        u[c.node] = contact_potential(C, consts) / consts.Vt + V / consts.Vt
-        nc, pc = contact_densities(C, consts)
+        cc = consts
+        if ni is not None and np.ndim(ni) > 0:
+            from dataclasses import replace
+            cc = replace(consts, ni=float(np.asarray(ni)[c.node]))
+        u[c.node] = contact_potential(C, cc) / consts.Vt + V / consts.Vt
+        nc, pc = contact_densities(C, cc)
         n[c.node] = float(nc)
         p[c.node] = float(pc)
     return u, n, p

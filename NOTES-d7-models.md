@@ -52,3 +52,14 @@
 - `tests/test_mobility_measured.py` (marker measured, T11): Klaassen vs Sproul D_n(T) chi^2/N < 1 (verify C6),
   Masetti vs NBS P fit rms/RSD < 1, Klaassen lattice vs Canali within 5 %.
 - 350 K parity keeps DEVSIM's n_i = 1e10 (parity only; physics runs need n_i(T)).
+
+## Ready to merge (round 4, 10:35 UTC) - band-gap narrowing in the 1D solver (v1.1, opt-in)
+- `ModelSet(bgn='klaassen')` (or 'slotboom' with `bgn.slotboom_constants`) now runs in `dd`: `DDSystem1D(...,
+  ni_nodes=n_ie)`; equilibrium n = n_ie e^u; contacts neutral with their node's n_ie (`contacts.contact_values(...,
+  ni)`); SRH/Auger with n_ie (n1 = p1 = n_ie); SG fluxes with u + theta (electrons), u - theta (holes). EdgeFluxes
+  gains hole Bernoulli fields (default = electron ones, so the no-BGN path is bitwise unchanged).
+- resolve_models no longer refuses BGN (mixed bundles still refused by physics.bgn); Fermi-Dirac still refused.
+  tests/test_dd_refusals.py: the BGN case became fermi_dirac and slotboom-with-the-lock (d3's file, one line).
+- Reference: DEVSIM with the same narrowing written as model strings (benchmarks/devsim/b4_mobility.py, BGN=klaassen,
+  NA_TOP/ND_BOT): 1e18/1e18 and p+ 1e19 / n 1e17 diodes, and the asymmetric diode without BGN: all within 5e-15.
+  tests/test_bgn_dd.py (7 tests).

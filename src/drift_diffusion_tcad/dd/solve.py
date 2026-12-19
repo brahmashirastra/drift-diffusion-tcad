@@ -47,7 +47,7 @@ class _ModelSetRecombination:
         self._f, self.models, self.consts, self.device = net_recombination, models, consts, device
 
     def rate(self, n, p, ni):
-        return self._f(n, p, self.consts, self.models, device=self.device)
+        return self._f(n, p, self.consts, self.models, device=self.device, ni_eff=ni)
 
     def __repr__(self):
         m = self.models
@@ -77,8 +77,8 @@ def resolve_models(models, consts, device):
         return rec, mob, {"mobility_model": type(mob).__name__, "recombination": repr(rec)}
     if getattr(models, "field_mobility", None) not in (None, "canali"):
         raise RefusalError(f"field mobility {models.field_mobility!r} is not coupled in the 1D assembly (canali only)")
-    if getattr(models, "bgn", None) not in (None, "none") or getattr(models, "fermi_dirac", False):
-        raise RefusalError("band-gap narrowing / Fermi-Dirac are off in v1.0 drift-diffusion")
+    if getattr(models, "fermi_dirac", False):
+        raise RefusalError("Fermi-Dirac statistics are not in the 1D drift-diffusion assembly")
     if hasattr(models, "check"):
         models.check(consts)
     rec = _ModelSetRecombination(models, consts, device)
@@ -92,7 +92,7 @@ def resolve_models(models, consts, device):
 # ------------------------------------------------------------------------------------------ equilibrium
 def equilibrium_state(system, tol=1e-14, max_iter=200):
     """Zero-bias Poisson with Boltzmann carriers (Newton on u, banded), returns full (u, n, p)."""
-    ufix, nfix, pfix = contact_values(system.device, system.consts, {})
+    ufix, nfix, pfix = contact_values(system.device, system.consts, {}, system.ni)
     ni = system.ni
     g = system.g
     N = system.N
@@ -153,11 +153,16 @@ def _result(system, u, n, p, bias, info, prov, report, converged=True):
 
 def build_system(device, consts, models=None):
     rec, mob, prov = resolve_models(models, consts, device)
-    return DDSystem1D(device, consts, rec, mob), prov
+    nie = None
+    if models is not None and not isinstance(models, tuple) and getattr(models, "bgn", None) not in (None, "none"):
+        from ..physics.bgn import effective_ni   # refuses mixed bundles (ProvenanceError)
+        _, nie = effective_ni(device.Nd, device.Na, consts, models.bgn, getattr(models, "fermi_dirac", False))
+        prov["bgn"] = models.bgn
+    return DDSystem1D(device, consts, rec, mob, ni_nodes=nie), prov
 
 
 def _solve_at(system, z, bias, opts: DDOptions, info: NewtonInfo):
-    ufix, nfix, pfix = contact_values(system.device, system.consts, bias)
+    ufix, nfix, pfix = contact_values(system.device, system.consts, bias, system.ni)
     if opts.gummel:
         z, ns = gummel_sweeps(system, z, ufix, nfix, pfix, switch_tol=opts.gummel_switch)
         info.history.append(("gummel", ns))
