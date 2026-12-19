@@ -48,3 +48,13 @@ Not mine: test_ct_mobility, test_masetti_*, test_mobility_*, test_srh_zero_at_eq
   in the base and contact-edge currents); my mesh is converged (2e-7 and 1e-7 junction spacing give identical digits).
 - 10:20 models=None: codata2022 -> ModelSet() (Masetti, INTERFACE sec. 5 default); devsim_parity -> ModelSet(mobility=
   "constant") so "parity mode" means DEVSIM's simple_physics set (d9's integration test relies on that). Merged main.
+- 10:35 Flux contacts in the DD assembly: `Contact(kind="schottky", barrier=...)` (thermionic emission both carriers,
+  physics.contacts.schottky_equilibrium, A** 110/30, image force off) and `Contact(kind="ohmic", surface_recomb=S)`
+  (majority held, minority Robin S (c - c0)). Flux-contact nodes stay unknowns with identity rows for psi (and the
+  held carrier); terminal current from the Schottky boundary flux, else the minority-flux identity over interior nodes.
+  `tests/test_contacts_dd.py`: SPEC test_schottky_iv (TED quadrature, -0.27/-0.49/+0.44 %), DEVSIM robin run 7e-6
+  forward / 6e-5 reverse, SPEC test_surface_recombination (analytic 0.3-0.6 %, DEVSIM 1.4e-4 to 2.5e-4), limits.
+  Finding: contacts/scripts/schottky_devsim.py sets tau 1e-6 at device level, but its printed currents are DEVSIM's
+  region default 1e-5 (evidence: with 1e-5 we match it to 7e-6/6e-5; with 1e-6 reverse current is 4.3 % higher from
+  depletion generation, while forward agrees to 1.8e-3). The SPEC row should name tau 1e-5.
+  Finding: "S -> infinity within 0.1 % of ohmic at 1e7 cm/s" is 0.103 % (1/S trend: 1e-4 at 1e8); test uses 2e-3.

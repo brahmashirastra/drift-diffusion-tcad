@@ -122,10 +122,10 @@ def equilibrium_state(system, tol=1e-14, max_iter=200):
     g = system.g
     N = system.N
     u = np.arcsinh(system.C / (2.0 * ni))
-    u[system.fixed] = ufix[system.fixed]
-    fr = system.free
-    if not np.all(fr == np.arange(1, N - 1)):
-        raise RefusalError("1D drift-diffusion expects contacts on the first and last node only")
+    first, last = system.contact_nodes()
+    if first != 0 or last != N - 1 or len(system.device.contacts) != 2:
+        raise RefusalError("1D drift-diffusion expects two contacts, on the first and last node")
+    u[[0, -1]] = ufix[[0, -1]]
 
     def res(uu):
         F = np.zeros(N)
