@@ -541,7 +541,10 @@ def _default_transport(device, consts, models, mobility, lifetime):
             raise RefusalError("field-dependent mobility is not linearised in the AC solve")
         from ..dd.solve import resolve_models
         _, mob, _ = resolve_models(ms, consts, device)
-        mu_n, mu_p = mob.edge(None, None)
+        # edge-averaged doping, as dd/assemble1d.py passes it (the ModelSet adapter now reads its arguments)
+        Nd_e = 0.5 * (device.Nd[1:] + device.Nd[:-1])
+        Na_e = 0.5 * (device.Na[1:] + device.Na[:-1])
+        mu_n, mu_p = mob.edge(Nd_e, Na_e)
         mu_n, mu_p = np.asarray(mu_n, float), np.asarray(mu_p, float)
         if mu_n.size == N:
             mu_n, mu_p = 0.5 * (mu_n[:-1] + mu_n[1:]), 0.5 * (mu_p[:-1] + mu_p[1:])
