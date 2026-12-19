@@ -252,15 +252,88 @@ class Structure:
                               reader_warnings=list(self.warnings))
         return dev
 
-    def to_device2d(self, **kwargs):
-        """2D adapter (x lateral, y depth, as the file). Needs d6-2d's Mesh2D/Device2D; see NOTES-d9-handoff.md."""
+    def to_device2d(self, mesh=None, *, gate: bool | None = None, phi_ms: float = 0.0, Qf: float | str | None = None,
+                    n_oxide: int = 20, first_cell_cm: float = 1e-8, contacts=None):
+        """Build a Device2D (x lateral, y depth, as the file: D6 guide sec. 6 default). Node arrays are [x, y]; the
+        file's [y, x] fields are remapped with the tensor overlap kernel (mesh.remap.remap_tensor, donors and
+        acceptors separately) onto the silicon nodes (y >= 0) and transposed once. Without ``mesh`` the file's own
+        lines are used, plus SiO2 rows from -t_ox to 0 when there is a gate (default: when the file has an oxide).
+        Dose check part (a) (guide D6 sec. 4): the double integral before and after remap, warn above 1 %, raise
+        above 10 % (part (b), the sidecar's max-over-x depth dose, is checked by the reader). Default contacts:
+        "gate" over the whole oxide top and "substrate" along the bottom (MOS), or "top" along y = 0 and "bottom"
+        along the bottom; pass ``contacts`` (Contact2D list) for anything else."""
+        from ..mesh.grid2d import Mesh2D
+        from ..mesh.remap import remap_tensor
+        from ..structure2d import Contact2D, Device2D
+
         if self.dimension != 2:
             raise SchemaError("to_device2d needs a 2D structure file (dimension 2)")
-        try:
-            from ..mesh.grid2d import Device2D, Mesh2D  # noqa: F401
-        except ImportError as e:
-            raise NotImplementedError("2D device container not on this branch yet (d6-2d)") from e
-        raise NotImplementedError("to_device2d: wire to d6-2d once Device2D lands")
+        if gate is None:
+            gate = self.t_ox > 0
+        if gate and not self.t_ox > 0:
+            raise SchemaError("a gate needs an oxide, but the file's oxide thickness is 0")
+        if mesh is None:
+            ys = self.y.copy()
+            if gate:
+                k = np.arange(n_oxide + 1)
+                r = _grading_ratio(self.t_ox, first_cell_cm, n_oxide)
+                pos = first_cell_cm * (r ** k - 1) / (r - 1) if r != 1.0 else first_cell_cm * k
+                yox = -pos[::-1] * (self.t_ox / pos[-1])
+                yall = np.concatenate((yox[:-1], ys))
+            else:
+                yall = ys
+            mesh = Mesh2D(self.x.copy(), yall)
+            if gate:
+                mesh.set_material("SiO2", yhi=0.0)
+        ym = np.asarray(mesh.y, float)
+        si = ym >= 0
+        if gate and abs(-ym[0] - self.t_ox) > OXIDE_MATCH_UM * UM_TO_CM:
+            raise SchemaError(f"mesh oxide {(-ym[0]) * 1e7:.6g} nm differs from the file's {self.t_ox * 1e7:.6g} nm")
+        Nd = np.zeros(mesh.shape)
+        Na = np.zeros(mesh.shape)
+        info = {"remap": "tensor overlap (My C Mx^T)"}
+        for name, src, dst in (("donors", self.donors, Nd), ("acceptors", self.acceptors, Na)):
+            c = remap_tensor(src, self.y, self.x, ym[si], mesh.x)            # [y, x]
+            dst[:, si] = c.T
+            q0 = float(dual_widths(self.y) @ src @ dual_widths(self.x))
+            q1 = float(dual_widths(ym[si]) @ c @ dual_widths(mesh.x))
+            rel = abs(q1 / q0 - 1.0) if q0 > 0 else 0.0
+            info[f"{name}_double_integral_cm1"] = (q0, q1)
+            info[f"{name}_rel_change"] = rel
+            if rel > REMAP_RAISE:
+                raise SchemaError(f"{name}: 2D double integral changed {rel:.2%} in remap (raise above 10 %)")
+            if rel > REMAP_WARN:
+                self.warnings.append(f"{name}: 2D double integral changed {rel:.2%} in remap (warn above 1 %)")
+        nx, ny = mesh.shape
+        idx = lambda i, j: mesh.index(i, j)
+        qinfo = self.oxide_charge()
+        if contacts is None:
+            bottom = idx(np.arange(nx), ny - 1)
+            if gate:
+                cb = float(np.mean((Nd - Na)[:, -1]))
+                from ..constants import get_constants
+                from ..structure2d import phi_mi_from_phi_ms
+                c0 = get_constants("codata2022")
+                contacts = [Contact2D("gate", idx(np.arange(nx), 0), kind="gate",
+                                      phi_mi=phi_mi_from_phi_ms(phi_ms, cb, c0)),
+                            Contact2D("substrate", bottom)]
+                info["gate_phi_mi_note"] = ("phi_mi from phi_ms with codata2022 U_T and the bottom-row doping; pass "
+                                            "contacts to use another constants mode")
+            else:
+                contacts = [Contact2D("top", idx(np.arange(nx), 0)), Contact2D("bottom", bottom)]
+        if Qf is None:
+            qf = qinfo["Qf"] if gate else 0.0
+        elif Qf == "high":
+            qf = qinfo["Qf_high"]
+        else:
+            qf = float(Qf)
+            if not math.isfinite(qf):
+                raise SchemaError("Qf must be finite (cm^-2)")
+        dev = Device2D(mesh, Nd, Na, contacts, Qf=qf, dopant_n=self.dominant_dopant("n") or "phosphorus",
+                       dopant_p=self.dominant_dopant("p") or "boron")
+        dev.provenance = dict(self.provenance, remap=info, Qf_cm2=qf, Qf_rule=qinfo["rule"] if gate else "no gate",
+                              Qf_source=qinfo["source"] if gate else "", reader_warnings=list(self.warnings))
+        return dev
 
 
 def _grading_ratio(total, first, n):

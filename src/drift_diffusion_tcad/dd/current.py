@@ -18,19 +18,29 @@ from ..errors import RefusalError
 
 
 def terminal_current_x(system, u, n, p) -> float:
-    """Current density J (A/cm^2) flowing in +x through a two-contact 1D device (minority-flux form)."""
-    ef = system.fluxes(u, n, p)
-    R, _, _ = system.rec.rate(n, p, system.ni)
-    rsum = float(np.sum((R * system.vol)[system.free]))
+    """Current density J (A/cm^2) flowing in +x through a two-contact 1D device.
+
+    Ohmic contacts: minority-flux form A or B (sum over interior nodes only, an identity of the interior rows).
+    A Schottky contact: its thermionic-emission boundary flux (exact, no cancellation), J(+x) = q [v_n (n - n0) -
+    v_p (p - p0)] at a left contact and the negative of that at a right one.
+    """
     first, last = system.contact_nodes()
     if first != 0 or last != system.N - 1:
         raise RefusalError("terminal current form needs contacts on the first and last node")
+    q = system.consts.q
+    for node, prm in getattr(system, "robin", {}).items():
+        if prm.kind == "schottky":
+            b = prm.vn * (n[node] - prm.n0) - prm.vp * (p[node] - prm.p0)
+            return float(q * (b if node == 0 else -b))
+    ef = system.fluxes(u, n, p)
+    R, _, _ = system.rec.rate(n, p, system.ni)
+    rsum = float(np.sum((R * system.vol)[1:-1]))
     C0, C1 = system.C[0], system.C[-1]
     if C0 > 0 and C1 < 0:   # n-type first contact: holes minority there, electrons minority at the last
         Jq = ef.Fp[0] + ef.Fn[-1] - rsum
     else:
         Jq = ef.Fn[0] + ef.Fp[-1] + rsum
-    return float(system.consts.q * Jq)
+    return float(q * Jq)
 
 
 def contact_currents(system, u, n, p) -> dict:
