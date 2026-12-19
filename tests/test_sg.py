@@ -33,7 +33,7 @@ def test_sg_derivatives():
     pi, pj = rng.normal(0, 0.3, 50), rng.normal(0, 0.3, 50)
     ni_, nj_ = 10 ** rng.uniform(5, 17, 50), 10 ** rng.uniform(5, 17, 50)
     for fun in (sg_flux_n, sg_flux_p):
-        F, dpi, dpj, dni, dnj = fun(pi, pj, ni_, nj_, 1e-6, 300.0, Vt)
+        F, dpi, dpj, dni, _dnj = fun(pi, pj, ni_, nj_, 1e-6, 300.0, Vt)
         e = 1e-7
         Fa, *_ = fun(pi + e, pj, ni_, nj_, 1e-6, 300.0, Vt)
         Fb, *_ = fun(pi - e, pj, ni_, nj_, 1e-6, 300.0, Vt)

@@ -17,7 +17,7 @@ import numpy as np
 import pytest
 
 from drift_diffusion_tcad.constants import get_constants
-from drift_diffusion_tcad.dd import ConstantMobility, Recombination, solve_bias_1d
+from drift_diffusion_tcad.dd import constant_models, solve_bias_1d
 from drift_diffusion_tcad.mesh.grid1d import Mesh1D
 from drift_diffusion_tcad.structure import Contact, Device1D
 
@@ -46,7 +46,7 @@ def _cell_current(NA, Dn, W):
     xb = XJ + (xb - XJ) * (W - XJ) / (xb[-1] - XJ)
     x = np.r_[xe, xb[1:]]
     dev = Device1D(Mesh1D(x), np.where(x <= XJ, ND_E, 0.0), NA, [Contact("top", 0), Contact("bot", len(x) - 1)])
-    r = solve_bias_1d(dev, {"top": -V}, C, models=(Recombination(1.0, 1.0), ConstantMobility(Dn / C.Vt, 100.0)))
+    r = solve_bias_1d(dev, {"top": -V}, C, models=constant_models(1.0, Dn / C.Vt, 100.0))
     assert r.current["bot"] < 0 < r.current["top"] or r.current["top"] < 0 < r.current["bot"]
     return abs(r.current["bot"]) * AREA / math.expm1(V / C.Vt)
 

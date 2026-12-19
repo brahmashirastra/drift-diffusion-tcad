@@ -1,0 +1,29 @@
+# Berman & Kerr (1974) measured HF C-V at 100 kHz, as reprinted in Nicollian & Brews 1982, Fig. 4.27 (library key
+# nicollian1982, PDF page 178; device data on PDF page 179; pages as read by the research runs, not re-read here). n-type (100) Si, Al gate, gate diameter 521 um,
+# N_D 4.55e15 cm^-3 (authors' fit in strong inversion) / 4.60e15 (depletion slope), C_ox 6.5e-8 F/cm^2 (2 digits).
+# Digitised by research/1211/device/berman_kerr_digitise.py at 330 dpi (reading error about +-0.3 pF, +-0.01 V);
+# copied from research/1219/cv/ref/berman_kerr_fig4_27.csv. The voltage axis was shifted by the authors to align
+# flatband with their (unprinted) theory curve, so one rigid V_FB shift is fitted. Knee dots (-2.2 to -1.2 V) omitted.
+VG_V,C_pF
+-3.485,36.60
+-2.998,36.44
+-2.508,36.22
+-1.020,48.65
+-0.918,52.42
+-0.820,56.86
+-0.712,64.06
+-0.618,72.18
+-0.522,81.87
+-0.417,92.93
+-0.327,103.01
+-0.217,110.90
+-0.120,116.42
+-0.013,120.62
+0.219,125.98
+0.499,129.60
+1.000,132.75
+1.520,134.41
+2.022,135.29
+2.511,135.94
+3.017,136.09
+4.046,136.38
