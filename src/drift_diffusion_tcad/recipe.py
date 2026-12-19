@@ -176,14 +176,7 @@ def _mesh_from_spec(spec, structure):
 def _models(spec):
     if spec is None:
         return None
-    try:
-        from .physics.models import ModelSet
-    except ImportError:
-        if spec.get("mobility", "constant") == "constant" and set(spec) <= {"mobility", "recombination", "tau_n",
-                                                                           "tau_p"}:
-            from .dd.models_local import ConstantMobility, Recombination  # noqa: F401
-            return None
-        raise RefusalError("models other than constant mobility need physics.models (not in this build)") from None
+    from .physics.models import ModelSet
     kw = dict(spec)
     if "recombination" in kw:
         kw["recombination"] = tuple(kw["recombination"])

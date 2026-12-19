@@ -63,8 +63,10 @@ class DDSystem1D:
         if len(device.contacts) < 2:
             raise RefusalError("drift-diffusion needs at least two contacts")
         for c in device.contacts:
-            if c.kind != "ohmic":
-                raise RefusalError(f"contact {c.name!r}: only ohmic contacts are supported in D3 (got {c.kind!r})")
+            if c.kind not in ("ohmic", "schottky"):
+                raise RefusalError(f"contact {c.name!r}: kind {c.kind!r} not supported in drift-diffusion")
+            if c.node not in (0, mesh.n_nodes - 1):
+                raise RefusalError(f"contact {c.name!r}: 1D contacts sit on the first or last node")
         self.device = device
         self.consts = consts
         self.rec = recombination
@@ -88,10 +90,21 @@ class DDSystem1D:
         self.mu_p0 = self.mu_p.copy()
         self.field_on = bool(getattr(mobility, "field_on", False))
         self.g = consts.eps_si_abs * self.Vt / consts.q / self.h  # Poisson edge coupling, cm^-2
+        # Contact rows. Dirichlet ohmic contacts are removed from the unknowns. Flux (Robin) contacts keep their node
+        # as unknowns: psi by an identity row, and per carrier either a Robin flux added to the bulk row (outflux
+        # v (c - c0), carriers leave when c > c0) or an identity row (majority carrier of an ohmic contact with
+        # finite surface recombination velocity). contacts-report.md sec. 2 blocks A/B, 3.2, 3.4.
+        from .contacts import flux_contact_params
         fixed = np.zeros(self.N, bool)
+        self.robin = {}
         for c in device.contacts:
-            fixed[c.node] = True
+            prm = flux_contact_params(c, device, consts)
+            if prm is None:
+                fixed[c.node] = True
+            else:
+                self.robin[c.node] = prm
         self.fixed = fixed
+        self.interior = np.arange(1, self.N - 1)
         self.free = np.flatnonzero(~fixed)
         self.index = -np.ones(self.N, int)
         self.index[self.free] = np.arange(self.free.size)
@@ -99,6 +112,14 @@ class DDSystem1D:
         # optional node-lumped volume sources (S_psi, S_n, S_p), full-length, per unit volume; used by the MMS tests:
         # Poisson row -= V S_psi, electron row -= V S_n, hole row += V S_p (MMS sign conventions, tests/scripts)
         self.source = None
+        self.bc = None   # (ufix, nfix, pfix) of the last unpack: identity-row targets at flux-contact nodes
+        dr = np.zeros(self.M, bool)
+        for node, prm in self.robin.items():
+            k = 3 * self.index[node]
+            dr[k] = True
+            dr[k + 1] = prm.vn is None
+            dr[k + 2] = prm.vp is None
+        self.identity_rows = dr
 
     def contact_nodes(self):
         """(first, last) contact node indices (sorted)."""
@@ -121,6 +142,7 @@ class DDSystem1D:
         u[self.free] = z[0::3]
         n[self.free] = z[1::3]
         p[self.free] = z[2::3]
+        self.bc = (ufix, nfix, pfix)
         return u, n, p
 
     # ---------------------------------------------------------------- physics pieces
@@ -169,6 +191,11 @@ class DDSystem1D:
             FP -= Sps * self.vol
             FN -= Sn * self.vol
             FH += Sp * self.vol
+        for node, prm in self.robin.items():   # surface outflux (left and right alike: see contacts.py)
+            if prm.vn is not None:
+                FN[node] -= prm.vn * (n[node] - prm.n0)
+            if prm.vp is not None:
+                FH[node] += prm.vp * (p[node] - prm.p0)
         return FP, FN, FH, R
 
     def residual(self, u, n, p, jac=True):
@@ -180,6 +207,8 @@ class DDSystem1D:
         F[0::3] = FP[fr]
         F[1::3] = FN[fr]
         F[2::3] = FH[fr]
+        if self.robin:
+            F = self._identity_residual(F, u, n, p)
         if not jac:
             return F
         _, Rn, Rp = self.rec.rate(n, p, self.ni)
@@ -228,6 +257,42 @@ class DDSystem1D:
         add(1, 2, nd, nd, -Rp * self.vol)
         add(2, 1, nd, nd, Rn * self.vol)
         add(2, 2, nd, nd, Rp * self.vol)
+        for node, prm in self.robin.items():
+            k = np.array([node])
+            if prm.vn is not None:
+                add(1, 1, k, k, -prm.vn)
+            if prm.vp is not None:
+                add(2, 2, k, k, prm.vp)
         Jm = sp.csc_matrix((np.concatenate(vals), (np.concatenate(rows), np.concatenate(cols))),
                            shape=(self.M, self.M))
+        if self.robin:
+            keep = (~self.identity_rows).astype(float)
+            Jm = (sp.diags(keep) @ Jm + sp.diags(self._identity_scale())).tocsc()
         return F, Jm
+
+    def _identity_scale(self):
+        """Row weights of the identity rows (well scaled against the bulk rows: g for psi, vol-free 1 for densities
+        is fine because rows are equilibrated before the solve)."""
+        w = np.zeros(self.M)
+        for node in self.robin:
+            k = 3 * self.index[node]
+            e = 0 if node == 0 else self.N - 2
+            w[k] = self.g[e]
+            w[k + 1] = 1.0 if self.identity_rows[k + 1] else 0.0
+            w[k + 2] = 1.0 if self.identity_rows[k + 2] else 0.0
+        return w
+
+    def _identity_residual(self, F, u, n, p):
+        if self.bc is None:
+            raise RuntimeError("flux contacts need the boundary values: call unpack(z, ufix, nfix, pfix) first")
+        ub, nb, pb = self.bc
+        F = F.copy()
+        w = self._identity_scale()
+        for node in self.robin:
+            k = 3 * self.index[node]
+            F[k] = w[k] * (u[node] - ub[node])
+            if self.identity_rows[k + 1]:
+                F[k + 1] = n[node] - nb[node]
+            if self.identity_rows[k + 2]:
+                F[k + 2] = p[node] - pb[node]
+        return F
