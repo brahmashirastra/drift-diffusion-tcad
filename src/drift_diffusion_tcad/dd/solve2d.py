@@ -15,11 +15,75 @@ from ..poisson.equilibrium2d import solve_equilibrium_2d
 from ..structure2d import Device2D, Result2D
 from .assemble2d import DDSystem2D
 from .newton import NewtonInfo, newton_solve
-from .solve import DDOptions, resolve_models
+from .solve import DDOptions
+
+
+class _Flat:
+    """Device view with flattened node arrays (physics functions expect 1D node arrays)."""
+
+    def __init__(self, device: Device2D):
+        self.Nd, self.Na = device.Nd.ravel(), device.Na.ravel()
+        self.total, self.net = self.Nd + self.Na, self.Nd - self.Na
+        self.dopant_n, self.dopant_p = device.dopant_n, device.dopant_p
+
+
+class _Mobility2D:
+    """Low-field mobility on 2D edges from the edge-averaged total doping (referee fix 6), any ModelSet low-field
+    model except Klaassen (needs carrier densities per Newton step; not in 2D v1)."""
+
+    def __init__(self, models, consts, device):
+        from ..physics import mobility as M
+        self.M, self.models, self.consts, self.device = M, models, consts, device
+
+    def edge(self, Nd_e, Na_e):
+        m, c = self.models, self.consts
+        Nt = np.asarray(Nd_e, float) + np.asarray(Na_e, float)
+        kw = {"arora_variant": m.arora_variant} if hasattr(m, "arora_variant") else {}
+        mu_n = self.M.low_field(m.mobility, Nt, "n", c, self.device.dopant_n, c.T, value=m.mu_n, **kw)
+        mu_p = self.M.low_field(m.mobility, Nt, "p", c, self.device.dopant_p, c.T, value=m.mu_p, **kw)
+        return mu_n, mu_p
+
+
+class _Recombination2D:
+    def __init__(self, models, consts, device):
+        from ..physics.recombination import net_recombination
+        self._f, self.models, self.consts, self.flat = net_recombination, models, consts, _Flat(device)
+
+    def rate(self, n, p, ni):
+        return self._f(n, p, self.consts, self.models, device=self.flat)
+
+    def __repr__(self):
+        m = self.models
+        return f"ModelSet recombination {tuple(m.recombination)} tau {m.tau_n}/{m.tau_p}"
+
+
+def resolve_models_2d(models, consts, device: Device2D):
+    """(recombination, mobility, provenance) for the 2D assembly. models None -> the lead's defaults (devsim_parity:
+    constant 400/200 + SRH 1e-5; codata: ModelSet() = Masetti with named dopants, SRH); a tuple of duck-typed
+    objects passes through. Refused in 2D v1: Klaassen, Canali field mobility, BGN, Fermi-Dirac."""
+    if isinstance(models, tuple):
+        rec, mob = models
+        return rec, mob, {"mobility_model": type(mob).__name__, "recombination": repr(rec)}
+    from ..physics.models import ModelSet
+    if models is None:
+        models = ModelSet(mobility="constant") if consts.mode == "devsim_parity" else ModelSet()
+    if getattr(models, "mobility", None) == "klaassen":
+        raise RefusalError("Klaassen mobility is not in 2D drift-diffusion v1")
+    if getattr(models, "field_mobility", None) is not None:
+        raise RefusalError("field-dependent mobility is not in 2D drift-diffusion v1")
+    if getattr(models, "bgn", None) not in (None, "none") or getattr(models, "fermi_dirac", False):
+        raise RefusalError("band-gap narrowing / Fermi-Dirac are off in v1.0 drift-diffusion")
+    if hasattr(models, "check"):
+        models.check(consts)
+    rec = _Recombination2D(models, consts, device)
+    prov = dict(models.provenance()) if hasattr(models, "provenance") else {}
+    prov.setdefault("mobility_model", models.mobility)
+    prov["recombination"] = repr(rec)
+    return rec, _Mobility2D(models, consts, device), prov
 
 
 def build_system_2d(device: Device2D, consts, models=None):
-    rec, mob, prov = resolve_models(models, consts, device)
+    rec, mob, prov = resolve_models_2d(models, consts, device)
     return DDSystem2D(device, consts, rec, mob), prov
 
 

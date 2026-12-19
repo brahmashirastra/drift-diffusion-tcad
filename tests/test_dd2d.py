@@ -21,8 +21,7 @@ import pytest
 from scipy.special import erfc
 
 from drift_diffusion_tcad.constants import get_constants
-from drift_diffusion_tcad.dd import plan_diode
-from drift_diffusion_tcad.dd.models_local import ConstantMobility, Recombination
+from drift_diffusion_tcad.dd import constant_models, plan_diode
 from drift_diffusion_tcad.dd.solve import solve_bias_1d
 from drift_diffusion_tcad.dd.solve2d import build_system_2d, solve_bias_2d, sweep_2d
 from drift_diffusion_tcad.kernels.jacobian_check import taylor_ratios
@@ -47,7 +46,7 @@ def extrude(dev1, W=0.5 * UM, ny=3):
 
 @pytest.mark.medium
 def test_dd2d_equals_1d():
-    models = (Recombination(1e-8, 1e-8), ConstantMobility(400.0, 200.0))
+    models = constant_models(1e-8)
     d1 = plan_diode(800, junction="face")
     W = 0.5 * UM
     d2 = extrude(d1, W)
@@ -154,3 +153,26 @@ def test_dd2d_jacobian():
     y0 = z / S
     _, _, ratios = taylor_ratios(F, J, y0, h0=1e-2, n_halvings=8)
     assert np.sum((ratios > 3.5) & (ratios < 4.5)) >= 3
+
+
+def test_dd2d_default_models_equal_1d():
+    """codata default ModelSet (Masetti with named dopants, SRH): 2D extrusion = 1D solver to 1e-12 at 0.4 V; the 2D
+    model adapter uses the same edge-averaged total doping as 1D (referee fix 6)."""
+    d1 = plan_diode(200, junction="face")
+    W = 0.5 * UM
+    r1 = solve_bias_1d(d1, {"anode": 0.4}, CODATA)
+    r2 = solve_bias_2d(extrude(d1, W), {"anode": 0.4}, CODATA)
+    assert r2.provenance["mobility_model"] == r1.provenance["mobility_model"] == "masetti"
+    assert abs(r2.current["anode"] / W / r1.current["anode"] - 1) <= 1e-12
+
+
+def test_dd2d_refusals():
+    from drift_diffusion_tcad.errors import RefusalError
+    from drift_diffusion_tcad.physics.models import ModelSet
+    dev = extrude(plan_diode(40, junction="face"))
+    with pytest.raises(RefusalError):
+        solve_bias_2d(dev, {"anode": 0.1}, CODATA, models=ModelSet(field_mobility="canali"))
+    with pytest.raises(RefusalError):
+        solve_bias_2d(dev, {"nope": 0.1}, CODATA)
+    with pytest.raises(RefusalError):
+        solve_bias_2d(dev, {"anode": float("nan")}, CODATA)
