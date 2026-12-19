@@ -191,14 +191,26 @@ def f12():
 
 
 def test_mos_ac_limits(f12):
-    """cv-report s3.2 gate T3: AC at 1e-8 Hz equals the quasi-static LF capacitance and AC at 10 Hz equals Brews' HF
-    capacitance, within 1e-5 at every V_G including inversion (measured 1.2e-10 and 4e-8)."""
+    """cv-report s3.2 gate T3, corrected: AC at 1e-8 Hz equals the quasi-static LF capacitance within 1e-5 at every V_G
+    including inversion (measured 1.2e-10), and AC at 100 kHz equals Brews' HF within 1e-8 (measured 6e-10). The
+    cv-report's "10 Hz = Brews within 1e-5 at every V_G" fails near the onset of inversion: there the transition is not
+    complete at 10 Hz (9.1e-5 at 1.05 V; found by d2-poisson, confirmed here), so 10 Hz is gated only in strong
+    inversion (V_G >= 1.2 V, measured <= 1.9e-6)."""
     dev, c, psib, Cox, rows = f12
-    for VG, (st, m) in rows.items():
-        dQ = gate_charge_response(m, [1e-8, 10.0, 0.0])
-        assert_rel(dQ[0].real, hf_capacitance(m, "lf"), 1e-5, f"LF V_G={VG}")
-        assert_rel(dQ[1].real, hf_capacitance(m, "brews"), 1e-5, f"HF V_G={VG}")
-        assert_rel(dQ[2].real, hf_capacitance(m, "lf"), 1e-8, f"f=0 V_G={VG}")
+    extra = {}
+    for VG in np.round(np.arange(0.8, 1.45, 0.05), 2):
+        st, _ = equilibrium_state(dev, c, {"gate": float(VG)})
+        extra[float(VG)] = linearize(dev, st, c, phi_n=0.0, phi_p=0.0, mobility=MU, lifetime=TAU)
+    models = {VG: m for VG, (st, m) in rows.items()}
+    models.update(extra)
+    for VG, m in models.items():
+        dQ = gate_charge_response(m, [1e-8, 1e5, 10.0, 0.0])
+        lf, br = hf_capacitance(m, "lf"), hf_capacitance(m, "brews")
+        assert_rel(dQ[0].real, lf, 1e-5, f"LF V_G={VG}")
+        assert_rel(dQ[1].real, br, 1e-8, f"HF 100 kHz V_G={VG}")
+        assert_rel(dQ[3].real, lf, 1e-8, f"f=0 V_G={VG}")
+        if VG >= 1.2:
+            assert_rel(dQ[2].real, br, 1e-5, f"HF 10 Hz V_G={VG}")
 
 
 def test_mos_lf_curve_values(f12):

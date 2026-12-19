@@ -26,7 +26,8 @@
 | test_ac_row_column_sums (1e-10) | 9e-13 at 0.2 V down to 3e-18 |
 | test_c16_capacitance (1e-4) | 2e-10 vs DEVSIM on its own meshes, both contact cells |
 
-Other gates: MOS AC(1e-8 Hz) = LF to 1.2e-10, AC(10 Hz) = Brews to 4e-8 at every V_G; Brews 0.22705 at 2 phi_F,
+Other gates: MOS AC(1e-8 Hz) = LF to 1.2e-10 and AC(100 kHz) = Brews to 6e-10 at every V_G (0.8-1.4 V in 0.05 V
+steps plus the D5 list); Brews 0.22705 at 2 phi_F,
 0.21865 at 3 V (frozen 0.22700 / 0.21558); full AC = D5 `mos_cv` C_lf and C_hf to 3e-10; DEVSIM MOS AC parity 1.1e-9
 (depletion/accumulation, all f) and 5e-7 (inversion, 1 MHz); Berman-Kerr measured 0.50 % of C_ox max after one
 flatband shift (-0.352 V), C_min 36.07 pF vs 36.2-36.6; blind N_D 4.59e15 vs printed 4.60e15; C-16 diode G > 0 at all
@@ -46,6 +47,11 @@ the gate on the j w terms of the continuity rows): long-base p+-n diode at 0.6 V
 3. `test_raw_rows_fail_in_inversion`: on the F12 mesh the raw rows (with the exact quasi-Fermi d psi cancellation)
    give the right LF; what fails is the transition: C stays at LF (0.9395 C_ox) at 1 Hz instead of Brews 0.2187.
    That is cv-report finding 2's "transition 100x too fast", here even worse. The test asserts that.
+
+4. cv-report gate T3 "AC at 10 Hz = Brews within 1e-5 at every V_G": fails near the onset of inversion, where the
+   transition is not finished at 10 Hz (7.4e-5 at 1.00 V, 9.1e-5 at 1.05 V, 3.0e-5 at 1.10 V on F12; d2-poisson found
+   it, same digits here). Gate now: 100 kHz = Brews within 1e-8 everywhere, 10 Hz only at V_G >= 1.2 V. Proposed
+   chapter wording: "AC at 1e-8 Hz = C_lf within 1e-5 and at 100 kHz = C_hf(Brews) within 1e-8, at every V_G".
 
 ## For other agents
 - d4-parity: `devsim_1d_nodes` in tests/test_ac.py reproduces DEVSIM create_1d_mesh node sets (r = 1 + (ps_b -
