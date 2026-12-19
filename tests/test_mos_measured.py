@@ -22,9 +22,8 @@ import numpy as np
 import pytest
 
 from drift_diffusion_tcad.constants import get_constants
-
-mos_cv_mod = pytest.importorskip("drift_diffusion_tcad.mos.quasi_static")  # D5 module (d5-mos)
-from drift_diffusion_tcad.mos.analytic import MOSStack  # noqa: E402
+from drift_diffusion_tcad.mos import quasi_static as mos_cv_mod
+from drift_diffusion_tcad.mos.analytic import MOSStack
 
 pytestmark = pytest.mark.measured
 
