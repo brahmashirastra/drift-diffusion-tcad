@@ -60,6 +60,22 @@ class _ModelSetMobility:
     def __init__(self, models, consts, device):
         from ..physics.mobility import mobility
         self._f, self.models, self.consts, self.device = mobility, models, consts, device
+        self.M = __import__("drift_diffusion_tcad.physics.mobility", fromlist=["mobility"])
+        self.field_on = getattr(models, "field_mobility", None) == "canali"
+        if self.field_on and getattr(models, "driving_force", "efield") != "efield":
+            raise RefusalError("only the plain-field driving force is coupled in Newton (qf is lagged, D7 guide P2)")
+        if self.field_on:
+            import warnings
+            warnings.warn("Canali with the plain electric field lowers mobility in built-in junction fields where "
+                          "carriers are not hot (diode current 7-13 % low; D7 guide P1)", self.M.FieldMobilityWarning,
+                          stacklevel=3)
+
+    def field_edge(self, mu_n0, mu_p0, E):
+        """Canali on the edges (D7): (mu_n, dmu_n/dE, mu_p, dmu_p/dE); E in V/cm."""
+        m, T = self.models, self.consts.T
+        mn, dn = self.M.canali_with_derivative(mu_n0, E, "n", T, m.canali_set, m.field_E0)
+        mp, dp = self.M.canali_with_derivative(mu_p0, E, "p", T, m.canali_set, m.field_E0)
+        return mn, dn, mp, dp
 
     def edge(self, Nd_e, Na_e):
         return (self._f(self.models, self.device, self.consts, "n", at="edge"),
@@ -80,8 +96,8 @@ def resolve_models(models, consts, device):
     if isinstance(models, tuple):
         rec, mob = models
         return rec, mob, {"mobility_model": type(mob).__name__, "recombination": repr(rec)}
-    if getattr(models, "field_mobility", None) is not None:
-        raise RefusalError("field-dependent mobility is not in the 1D drift-diffusion assembly yet (D7, v1.1)")
+    if getattr(models, "field_mobility", None) not in (None, "canali"):
+        raise RefusalError(f"field mobility {models.field_mobility!r} is not coupled in the 1D assembly (canali only)")
     if getattr(models, "mobility", None) == "klaassen":
         raise RefusalError("Klaassen mobility needs carrier densities per Newton step; not in D3 yet")
     if getattr(models, "bgn", None) not in (None, "none") or getattr(models, "fermi_dirac", False):
