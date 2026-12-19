@@ -176,6 +176,61 @@ def parallel_dielectric_C(t_ox, t_si, width, mode="codata2022"):
     return float((c["eps_ox"] * mp.mpf(t_ox) + c["eps_si"] * mp.mpf(t_si)) * c["eps0"] / mp.mpf(width))
 
 
+# ---------------------------------------------------------------- mobility and lifetimes (D3, D7)
+# Parameter tables transcribed from research/1219/guides/D3.md sec. 3 and D7.md sec. 3 (registry ids dev.masetti.*,
+# dev.ct.*; B alpha 0.719 and p_c 9.23e16 read in thurber1980b Table III per verify-report sec. 5).
+MASETTI = {
+    "arsenic": dict(mu0=52.2, mumax=1417.0, mu1=43.4, Cr=9.68e16, Cs=3.43e20, alpha=0.680, beta=2.00, pc=0.0),
+    "phosphorus": dict(mu0=68.5, mumax=1414.0, mu1=56.1, Cr=9.20e16, Cs=3.41e20, alpha=0.711, beta=1.98, pc=0.0),
+    "boron": dict(mu0=44.9, mumax=470.5, mu1=29.0, Cr=2.23e17, Cs=6.10e20, alpha=0.719, beta=2.00, pc=9.23e16),
+}
+CT = {"n": dict(mumax=1330.0, mumin=65.0, alpha=0.72, Nref=8.5e16),
+      "p": dict(mumax=495.0, mumin=47.7, alpha=0.76, Nref=6.3e16)}
+
+
+def masetti(N_total, dopant, **override):
+    """Masetti 1983 eq. 1 (donors) / eq. 4 (boron), total doping N (cm^-3), 300 K."""
+    P = dict(MASETTI[dopant], **override)
+    N = mp.mpf(N_total)
+    first = P["mu0"] * mp.exp(-P["pc"] / N) if dopant == "boron" else P["mu0"]
+    if dopant == "boron":
+        return float(first + P["mumax"] / (1 + (N / P["Cr"]) ** P["alpha"]) - P["mu1"] / (1 + (P["Cs"] / N) ** P["beta"]))
+    return float(first + (P["mumax"] - P["mu0"]) / (1 + (N / P["Cr"]) ** P["alpha"])
+                 - P["mu1"] / (1 + (P["Cs"] / N) ** P["beta"]))
+
+
+def caughey_thomas(N_total, carrier):
+    P = CT[carrier]
+    N = mp.mpf(N_total)
+    return float(P["mumin"] + (P["mumax"] - P["mumin"]) / (1 + (N / P["Nref"]) ** P["alpha"]))
+
+
+def canali_eq2(carrier, T=300):
+    """Canali 1975 eq. (2) at T: returns (beta, v_s = mu E_c) (D7 guide sec. 3)."""
+    T = mp.mpf(T)
+    if carrier == "n":
+        mu, Ec, beta = 1.42e9 * T ** -2.42, 1.01 * T ** 1.55, 2.57e-2 * T ** 0.66
+    else:
+        mu, Ec, beta = 1.31e8 * T ** -2.2, 1.24 * T ** 1.68, 0.46 * T ** 0.17
+    return float(beta), float(mu * Ec)
+
+
+def canali_velocity(mu_low, E, beta, vs):
+    """v = mu E with mu = mu_L / (1 + (mu_L E / v_s)^beta)^(1/beta) (Canali eq. 1)."""
+    mu_low, E = mp.mpf(mu_low), mp.mpf(E)
+    return float(mu_low * E / (1 + (mu_low * E / vs) ** beta) ** (1 / mp.mpf(beta)))
+
+
+def srh_lifetime_doping(N_total, carrier):
+    """Scharfetter / Selberherr set 3: tau = tau0 / (1 + N / 7.1e15), tau_n0 3.95e-4 s, tau_p0 3.52e-5 s."""
+    tau0 = 3.95e-4 if carrier == "n" else 3.52e-5
+    return float(tau0 / (1 + mp.mpf(N_total) / mp.mpf("7.1e15")))
+
+
+def auger_lifetime(N, C):
+    return float(1 / (mp.mpf(C) * mp.mpf(N) ** 2))
+
+
 if __name__ == "__main__":  # quick print for REVIEW.md evidence
     print("Vt codata", thermal_voltage(), "parity", thermal_voltage("devsim_parity"))
     print("B identity", bernoulli_identity_symbolic())
