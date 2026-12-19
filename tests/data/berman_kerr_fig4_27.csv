@@ -1,0 +1,26 @@
+# Berman & Kerr (1974) measured HF C-V, 100 kHz, via Nicollian & Brews Fig. 4.27 (nicollian1982 PDF p178).
+# Digitised by research/1211/device/berman_kerr_digitise.py at 330 dpi; reading error about +-0.3 pF, +-0.01 V.
+# Voltage axis is shifted by the authors to align flatband (PDF p179). Knee dots (-2.2 to -1.2 V) overlap and are omitted.
+VG_V,C_pF
+-3.485,36.60
+-2.998,36.44
+-2.508,36.22
+-1.020,48.65
+-0.918,52.42
+-0.820,56.86
+-0.712,64.06
+-0.618,72.18
+-0.522,81.87
+-0.417,92.93
+-0.327,103.01
+-0.217,110.90
+-0.120,116.42
+-0.013,120.62
+0.219,125.98
+0.499,129.60
+1.000,132.75
+1.520,134.41
+2.022,135.29
+2.511,135.94
+3.017,136.09
+4.046,136.38
