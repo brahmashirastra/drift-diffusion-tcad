@@ -221,8 +221,10 @@ def fixed_potentials(device: Device1D, consts: Constants, gate_bias: dict | None
 
 
 def poisson_residual(psi, device: Device1D, consts: Constants, phi_n=0.0, phi_p=0.0):
-    """Box residual F (C/cm^2, one row per node, contact rows included unmodified: there F is the contact's charge
-    balance) and its Jacobian dF/dpsi (scipy.sparse CSR, F/cm^2 per V). The caller removes Dirichlet nodes."""
+    """Box residual F (C/cm^2, one row per node) and its Jacobian dF/dpsi (scipy.sparse CSR, F/cm^2 per V).
+    Contact rows are left unmodified; at a converged state the row of a contact equals minus that contact's charge
+    (e.g. gate: F[0] = eps_ox (psi_1 - psi_0)/h_0 = -Q_G), and all rows sum to zero with the space charge. The caller
+    removes Dirichlet nodes."""
     psi = np.asarray(psi, float)
     mesh = device.mesh
     eps_e = edge_permittivity(device, consts)

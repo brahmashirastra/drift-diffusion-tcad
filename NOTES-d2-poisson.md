@@ -101,3 +101,10 @@ harmless there (cumulative electron rows overwrite it, majority rows only pin f_
   extended precision for the fixture (D8 guide P6 says the same for diodes).
 - d9-handoff: `Structure.to_device2d` is still NotImplemented; this test does the 2D adapter inline (transpose
   [y, x] -> [x, y], remap_tensor, Device2D). When you wire to_device2d, switch the case to it and keep the gate.
+
+## Cross-code Poisson consistency (10:42 UTC)
+- `tests/test_poisson_cross_codes.py` (16 cases): D2 `solve_equilibrium_1d` with a gate vs D5 `MOSCapacitor1D` on D5's
+  mesh at 5 gate voltages x 3 stacks (p and n, Q_f 0/3e11/1e10, phi_ms 0/-0.9/0.2): |dpsi| <= 1e-10 V and gate charge
+  1e-9 relative; D2 vs D3 `equilibrium_state` and the full DD solve at 0 V on the golden sinh3 mesh: <= 1e-12 V. All
+  agree: gate boundary, sheet charge, contact values and doping lumping are consistent across the three codes.
+- Contract made explicit in `poisson_residual`: a contact row equals minus that contact's charge (gate: F[0] = -Q_G).
