@@ -39,39 +39,10 @@ class DDOptions:
 
 
 # ------------------------------------------------------------------------------------------ models adapter
-class _PhysicsMobility:
-    """Adapter from physics.mobility (d7-models) to the edge call used by the assembly (total doping per edge)."""
-
-    def __init__(self, models, consts, device):
-        from ..physics import mobility as M  # noqa: WPS433 (import when available)
-        self.M, self.models, self.consts, self.device = M, models, consts, device
-        self.field_on = getattr(models, "field_mobility", None) == "canali"
-        if self.field_on and getattr(models, "driving_force", "efield") != "efield":
-            raise RefusalError("only the plain-field driving force is coupled in Newton (qf is lagged, D7 guide P2)")
-        if self.field_on:
-            import warnings
-            warnings.warn("Canali with the plain electric field lowers mobility in built-in junction fields where "
-                          "carriers are not hot (diode current 7-13 % low; D7 guide P1)", M.FieldMobilityWarning,
-                          stacklevel=3)
-
-    def field_edge(self, mu_n0, mu_p0, E):
-        """Canali on the edges (D7): (mu_n, dmu_n/dE, mu_p, dmu_p/dE); E in V/cm."""
-        m, T = self.models, self.consts.T
-        mn, dn = self.M.canali_with_derivative(mu_n0, E, "n", T, m.canali_set, m.field_E0)
-        mp, dp = self.M.canali_with_derivative(mu_p0, E, "p", T, m.canali_set, m.field_E0)
-        return mn, dn, mp, dp
-
-    def edge(self, Nd_e, Na_e):
-        Nt = np.maximum(Nd_e + Na_e, 1.0)
-        kind = self.models.mobility
-        if kind == "constant":
-            return (self.M.constant(Nt, self.consts, "n"), self.M.constant(Nt, self.consts, "p"))
-        if kind == "masetti":
-            return (self.M.masetti(Nt, "n", self.device.dopant_n, T=self.consts.T),
-                    self.M.masetti(Nt, "p", self.device.dopant_p, T=self.consts.T))
-        if kind == "caughey_thomas":
-            return (self.M.caughey_thomas(Nt, "n", self.consts.T), self.M.caughey_thomas(Nt, "p", self.consts.T))
-        raise RefusalError(f"unknown mobility model {kind!r}")
+def _PhysicsMobility(models, consts, device):
+    """physics.mobility.AssemblyMobility (all low-field models, Klaassen per node, Canali per edge field)."""
+    from ..physics.mobility import AssemblyMobility
+    return AssemblyMobility(models, consts, device)
 
 
 def resolve_models(models, consts, device):
