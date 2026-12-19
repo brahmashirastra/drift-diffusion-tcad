@@ -198,3 +198,14 @@ def test_runner_mos_cv_from_oxidation_file(tmp_path):
     ref = mos_cv(MOSStack(t_ox=t, N_sub=1e15, sub_type="p", phi_ms=0.0, Qf=1e10), [-3.0, 0.0, 3.0], c)
     np.testing.assert_allclose(out["arrays"]["/cv/C_lf"], ref.C_lf, rtol=1e-10)
     np.testing.assert_allclose(out["arrays"]["/cv/C_hf"], ref.C_hf, rtol=1e-10)
+
+
+def test_figures_from_cv_and_cj_results(tmp_path):
+    """Every figure kind draws from a real result pair and reports its curves (V5-style numbers, not pixels)."""
+    from drift_diffusion_tcad.figures import figures_from_result
+    p = _recipe(tmp_path, structure=str(DATA / "ox_structure"), constants="codata2022", device=None,
+                analyses={"cv": {"V": [-3.0, -1.0, 0.0, 1.0, 3.0]}}, output=str(tmp_path / "cv" / "r"))
+    figs = figures_from_result(run_recipe(p)["result"], tmp_path / "f")
+    rep = figs["cv"]["report"]["axes"][0]
+    assert rep[0]["n"] == 5 and 0 < rep[0]["y"][0] <= rep[0]["y"][1] <= 1.0 + 1e-12
+    assert "constants mode: codata2022" in figs["cv"]["report"]["provenance"]

@@ -441,3 +441,26 @@ def test_2d_file_equals_1d_file(tmp_path):
     p1 = solve_equilibrium_1d(d1, c).state.psi
     p2 = solve_equilibrium_2d(d2, c).psi
     assert np.max(np.abs(p2 - p1[None, :])) <= 1e-10
+
+
+def test_supersaturation_field_read_and_ignored(tmp_path):
+    """The implant writer's optional /fields/interstitial_supersaturation (units "1") is read into provenance-side
+    data and never treated as a dopant (handoff table 1: the device ignores it)."""
+    x = np.linspace(0, 1, 51)
+    write_structure(tmp_path / "s", x, {"boron": np.full_like(x, 1e15)},
+                    interstitial_supersaturation=np.full_like(x, 9.3))
+    _edit_sidecar(tmp_path / "s", lambda d: d["fields"].append({"name": "interstitial_supersaturation",
+                                                               "kind": "ratio"}))
+    s = read_structure(tmp_path / "s")
+    assert s.supersaturation is not None and np.all(s.supersaturation == 9.3)
+    assert set(s.species) == {"boron"} and np.all(s.donors == 0)
+
+
+def test_supersaturation_wrong_unit_refused(tmp_path):
+    x = np.linspace(0, 1, 51)
+    write_structure(tmp_path / "s", x, {"boron": np.full_like(x, 1e15)}, interstitial_supersaturation=np.ones(51))
+    _edit_sidecar(tmp_path / "s", lambda d: (d["fields"].append({"name": "interstitial_supersaturation",
+                                                                "kind": "ratio"}),
+                                            d["units"].update(supersaturation="percent")))
+    with pytest.raises(SchemaError, match="supersaturation"):
+        read_structure(tmp_path / "s")
