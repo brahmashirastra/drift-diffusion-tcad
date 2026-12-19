@@ -69,10 +69,19 @@ def newton_solve(system, z, ufix, nfix, pfix, tol=1e-10, maxit=60, info: NewtonI
             return z + dz, info
         t = 1.0
         neg = dens & (dz < 0)
-        if neg.any():
-            t = min(1.0, 0.9 * float(np.min(-z[neg] / dz[neg])))
+        t_cap = 1.0 if not neg.any() else min(1.0, 0.9 * float(np.min(-z[neg] / dz[neg])))
+        # A density that the linear step would cut by more than half is updated in log space instead,
+        # c <- c exp(t dc/c): never negative, same first-order step, so quadratic convergence is kept near the
+        # solution. Only used when the positivity cap alone would force t < 0.5 (reverse-bias jumps, where minority
+        # densities fall by decades); otherwise the plain capped step of the D3 prototype is taken.
+        use_log = t_cap < 0.5
+        if not use_log:
+            t = t_cap
+        logm = dens & (y < -0.5) if use_log else None
         while True:
             zt = z + t * dz
+            if use_log:
+                zt[logm] = z[logm] * np.exp(t * y[logm])
             ok = np.all(zt[1::3] > 0) and np.all(zt[2::3] > 0)
             if ok:
                 ut, nt, pt = system.unpack(zt, ufix, nfix, pfix)

@@ -58,3 +58,8 @@ Not mine: test_ct_mobility, test_masetti_*, test_mobility_*, test_srh_zero_at_eq
   region default 1e-5 (evidence: with 1e-5 we match it to 7e-6/6e-5; with 1e-6 reverse current is 4.3 % higher from
   depletion generation, while forward agrees to 1.8e-3). The SPEC row should name tau 1e-5.
   Finding: "S -> infinity within 0.1 % of ohmic at 1e7 cm/s" is 0.103 % (1/S trend: 1e-4 at 1e8); test uses 2e-3.
+- 10:45 Newton robustness: when the positivity cap would cut the step below 0.5, densities the linear step would
+  more than halve are updated in log space (c exp(t dc/c)). Reverse jumps went from failing / thousands of
+  iterations (plan diode to -50 V: 20.6 s, 5600 its) to 5-7 iterations per step (0.6 s, 151 its); forward to 1.2 V
+  160 -> 46 its; every D3 regression number and the prototype's damping counts (6/7/9) unchanged. Tests:
+  test_reverse_sweep_robust (generation current 0.80 x q n_i W/(2 tau)), test_high_injection_converges.

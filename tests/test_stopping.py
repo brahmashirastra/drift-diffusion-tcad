@@ -102,3 +102,30 @@ def test_solve_bias_matches_sweep():
     rep_keys = {"constants_mode", "T", "ni", "eps_si", "mobility_model", "recombination", "dopant_n", "dopant_p",
                 "package_version", "git_hash", "structure_schema"}
     assert rep_keys <= set(r.provenance)
+
+
+def test_reverse_sweep_robust():
+    """Reverse bias to -10 V converges at every step with few iterations (log-space density update when the
+    positivity cap would cut the step below 0.5), and the current is SRH generation of the right size:
+    0.5-1.0 x q n_i W / (2 tau), W the depletion width (generation is at most n_i/(2 tau) per volume)."""
+    dev = plan_diode(800)
+    V = [-0.5, -1.0, -2.0, -5.0, -10.0]
+    rs = sweep(dev, "anode", V, CODATA, models=models(1e-5), step=0.1)
+    J = np.array([r.current["anode"] for r in rs])
+    assert np.all(J < 0) and np.all(np.diff(J) < 0)
+    assert sum(r.iterations for r in rs) <= 300
+    for r in rs:
+        assert r.provenance["stop_continuity_over_J0"] <= 1e-12
+    c = CODATA
+    Vbi = c.Vt * np.log(1e16 * 1e17 / c.ni**2)
+    W = np.sqrt(2 * c.eps_si_abs * (Vbi + 10.0) / c.q * (1 / 1e16 + 1 / 1e17))
+    ratio = -J[-1] / (c.q * c.ni * W / (2 * 1e-5))
+    assert 0.5 <= ratio <= 1.0, ratio
+
+
+def test_high_injection_converges():
+    """Forward 1.2 V on the plan diode (deep high injection) converges with the residual gate."""
+    rs = sweep(plan_diode(800), "anode", [0.8, 1.0, 1.2], CODATA, models=models(1e-8), step=0.1)
+    J = [r.current["anode"] for r in rs]
+    assert np.all(np.diff(J) > 0)
+    assert all(r.provenance["stop_continuity_over_J0"] <= 1e-12 for r in rs)
