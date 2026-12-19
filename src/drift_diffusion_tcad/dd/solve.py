@@ -39,32 +39,55 @@ class DDOptions:
 
 
 # ------------------------------------------------------------------------------------------ models adapter
-class _PhysicsMobility:
-    """Adapter from physics.mobility (d7-models) to the edge call used by the assembly (total doping per edge)."""
+class _ModelSetRecombination:
+    """physics.recombination.net_recombination behind the assembly's rate(n, p, ni) call (n_i from consts)."""
 
     def __init__(self, models, consts, device):
-        from ..physics import mobility as M  # noqa: WPS433 (import when available)
-        self.M, self.models, self.consts, self.device = M, models, consts, device
+        from ..physics.recombination import net_recombination
+        self._f, self.models, self.consts, self.device = net_recombination, models, consts, device
+
+    def rate(self, n, p, ni):
+        return self._f(n, p, self.consts, self.models, device=self.device)
+
+    def __repr__(self):
+        m = self.models
+        return f"ModelSet recombination {tuple(m.recombination)} tau {m.tau_n}/{m.tau_p} auger {m.has_auger}"
+
+
+class _ModelSetMobility:
+    """physics.mobility.mobility(models, device, consts, carrier, at='edge') (total doping, edge-averaged)."""
+
+    def __init__(self, models, consts, device):
+        from ..physics.mobility import mobility
+        self._f, self.models, self.consts, self.device = mobility, models, consts, device
+        self.M = __import__("drift_diffusion_tcad.physics.mobility", fromlist=["mobility"])
+        self.field_on = getattr(models, "field_mobility", None) == "canali"
+        if self.field_on and getattr(models, "driving_force", "efield") != "efield":
+            raise RefusalError("only the plain-field driving force is coupled in Newton (qf is lagged, D7 guide P2)")
+        if self.field_on:
+            import warnings
+            warnings.warn("Canali with the plain electric field lowers mobility in built-in junction fields where "
+                          "carriers are not hot (diode current 7-13 % low; D7 guide P1)", self.M.FieldMobilityWarning,
+                          stacklevel=3)
+
+    def field_edge(self, mu_n0, mu_p0, E):
+        """Canali on the edges (D7): (mu_n, dmu_n/dE, mu_p, dmu_p/dE); E in V/cm."""
+        m, T = self.models, self.consts.T
+        mn, dn = self.M.canali_with_derivative(mu_n0, E, "n", T, m.canali_set, m.field_E0)
+        mp, dp = self.M.canali_with_derivative(mu_p0, E, "p", T, m.canali_set, m.field_E0)
+        return mn, dn, mp, dp
 
     def edge(self, Nd_e, Na_e):
-        Nt = np.maximum(Nd_e + Na_e, 1.0)
-        kind = self.models.mobility
-        if kind == "constant":
-            return (self.M.constant(Nt, self.consts, "n"), self.M.constant(Nt, self.consts, "p"))
-        if kind == "masetti":
-            return (self.M.masetti(Nt, "n", self.device.dopant_n, T=self.consts.T),
-                    self.M.masetti(Nt, "p", self.device.dopant_p, T=self.consts.T))
-        if kind == "caughey_thomas":
-            return (self.M.caughey_thomas(Nt, "n", self.consts.T), self.M.caughey_thomas(Nt, "p", self.consts.T))
-        raise RefusalError(f"unknown mobility model {kind!r}")
+        return (self._f(self.models, self.device, self.consts, "n", at="edge"),
+                self._f(self.models, self.device, self.consts, "p", at="edge"))
 
 
 def resolve_models(models, consts, device):
     """Return (recombination, mobility, provenance) objects for the assembly.
 
     models may be None (constant mobility: consts.mu_n/mu_p if set, else 400/200; SRH with consts.tau or 1e-5 s),
-    a tuple (Recombination-like, mobility-like), or a physics.models.ModelSet (duck-typed: mobility, tau_n, tau_p,
-    auger, recombination).
+    a tuple (Recombination-like, mobility-like) for tests, or a physics.models.ModelSet. With a ModelSet, models
+    the 1D drift-diffusion assembly does not carry yet are refused (field mobility, Klaassen, BGN, Fermi-Dirac).
     """
     if models is None:
         mob = ConstantMobility(consts.mu_n or 400.0, consts.mu_p or 200.0)
@@ -73,34 +96,20 @@ def resolve_models(models, consts, device):
     if isinstance(models, tuple):
         rec, mob = models
         return rec, mob, {"mobility_model": type(mob).__name__, "recombination": repr(rec)}
-    # ModelSet
-    recs = tuple(getattr(models, "recombination", ("srh",)) or ())
-    tau_n = getattr(models, "tau_n", None)
-    tau_p = getattr(models, "tau_p", None)
-    Cn = Cp = 0.0
-    if getattr(models, "auger", False):
-        Cn, Cp = 2.8e-31, 9.9e-32  # Dziewior-Schmid 1977, registry dev.auger.Cn/.Cp (verified-image)
-    if "srh" not in recs:
-        tau_n = tau_p = None
-    rec = Recombination(tau_n if tau_n is not None else (None if "srh" not in recs else 1e-5),
-                        tau_p if tau_p is not None else (None if "srh" not in recs else 1e-5), C_n=Cn, C_p=Cp)
-    if models.mobility == "constant" and not _have_physics_mobility():
-        mob = ConstantMobility(consts.mu_n or 400.0, consts.mu_p or 200.0)
-    else:
-        mob = _PhysicsMobility(models, consts, device)
-    prov = models.provenance() if hasattr(models, "provenance") else {}
-    prov = dict(prov)
+    if getattr(models, "field_mobility", None) not in (None, "canali"):
+        raise RefusalError(f"field mobility {models.field_mobility!r} is not coupled in the 1D assembly (canali only)")
+    if getattr(models, "mobility", None) == "klaassen":
+        raise RefusalError("Klaassen mobility needs carrier densities per Newton step; not in D3 yet")
+    if getattr(models, "bgn", None) not in (None, "none") or getattr(models, "fermi_dirac", False):
+        raise RefusalError("band-gap narrowing / Fermi-Dirac are off in v1.0 drift-diffusion")
+    if hasattr(models, "check"):
+        models.check(consts)
+    rec = _ModelSetRecombination(models, consts, device)
+    mob = _ModelSetMobility(models, consts, device)
+    prov = dict(models.provenance()) if hasattr(models, "provenance") else {}
     prov.setdefault("mobility_model", models.mobility)
-    prov.setdefault("recombination", repr(rec))
+    prov["recombination"] = repr(rec)
     return rec, mob, prov
-
-
-def _have_physics_mobility() -> bool:
-    try:
-        from ..physics import mobility  # noqa: F401
-        return True
-    except Exception:
-        return False
 
 
 # ------------------------------------------------------------------------------------------ equilibrium

@@ -1,0 +1,85 @@
+{
+  "background": {
+    "concentration_cm3": 1e+16,
+    "type": "n"
+  },
+  "checks": {
+    "dose_check": {
+      "boron": {
+        "expected_dose_cm2": 99086865024566.88,
+        "recipe_dose_cm2": 100000000000000.0,
+        "relative_error": 2.09454784461105e-06,
+        "shortfall": {
+          "above_surface_fraction": 0.009131349754331254,
+          "beyond_grid_fraction": 0.0,
+          "kind": "gaussian_analytic_peak",
+          "note": "gaussian_profile keeps the analytic eq 8.9 peak, so the on-grid dose is short of Q by the Gaussian mass outside the grid"
+        },
+        "tolerance": 0.001
+      }
+    },
+    "dose_cm2": {
+      "boron": 99086657482387.31,
+      "relative_error": 2.09454784461105e-06
+    },
+    "dose_kind": "trapezoid integral over the mesh",
+    "net_doping_rtol": 1e-12
+  },
+  "constants": {
+    "kB_eV_per_K": 8.617333262e-05,
+    "kelvin_offset": 273.15,
+    "mode": "exact"
+  },
+  "created_utc": "2026-12-19T09:55:01Z",
+  "dimension": 1,
+  "fields": [
+    {
+      "kind": "chemical",
+      "name": "boron"
+    },
+    {
+      "activation": "assumed_full",
+      "kind": "net",
+      "name": "net_doping",
+      "register": [
+        "C-11",
+        "C-31"
+      ]
+    }
+  ],
+  "kind": "structure",
+  "parameter_sets": {
+    "diffusivity": {
+      "name": "icf",
+      "source": "plummer2023icf Table 7.3 p.333"
+    },
+    "mobility": {
+      "name": "caughey_thomas1967",
+      "source": "caughey1967 eq 1, Table I p.2192; clamped at 1e20 cm^-3"
+    },
+    "ted": {
+      "name": "icf",
+      "source": "plummer2023icf eqs 8.43, 8.47, section 8.9 example (p.406, p.408)"
+    }
+  },
+  "producer": {
+    "git_commit": "abd847eba292667e13494cf5812cfa069da66b51",
+    "package": "implant_diffusion",
+    "repo": "ion-implantation-ted-simulator",
+    "version": "0.0.2"
+  },
+  "schema_version": "1.0",
+  "ted": {
+    "model": "figure 8.47 box",
+    "supersaturation_source": "icf closed form, eq 8.43"
+  },
+  "units": {
+    "concentration": "cm^-3",
+    "supersaturation": "1",
+    "thickness": "um",
+    "x": "um"
+  },
+  "warnings": [
+    "no oxide given: /layers/oxide_thickness and /layers/x_original_surface are 0; the implant repo computes no oxide thickness (oxidation supplies it)"
+  ]
+}
