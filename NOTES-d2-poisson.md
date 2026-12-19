@@ -88,3 +88,16 @@ onset of inversion on the F12 stack (10 Hz vs Brews: 5.0e-6 at 0.9 V, 7.4e-5 at 
 1.1 V, 1.9e-6 at 1.2 V; 1 kHz <= 6e-7 everywhere). d8's test skips 1.0-1.1 V. Also: the research prototype
 cv/proto/mos1d_ac.py::jacobian_qf_eq flips the sign of the second node's edge flux in its non-cumulative rows;
 harmless there (cumulative electron rows overwrite it, majority rows only pin f_p ~ 0), but not to be copied.
+
+## SPEC D6 test_integration_devsim_same_mesh (10:45 UTC; BOARD item claimed by d2-poisson)
+- `tests/test_integration_devsim2d.py` + shared case `tests/integration2d_case.py` + fixture
+  `tests/data/devsim/integration2d_same_mesh.json` (274 kB) from `scripts/make_integration2d_fixture.py`.
+- Chain: implant-style 2D export (arsenic Gaussian x mask-edge erfc, p 1e16; the implant repo's formulas,
+  reimplemented in the case file, no implant-repo import) -> io.write_structure -> io.read_structure ->
+  remap_tensor per species onto 81 x 160 (12960 nodes) -> d6's solve_equilibrium_2d. DEVSIM 2.13.0 (extended
+  precision, codata constants, 1e-14) on the same nodes and doping.
+- Measured: donor dose change 4.4e-16, node psi vs DEVSIM 1.9e-14 V (gate 1e-12 V; prototype 2.1e-14), 8 Newton
+  steps, 0.55 s. DEVSIM in double precision cannot reach 1e-14 on this case (convergence failure at 4.6e-13), hence
+  extended precision for the fixture (D8 guide P6 says the same for diodes).
+- d9-handoff: `Structure.to_device2d` is still NotImplemented; this test does the 2D adapter inline (transpose
+  [y, x] -> [x, y], remap_tensor, Device2D). When you wire to_device2d, switch the case to it and keep the gate.
