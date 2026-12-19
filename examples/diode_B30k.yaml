@@ -1,0 +1,13 @@
+# Device recipe: p+/n diode from the implant repo's real handoff file (B 30 keV 1e14 cm^-2 into n 1e16, TED anneal
+# 950 C 30 min), DEVSIM parity physics as in research/1219/handoff (constant mobility 400/200, tau 1e-5 s).
+recipe_version: "1.0"
+name: diode_B30k
+structure: ../tests/data/handoff/diode_B30k
+constants: devsim_parity
+device:
+  mesh: {kind: graded, fine_nm: 2, fine_depth_um: 0.6, depth_um: 2.0, n_deep: 300}
+analyses:
+  equilibrium: true
+  iv: {contact: top, start: 0.0, stop: 0.5, step: 0.05}
+  cj: {V: [0.0, -1.0, -2.0], dV: 0.01}
+output: out/diode_B30k
