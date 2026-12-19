@@ -21,7 +21,6 @@ Models and parameter status (registry ids are tcad-plan constants/constants.csv 
 """
 from __future__ import annotations
 
-import math
 import warnings
 
 import numpy as np

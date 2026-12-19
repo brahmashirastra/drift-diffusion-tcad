@@ -57,7 +57,6 @@ def _devsim_version():
 
 
 if __name__ == "__main__":
-    import devsim
     cases = run_devsim()
     fx = dict(constants_mode="none (model only)", source=f"DEVSIM {_devsim_version()} "
               "python_packages/Klaassen.py, Set_Mobility_Parameters + Klaassen_Mobility, node models",

@@ -50,7 +50,10 @@ class DDSystem1D:
     device : structure.Device1D (node doping Nd, Na >= 0, contacts on nodes)
     consts : constants.Constants
     recombination : object with ``rate(n, p, ni) -> (R, dR/dn, dR/dp)``
-    mobility : object with ``edge(Nd_edge, Na_edge) -> (mu_n, mu_p)`` (cm^2/Vs per edge)
+    mobility : object with ``edge(Nd_edge, Na_edge) -> (mu_n, mu_p)`` (cm^2/Vs per edge). Optional D7 field
+        dependence: if it has ``field_edge(mu_n, mu_p, E) -> (mu_n(E), dmu_n/dE, mu_p(E), dmu_p/dE)`` and
+        ``field_on`` is true, the edge mobilities follow the edge field E = -(psi_{i+1} - psi_i)/h (V/cm) at every
+        residual call and the Jacobian gets the chain-rule terms (d7-models).
     """
 
     def __init__(self, device, consts, recombination, mobility):
@@ -81,6 +84,9 @@ class DDSystem1D:
         self.mu_p = np.broadcast_to(np.asarray(mu_p, float), self.h.shape).copy()
         if np.any(self.mu_n <= 0) or np.any(self.mu_p <= 0):
             raise RefusalError("mobility must be positive")
+        self.mu_n0 = self.mu_n.copy()   # low-field edge mobilities
+        self.mu_p0 = self.mu_p.copy()
+        self.field_on = bool(getattr(mobility, "field_on", False))
         self.g = consts.eps_si_abs * self.Vt / consts.q / self.h  # Poisson edge coupling, cm^-2
         fixed = np.zeros(self.N, bool)
         for c in device.contacts:
@@ -118,11 +124,21 @@ class DDSystem1D:
         return u, n, p
 
     # ---------------------------------------------------------------- physics pieces
+    def field_mobility(self, u):
+        """Edge mobilities and d mu / d E at the edge field of u (scaled potential); low field if not field_on."""
+        if not self.field_on:
+            z = np.zeros_like(self.mu_n0)
+            return self.mu_n0, z, self.mu_p0, z
+        E = -self.Vt * np.diff(u) / self.h
+        return self.mob.field_edge(self.mu_n0, self.mu_p0, E)
+
     def fluxes(self, u, n, p) -> EdgeFluxes:
         d = np.diff(u)
         Bp, dB = _bern(d)
         Bm = Bp + d
         dBm = dB + 1.0
+        if self.field_on:
+            self.mu_n, _, self.mu_p, _ = self.field_mobility(u)
         cn = self.mu_n * self.Vt / self.h
         cp = self.mu_p * self.Vt / self.h
         Fn = cn * (Bp * n[1:] - Bm * n[:-1])
@@ -195,6 +211,10 @@ class DDSystem1D:
         dFp_du = ef.cp * (ef.dB * p[:-1] - ef.dBm * p[1:])
         dFp_dpI = ef.cp * ef.Bp
         dFp_dpJ = -ef.cp * ef.Bm
+        if self.field_on:   # mu_k(E_k), E_k = -Vt (u_J - u_I)/h: dF/du_J += F/mu dmu/dE (-Vt/h) (antisymmetric in I, J)
+            mun, dmun, mup, dmup = self.field_mobility(u)
+            dFn_du = dFn_du + ef.Fn / mun * dmun * (-self.Vt / self.h)
+            dFp_du = dFp_du + ef.Fp / mup * dmup * (-self.Vt / self.h)
         for eqn, sgn in ((I, 1.0), (J, -1.0)):
             add(1, 0, eqn, J, sgn * dFn_du)
             add(1, 0, eqn, I, -sgn * dFn_du)
