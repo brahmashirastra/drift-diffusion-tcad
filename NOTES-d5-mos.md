@@ -89,3 +89,8 @@ balance, n-type mirror (1e-10), closed forms vs SymPy/mpmath derivation (1e-12).
 - Duplicate recipe tables: io/oxide_charge.py (d9) and mos/oxide_charge.py (mine: qf_from_recipe, dit_default) hold the
   same traps-report table; mine refuses a wet/steam last step, d9's warns and uses the dry rule (the traps report
   allows either). Lead: suggest keeping d9's for the reader and mine for direct use, or I delegate mine to d9's.
+
+## Round 5 (10:58 UTC): one Schottky/SRV implementation
+- d3's Schottky/SRV assembly landed on main (it builds on my physics.contacts blocks). I removed my parallel
+  BoundaryDDSystem1D; dd/boundary.py is now only a thin driver on d3's system: image-force lowering (Genius form,
+  n-type) and circuit drives (current, series resistor, floating). tests/test_contact_drives.py keeps only those rows.
