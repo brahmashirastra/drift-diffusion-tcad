@@ -98,3 +98,47 @@ def test_bernoulli_identity_symbolic():
     assert dv.bernoulli_identity_symbolic() == 0
     c = dv.bernoulli_series(6)
     assert [str(v) for v in c[:5]] == ["1", "-1/2", "1/12", "0", "-1/720"]
+
+
+def test_derivation_mobility_matches_spec():
+    # SPEC test_masetti_mobility, test_ct_mobility, test_mobility_uses_total_doping, test_mobility_zero_doping (T2)
+    assert_T2(dv.masetti(1e18, "boron"), "160.31")
+    assert_T2(dv.masetti(1e18, "arsenic"), "283.78")
+    assert_T2(dv.masetti(1e18, "phosphorus"), "276.96")
+    assert_T2(dv.masetti(1.5e18, "boron"), "137.5")      # total N_A 1e18 + N_D 5e17
+    assert_T2(dv.masetti(5e17, "boron"), "206.2")        # net (wrong) value
+    assert_T2(dv.masetti(1.99e18, "boron"), "123.6")
+    assert_T2(dv.masetti(1e16, "boron"), "424.9")
+    assert_T2(dv.masetti(1e10, "boron"), "470.50")
+    assert_T2(dv.masetti(1e10, "arsenic"), "1416.98")
+    for N, carrier, q in ((1e15, "n", "1280.4"), (1e15, "p", "476.6"), (1e18, "n", "248.3"), (1e18, "p", "96.5")):
+        assert_T2(dv.caughey_thomas(N, carrier), q)
+    # B4 model-string values at edge N 1e17 (D7-02), 1e-12
+    assert_rel(dv.masetti(1e17, "phosphorus"), 721.3140684625712, 1e-12)
+    assert_rel(dv.masetti(1e17, "boron"), 319.0980929489702, 1e-12)
+
+
+def test_derivation_masetti_cs_effect_matches_spec():
+    Ns = np.logspace(14, 21, 1401)
+    d = np.array([abs(dv.masetti(N, "arsenic", Cs=3.34e20) / dv.masetti(N, "arsenic") - 1) for N in Ns])
+    assert 0.0185 <= d.max() <= 0.0190                    # "max 1.86 %"
+    assert 4.9e20 <= Ns[d.argmax()] <= 5.5e20             # "at 5.25e20"
+
+
+def test_derivation_canali_matches_spec():
+    b, vs = dv.canali_eq2("n")
+    assert_T2(b, "1.1087")
+    assert_T2(vs, "1.0035e7")
+    b, vs = dv.canali_eq2("p")
+    assert_T2(b, "1.2130")
+    assert_T2(vs, "8.3674e6")
+    b, vs = dv.canali_eq2("n")
+    mu = dv.masetti(1e17, "phosphorus")
+    v = [dv.canali_velocity(mu, E, b, vs) for E in (1e3, 1e4, 3e4, 1e5)]
+    assert_rel(v, [687907.2199, 4485284.5442, 7283808.5784, 9116729.5657], 1e-9)  # SPEC tol 1e-4
+
+
+def test_derivation_lifetimes_match_spec():
+    assert_T2(dv.srh_lifetime_doping(1e18, "n"), "2.785e-6")  # verify list E5
+    assert_T2(dv.srh_lifetime_doping(1e18, "p"), "2.482e-7")
+    assert_T2(dv.auger_lifetime(1e18, 2.8e-31), "3.571e-6")   # SPEC test_auger_coefficients

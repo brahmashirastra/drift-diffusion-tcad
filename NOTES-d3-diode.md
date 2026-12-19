@@ -1,0 +1,37 @@
+# NOTES d3-diode (D3: coupled 1D drift-diffusion)
+
+## Ready to merge (branch build/d3-diode)
+- `dd/assemble1d.py` (DDSystem1D: residual + analytic Jacobian, contacts eliminated), `dd/sg.py` (sg_flux_n/p with
+  derivatives), `dd/contacts.py` (ohmic values via constants.contact_potential/contact_densities),
+  `dd/newton.py` (column scaling by (1, n, p) + row scaling + splu; positivity cap; Armijo accepting either the plain
+  or row-scaled residual norm), `dd/gummel.py`, `dd/stopping.py` (continuity residual / J0 <= 1e-12),
+  `dd/current.py` (minority-flux terminal current), `dd/solve.py` (`solve_bias_1d`, `sweep`, `DDOptions`,
+  bias continuation 0.1 V x1.5 / 2, min 1e-4 V), `dd/devices.py` (`plan_diode`).
+- Uses `kernels.bernoulli.bernoulli_pair` from main (falls back to `dd/bernoulli_local.py` only if import fails).
+- `dd/models_local.py`: stand-in `Recombination` (SRH + Auger) and `ConstantMobility`, same call shape the assembly
+  needs; `solve.resolve_models` also accepts `physics.models.ModelSet` (duck-typed) once d7-models lands.
+- Lead: please export `solve_bias = dd.solve_bias_1d` at top level (INTERFACE sec. 4).
+
+## SPEC rows passing (D3)
+test_dd_current_regression (all 8 biases, worst 1.29e-10 vs DEVSIM extended), test_short_base_srh_off,
+test_ideality_srh_off (n_local 1.003-1.005 at 0.2-0.5 V), test_ideality_srh_peak (109.108 mV/dec at 0.18 V, target
+109.1), test_ideality_length_matters (0.3 um: 77.1), test_stopping_residual (4e-15 to 7e-15), test_zero_bias_current
+(-7.6e-22 A/cm2), test_current_conservation (passable form, below), test_newton_tolerance_reachable,
+test_gummel_then_newton (3 sweeps + 1 Newton at 0.3 V; 5 + 2 at 0.6 V), test_newton_damping_counts (6, 7, 9 = proto),
+test_sg_equilibrium_zero_flux, test_taylor_assembled, test_mms_coupled_dd, test_mms_sg_strong_field,
+test_mms_sg_uniform_field, test_mms_sg_minority_precision.
+Not mine: test_ct_mobility, test_masetti_*, test_mobility_*, test_srh_zero_at_equilibrium, test_auger_coefficients
+(d7-models owns test_mobility.py / test_recombination.py).
+
+## SPEC targets that look wrong (evidence)
+- `test_current_conservation` "face currents equal to 1e-10 relative at 0.5 V": unpassable for any float64 code.
+  Face currents scatter by about 9e-9 A/cm2 (each is a difference of terms of size J0 = 1.6e6 A/cm2); at 0.5 V that
+  is 2.7e-7 relative (D3 guide d3_gates.out: 2.6e-7 to 3.9e-7). The cited source D3-13 printed only 7 digits
+  (2.461765e-02 min = max), so it never showed 1e-10. Tested instead: face spread / J0 <= 100 eps and minority-flux
+  current = face currents to 1e-6. Suggest the SPEC row use that wording.
+- `test_mms_sg_minority_precision` says plain n variables fail (order -2.9). With per-node column scaling (which the
+  Newton uses anyway) plain-n relative errors converge at order 2 (1.68e-3, 4.57e-4, 1.18e-4, 2.96e-5 at N = 80-640).
+  The row passes; the note "forces Slotboom variables" is not needed when density columns are scaled.
+- `test_ideality_srh_peak`: the peak is the low-bias (SRH-regime) maximum. The global maximum over 0.1-0.8 V is the
+  high-injection rise (n up to 2.2 at 0.79 V). The test looks for the peak below 0.5 V and asserts it sits at
+  0.12-0.25 V.
