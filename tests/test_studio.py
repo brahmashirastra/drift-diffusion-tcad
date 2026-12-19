@@ -90,3 +90,14 @@ def test_cli_studio_command(capsys):
     from drift_diffusion_tcad.cli import main
     assert main(["studio", "x", "--print-command"]) == 0
     assert "streamlit run" in capsys.readouterr().out
+
+
+def test_studio_mobility_values():
+    """The explorer shows the package's own numbers: Masetti holes 160.3 and CT holes 96.5 cm^2/Vs at 1e18 (F14
+    caption values); the high-field tab draws without error."""
+    at = AppTest.from_file(str(STUDIO / "pages" / "mobility.py"), default_timeout=60).run()
+    at.number_input[0].set_value(1e18).run()
+    assert not at.exception
+    vals = {m.label: m.value for m in at.metric}
+    assert vals["Masetti mu_p"] == "160.3" and vals["CT mu_p"] == "96.5"
+    assert "v at 1e5 V/cm, eq. 2 (cm/s)" in vals
