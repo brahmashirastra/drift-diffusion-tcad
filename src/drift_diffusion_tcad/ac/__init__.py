@@ -12,6 +12,7 @@ from .small_signal import (  # noqa: F401
     admittance,
     gate_charge_response,
     hf_capacitance,
+    junction_capacitance,
     linearize,
 )
 from .steady import dc_state, equilibrium_state  # noqa: F401

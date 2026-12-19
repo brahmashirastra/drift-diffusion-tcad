@@ -385,3 +385,54 @@ def test_mos_ac_matches_d5():
     assert_rel(ac.C[:, 0], cv.C_lf, 1e-8, "f=0")
     assert_rel(ac.C[:, 1], cv.C_lf, 1e-8, "1e-8 Hz")
     assert_rel(ac.C[:, 2], cv.C_hf, 1e-8, "1 kHz")
+
+
+def _p_plus_n_diode():
+    """Long-base p+-n diode for the diffusion-admittance gate (guides/D8.md T4): p+ 1e20 over 300 um (3 L_n, electron
+    injection about 0.1 %), n 1e17 over 600 um (8.3 L_p = 72 um), tau 1e-5 s, devsim_parity constants (mu 400/200);
+    1 nm at the junction, cells <= 0.5 um from 20 um before to 150 um after it, 2 um at the contacts."""
+    from ac_cases import graded
+
+    from drift_diffusion_tcad.constants import get_constants
+    Lp_reg, Ln_reg = 300e-4, 600e-4
+    x = np.concatenate([graded(0, Lp_reg, 2e-4, 1e-7, 1.05), graded(Lp_reg, Lp_reg + Ln_reg, 1e-7, 2e-4, 1.05)[1:]])
+    out = [x[0]]
+    for a, b in zip(x[:-1], x[1:]):
+        if b > Lp_reg - 20e-4 and a < Lp_reg + 150e-4 and b - a > 0.5e-4:
+            out += list(np.linspace(a, b, int(math.ceil((b - a) / 0.5e-4)) + 1)[1:])
+        else:
+            out.append(b)
+    x = np.array(out)
+    N = x.size
+    j = int(np.argmin(np.abs(x - Lp_reg)))
+    dev = Device1D(Mesh1D(x), np.where(np.arange(N) > j, 1e17, 0.0), np.where(np.arange(N) <= j, 1e20, 0.0),
+                   [Contact("top", 0, "ohmic"), Contact("bot", N - 1, "ohmic")])
+    return dev, get_constants("devsim_parity"), Lp_reg, Ln_reg
+
+
+def test_ac_diffusion_admittance():
+    """T4 (guides/D8.md): the only gate on the j w M terms of the continuity rows. Long-base p+-n diode at 0.6 V:
+    Y_D = G_0 sqrt(1 + j w tau_p), Pierret 1996 eq. (7.28)-(7.29a) (pierret1996_partial p86, page image read
+    in the d8-cv run). After removing the neutral-region series resistance (Z - R, R = sum L/(q mu N)), G(w) - G(0)
+    equals G(0) [Re sqrt(1 + j w tau) - 1] within 2 % for w tau 0.1 ... 100 (measured -0.6 % flat: the
+    non-diffusion part of G(0), recombination in the depletion region and the finite n region)."""
+    dev, c, Lp_reg, Ln_reg = _p_plus_n_diode()
+    st, pn, pp, _ = dc_state(dev, {"top": 0.6}, c)
+    tau = 1e-5
+    wt = np.array([0.1, 1.0, 10.0, 100.0])
+    r = admittance(linearize(dev, st, c, phi_n=pn, phi_p=pp), np.concatenate([[0.0], wt / tau / (2 * math.pi)]))
+    Y = r.Y[("top", "top")].copy()
+    Y[0] = r.G[("top", "top")][0]
+    R = Ln_reg / (c.q * c.mu_n * 1e17) + Lp_reg / (c.q * c.mu_p * 1e20)
+    Yi = 1.0 / (1.0 / Y - R)
+    G0 = Yi[0].real
+    assert_rel(Yi[1:].real - G0, G0 * (np.sqrt(1 + 1j * wt).real - 1), 0.02, "diffusion conductance")
+
+
+def test_junction_capacitance_helper():
+    """INTERFACE junction_capacitance(device, consts, V): same numbers as the explicit path (B5 values, 1e-4)."""
+    from drift_diffusion_tcad.ac.small_signal import junction_capacitance
+    dev, c, fx = ssac_diode()
+    C, G = junction_capacitance(dev, c, fx["bias"])
+    assert_rel(C, fx["C_F_cm2"], 1e-4, "junction_capacitance")
+    assert np.all(np.diff(G) > 0)

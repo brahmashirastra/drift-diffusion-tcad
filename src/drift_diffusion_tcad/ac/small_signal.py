@@ -633,3 +633,22 @@ def hf_capacitance(model: SmallSignalModel, mode="brews", gate=None):
     g = gc.node
     e = g if g < N - 1 and not model.si_edge[g] else g - 1
     return eps_e[e] * (d[e] - d[e + 1]) / h[e] * (1.0 if e == g else -1.0)
+
+
+def junction_capacitance(device, consts, V, models=None, contact=None, f=1.0, **kw):
+    """Small-signal capacitance (F/cm^2) of a two-contact 1D device at dc bias V on ``contact`` (default: the first
+    contact), read at frequency f (Hz; 0 = exact quasi-static limit). Dc state from :func:`.steady.dc_state` (same
+    residual as the linearisation). Returns (C, G) as floats."""
+    from .steady import dc_state
+    name = contact or device.contacts[0].name
+    vals = np.atleast_1d(np.asarray(V, float))
+    out_c, out_g, start = [], [], None
+    for v in vals:
+        start = dc_state(device, {name: float(v)}, consts, models, start=start, **kw)
+        st, pn, pp, _ = start
+        r = admittance(linearize(device, st, consts, models, phi_n=pn, phi_p=pp, **kw), [f], drive=[name])
+        out_c.append(r.C[(name, name)][0])
+        out_g.append(r.G[(name, name)][0])
+    if np.ndim(V) == 0:
+        return float(out_c[0]), float(out_g[0])
+    return np.array(out_c), np.array(out_g)
