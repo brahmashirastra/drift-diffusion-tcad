@@ -40,7 +40,7 @@
   0.4 V in double. T9b (10 x spread) absorbs it; the extended fixture is the better target (T9a, 1e-9). Suggest the
   SPEC row point to b4_diode_masetti_eq2.json.
 
-## Ready to merge (round 3, 10:40 UTC)
+## Ready to merge (round 3, 10:16 UTC)
 - Klaassen mobility inside the 1D Newton: `physics.mobility.AssemblyMobility` (replaces the adapter in dd/solve.py;
   node model with central-difference n/p derivatives, geometric-mean edge mobility as DEVSIM Klaassen.py,
   Canali on top via d mu/d mu_L), `dd/assemble1d.py` gains the n-p cross terms. The Klaassen refusal in
