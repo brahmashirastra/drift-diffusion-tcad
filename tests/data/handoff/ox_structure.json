@@ -1,0 +1,75 @@
+{
+  "checks": {
+    "dose_cm2": {
+      "boron": 200000000000.00006,
+      "relative_error": 2.220446049250313e-16
+    }
+  },
+  "constants": {
+    "kB_eV_per_K": 8.617333262e-05,
+    "kelvin_offset": 273.15,
+    "mode": "exact"
+  },
+  "created_utc": "2026-12-19T09:55:01Z",
+  "dimension": 1,
+  "fields": [
+    {
+      "kind": "chemical",
+      "name": "boron"
+    },
+    {
+      "activation": "assumed_full",
+      "kind": "net",
+      "name": "net_doping"
+    }
+  ],
+  "kind": "structure",
+  "parameter_sets": {
+    "diffusivity.boron": {
+      "name": "icf",
+      "source": "plummer2023icf Table 7.2 (PDF p.321): D0 = 1.0 cm^2/s, Ea = 3.5 eV",
+      "status": "named set"
+    },
+    "oxidation.dg.dry": {
+      "name": "icf",
+      "source": "plummer2023icf Table 6-1 (dry O2), eq 6.20 orientation factors",
+      "status": "named set"
+    },
+    "oxidation.dg.wet": {
+      "name": "icf",
+      "source": "plummer2023icf Table 6-1 (H2O), eq 6.20 orientation factors",
+      "status": "named set"
+    },
+    "oxidation.thin": {
+      "name": "icf_massoud",
+      "source": "massoud1985b_part1 Table I C2 and L2 on plummer2023icf Table 6-1 B, B/A (cross-source pairing, legacy regression)",
+      "status": "cross-source"
+    },
+    "oxidation.thin_form": {
+      "name": "c2",
+      "source": "massoud1985b_part1 eq 9 without the C1 term (p.2689); ICF eqs 6.15-6.16 form",
+      "status": "named set"
+    }
+  },
+  "producer": {
+    "git_commit": "773898ed5b9e",
+    "package": "oxidation_kinetics",
+    "repo": "deal-grove-thermal-oxidation",
+    "version": "0.0.2"
+  },
+  "recipe": {
+    "name": "example_dry_1000C_export",
+    "recipe_version": "1.1",
+    "sha256": "b2a510d536c0f3f4f454288921ba72624a1f018a65eeea523ffec01bcd2dbe53"
+  },
+  "schema_version": "1.0",
+  "units": {
+    "concentration": "cm^-3",
+    "supersaturation": "1",
+    "thickness": "um",
+    "x": "um"
+  },
+  "warnings": [
+    "uniform substrate doping: the oxidation repo models no segregation, OED or implant redistribution"
+  ]
+}

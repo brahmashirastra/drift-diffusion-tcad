@@ -1,0 +1,28 @@
+# NOTES d9-handoff (structure reader, D9 tools)
+
+## Ready to merge (branch build/d9-handoff)
+- `io/schema.py`, `io/structure_reader.py`, `io/oxide_charge.py`, `io/__init__.py` (read_structure, Structure,
+  SchemaError, write_structure). INTERFACE names kept. `read_structure` not yet exported at top level (lead wires
+  `__init__.py`): suggest `from .io import read_structure`.
+- Fixtures `tests/data/handoff/`: 4 real files from the frozen v0.02 writers (oxidation example recipe, implant diode
+  B 30 keV, MOS channel B 20 keV with 47.44 nm oxide, 2D masked implant schema 1.1) + oxidation thermal history,
+  made by `scripts/make_handoff_fixtures.py` (needs the process repos on PYTHONPATH; the package never imports them);
+  `seg_profile.npz` (implant moving-interface result, 33.8 % boron into oxide) and `devsim_diode_results.json` copied
+  from research/1219/handoff.
+- Tests: `tests/test_structure_reader.py` (SPEC test_reader_schema, test_reader_dose_round_trip,
+  test_reader_oxide_loss_recorded; guide D6 test_reader_axes_2d, test_dose_check_2d; A1-A5 + h2_anneal; Q_f rules),
+  `tests/test_integration_handoff.py` (SPEC test_integration_vbi_from_file: 0.77384 V; diode built from the real
+  implant file matches the handoff run's DEVSIM numbers: V 0.865349, C_j 30.90 / 16.31 nF/cm^2, J(0.5 V)
+  1.410448e-2 A/cm^2, all at quoted digits; current agrees to ~2e-8 on a near-DEVSIM mesh).
+
+## Decisions made on defaults (say if wrong)
+- Reader schema 1.2 = 1.1 + optional A1-A5 + `interface.h2_anneal` (Adé "yes default" Dec 18; traps-report P1).
+- Version rule: ch01 (refuse higher MINOR), not ch04's "warn" (verify list G2).
+- Dose: invariant 4 at 1e-10 against sidecar; recipe check = recipe - Gaussian shortfall - A3 lost, at the block's
+  tolerance; a short silicon dose with no A3 entry is refused (SPEC D6-10). 2D: producer's max-over-x quantity.
+- Remap uses `mesh.remap.remap_conservative` when d2-poisson's module exists, else an identical local kernel.
+- Q_f: traps-report table when the sidecar has `interface`, else 1e10 (high 3e11). D_it reported in provenance only.
+- `to_device2d` raises NotImplementedError until d6-2d's Device2D is on main.
+
+## Not done yet / next
+- Remove local remap fallback once d2 lands; wire to_device2d to d6-2d; CLI runner; paper-style figures; studio.
