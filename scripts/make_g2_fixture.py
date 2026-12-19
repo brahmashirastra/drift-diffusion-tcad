@@ -1,7 +1,8 @@
 """Build tests/data/devsim/g2_pn_equilibrium[_parity].json from the golden DEVSIM run (research/1219/golden/out, g2_*).
 
 Golden run: DEVSIM 2.13.0 CreateSiliconPotentialOnly, abrupt 1e16/1e17 junction, [-2, 2] um, 300 K, both
-constants modes (codata: eps_Si 11.7; parity: DEVSIM's own values, eps_Si 11.1; n_i 1e10 in both), tolerances 1e-14. Two node sets:
+constants modes (codata: eps_Si 11.7; parity: DEVSIM's own values, eps_Si 11.1; n_i 1e10 in both), tolerances
+1e-14. Two node sets:
   sinh3: M intervals, x = 2e-4 sinh(k s)/sinh(k), k from sinh_k(2e-4, 135, 2e-7), junction at a face midpoint;
          scalars for M = 135 ... 10935 and node potentials of M = 10935 (stored every 27th node = the M = 405 nodes).
   f11:   tcad-plan F11 node set (1201 nodes, node on x = 0 carrying N_D, DEVSIM node-doping convention); all nodes.
