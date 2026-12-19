@@ -90,3 +90,15 @@
   D2 solver vs U_T ln(N_A N_D/n_i^2) (1e-6), short-base diode current vs analytic at 300 and 400 K (-0.16 %, -0.26 %).
 - Eg(T) is not used by n_i (Misiakos fit carries its own T law); it is available for MOS phi_ms / band diagrams
   (materials.py still has Eg 1.12; owners may switch to Eg_T(T) when T != 300 K).
+
+## Ready to merge (round 8, 10:44 UTC) - D7 qf driving force (lagged) and Klaassen+Canali parity
+- driving_force='qf' (D7 guide open question 1): Picard on the edge mobilities (Canali at the quasi-Fermi gradients,
+  phi with n_ie), Newton inside, stop at 1e-12 relative change (dd/solve._solve_at, DDSystem1D.freeze_qf_mobility,
+  AssemblyMobility.qf_edge). Refused with Klaassen. Uniform bar reproduces DEVSIM's plain-field B4 currents to 1e-10;
+  at 0 V the qf mobilities equal the low-field ones (< 1e-4), plain field drops ~10x at the junction.
+- FINDING (for the D7 guide / plan): on the 0.1 um B4 diode the qf option lowers the current 62-82 % (0.4-0.8 V),
+  more than the plain field. Ideal ohmic contacts pin minority n at n0 (100 cm^-3), so J/(q n) near the contact is
+  ~8e14 cm/s at 0.5 V without saturation; qf-driven Canali caps it at v_s. With qf the result is set by the contact
+  model; pair it with a finite surface recombination velocity. This likely explains DEVSIM's qf Newton divergence too
+  (inferred, not tested). Default stays 'efield' (plan).
+- Klaassen + Canali diode vs DEVSIM (Canali layered on DEVSIM's Klaassen edge mobility): T9a passes.

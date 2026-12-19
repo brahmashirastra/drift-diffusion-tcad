@@ -401,9 +401,12 @@ class AssemblyMobility:
     def __init__(self, models, consts, device):
         self.models, self.consts, self.device = models, consts, device
         self.carrier_dependent = models.mobility == "klaassen"
-        self.field_on = models.field_mobility == "canali"
-        if self.field_on and models.driving_force != "efield":
-            raise RefusalError("only the plain-field driving force is coupled in Newton (qf is lagged, D7 guide P2)")
+        canali_on = models.field_mobility == "canali"
+        self.field_on = canali_on and models.driving_force == "efield"
+        self.qf_lagged = canali_on and models.driving_force == "qf"
+        if self.qf_lagged and self.carrier_dependent:
+            raise RefusalError("the lagged quasi-Fermi driving force is coupled with a doping-only low-field model "
+                               "(not Klaassen) in this version")
         if self.field_on:
             warnings.warn("Canali with the plain electric field lowers mobility in built-in junction fields where "
                           "carriers are not hot (diode current 7-13 % low; D7 guide P1)", FieldMobilityWarning,
@@ -435,6 +438,11 @@ class AssemblyMobility:
             dmu_dp = (self._kl(car, n, p + hp) - self._kl(car, n, p - hp)) / (2 * hp)
             res += [mu, dmu_dn, dmu_dp]
         return tuple(res)
+
+    def qf_edge(self, mu_n, mu_p, Gn, Gp):
+        """Canali with the quasi-Fermi gradients (V/cm) of each carrier as driving force (lagged, D7 guide P2)."""
+        m, T = self.models, self.consts.T
+        return (canali(mu_n, Gn, "n", T, m.canali_set, m.field_E0), canali(mu_p, Gp, "p", T, m.canali_set, m.field_E0))
 
     def field_edge(self, mu_n, mu_p, E):
         m, T = self.models, self.consts.T

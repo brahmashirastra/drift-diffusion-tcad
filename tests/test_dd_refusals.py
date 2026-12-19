@@ -38,7 +38,8 @@ def test_oxide_mesh_refused():
         solve_bias_1d(d, {"a": 0.0}, C)
 
 
-@pytest.mark.parametrize("kw", [dict(field_mobility="canali", driving_force="qf"), dict(fermi_dirac=True),
+@pytest.mark.parametrize("kw", [dict(mobility="klaassen", field_mobility="canali", driving_force="qf"),
+                                dict(fermi_dirac=True),
                                 dict(bgn="slotboom")])  # slotboom with the 1.0e10 lock: mixed bundle
 def test_unsupported_models_refused(kw):
     with pytest.raises(RefusalError):
