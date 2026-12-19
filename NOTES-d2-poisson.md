@@ -78,3 +78,13 @@ gate (flat band exact, gate charge = silicon charge to 1e-10).
   exact psi drop, exact peak field, psi_j (both modes), depletion estimates; Masetti P/As/B and Caughey-Thomas at
   1e-12 over 1e14-1e21; Canali eq. 2 parameters 250-430 K and velocity; Scharfetter set 3 tau(N) incl. verify-list
   E values; Auger lifetime 1/(C_n N^2). All agree; no package bug found.
+
+## MOS AC cross-check: withdrawn from this branch (10:33 UTC)
+d8-cv owns D8 and already has `ac/mos_ac.py` (same file name), so my independent MOS AC and its tests were removed
+from build/d2-poisson and parked in /mnt/project-files/device-build/handover/d2-mos-ac/ for d8-cv to fold in.
+What they add: the AC result checked against D5's separate quasi-static code (MOSCapacitor1D lf/brews), and a finding
+that two independent codes agree on: the cv-report gate "AC at 10 Hz = Brews within 1e-5 at every V_G" fails at the
+onset of inversion on the F12 stack (10 Hz vs Brews: 5.0e-6 at 0.9 V, 7.4e-5 at 1.0 V, 9.1e-5 at 1.05 V, 3.0e-5 at
+1.1 V, 1.9e-6 at 1.2 V; 1 kHz <= 6e-7 everywhere). d8's test skips 1.0-1.1 V. Also: the research prototype
+cv/proto/mos1d_ac.py::jacobian_qf_eq flips the sign of the second node's edge flux in its non-cumulative rows;
+harmless there (cumulative electron rows overwrite it, majority rows only pin f_p ~ 0), but not to be copied.

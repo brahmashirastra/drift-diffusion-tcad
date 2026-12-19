@@ -56,7 +56,7 @@ class DDSystem1D:
         residual call and the Jacobian gets the chain-rule terms (d7-models).
     """
 
-    def __init__(self, device, consts, recombination, mobility):
+    def __init__(self, device, consts, recombination, mobility, image_force=False, Nc=None, Nv=None):
         mesh = device.mesh
         if np.any(mesh.material != "Si"):
             raise RefusalError("the 1D drift-diffusion solver takes an all-silicon mesh (oxide is D5)")
@@ -95,10 +95,14 @@ class DDSystem1D:
         # v (c - c0), carriers leave when c > c0) or an identity row (majority carrier of an ohmic contact with
         # finite surface recombination velocity). contacts-report.md sec. 2 blocks A/B, 3.2, 3.4.
         from .contacts import flux_contact_params
+        self.image_force = bool(image_force)
+        self.flux_kw = {"Nc": Nc, "Nv": Nv}
         fixed = np.zeros(self.N, bool)
         self.robin = {}
         for c in device.contacts:
-            prm = flux_contact_params(c, device, consts)
+            if self.image_force and c.kind == "schottky" and device.net[c.node] <= 0:
+                raise RefusalError("image-force lowering is coded for n-type Schottky contacts only")
+            prm = flux_contact_params(c, device, consts, **self.flux_kw)
             if prm is None:
                 fixed[c.node] = True
             else:
@@ -120,6 +124,17 @@ class DDSystem1D:
             dr[k + 1] = prm.vn is None
             dr[k + 2] = prm.vp is None
         self.identity_rows = dr
+
+    def flux_params_at(self, contact, V):
+        """Flux parameters of ``contact`` at bias V (image-force lowering if on); stored for the residual."""
+        from .contacts import flux_contact_params, image_force_dphi
+        dphi = 0.0
+        if self.image_force and contact.kind == "schottky":
+            dphi = image_force_dphi(contact, self.device, self.consts, V, Nc=self.flux_kw["Nc"])
+        prm = flux_contact_params(contact, self.device, self.consts, dphi=dphi, **self.flux_kw)
+        if prm is not None:
+            self.robin[contact.node] = prm
+        return prm
 
     def contact_nodes(self):
         """(first, last) contact node indices (sorted)."""

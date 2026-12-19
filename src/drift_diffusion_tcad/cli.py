@@ -4,6 +4,7 @@
   inspect STRUCTURE [--thermal-history FILE]        read a process structure file with every contract check and
                                                     print what the device would use (doses, x_j, oxide, Q_f rule)
   figures RESULT [-o DIR] [--usetex]                paper-style figures of a result pair (figures.py)
+  studio [RESULT] [--structure STEM]               open the Streamlit studio on a result (needs streamlit)
 
 Exit status 0 on success, 2 on a refusal (bad input, contract break), 1 on any other error.
 """
@@ -29,6 +30,24 @@ def _inspect(args) -> dict:
             "file_warnings": s.provenance.get("file_warnings")}
 
 
+def _studio(args) -> int:
+    import os
+    import subprocess
+    from pathlib import Path
+
+    app = Path(__file__).parent / "studio" / "app.py"
+    env = dict(os.environ)
+    if args.result:
+        env["DDTCAD_RESULT"] = str(Path(args.result).resolve())
+    if args.structure:
+        env["DDTCAD_STRUCTURE"] = str(Path(args.structure).resolve())
+    cmd = [sys.executable, "-m", "streamlit", "run", str(app)]
+    if args.print_command:
+        print(" ".join(cmd))
+        return 0
+    return subprocess.call(cmd, env=env)
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="python -m drift_diffusion_tcad", description=__doc__.split("\n")[0])
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -44,7 +63,13 @@ def main(argv=None) -> int:
     f.add_argument("result")
     f.add_argument("-o", "--outdir")
     f.add_argument("--usetex", action="store_true", help="typeset with LaTeX (needs LaTeX + cm-super)")
+    s = sub.add_parser("studio", help="open the studio (Streamlit) on a result pair")
+    s.add_argument("result", nargs="?")
+    s.add_argument("--structure")
+    s.add_argument("--print-command", action="store_true", help="print the streamlit command instead of running it")
     args = p.parse_args(argv)
+    if args.cmd == "studio":
+        return _studio(args)
     try:
         if args.cmd == "run":
             from .recipe import run_recipe

@@ -35,11 +35,23 @@ schema-1.1 file arrays [n_y, n_x] directly.
 - `tests/test_dd2d.py` (proposed SPEC rows): 2D extrusion of the D3 diode = DEVSIM extended table (T9a) and = 1D
   solver to 1e-12; **true 2D diode vs DEVSIM 2.13.0 extended precision: currents 0.2-0.6 V within 4e-15 rel, psi
   1.7e-16 V, n 1e-14 rel**; Kirchhoff; gated device with oxide and Q_f: zero bias = 2D Poisson to 1e-12 V; Jacobian
-  Taylor ratios 4.
+  Taylor ratios 4; **gated device with oxide vs DEVSIM extended precision: gate charge 2e-16, drain current 1.4e-13
+  (V_G 1.5, V_D 0.1 and 0.5 V), psi 1e-15 V**; default codata ModelSet (Masetti) 2D = 1D to 1e-12; refusals
+  (Canali/Klaassen not in 2D v1).
 - Fixtures: `tests/data/devsim/d6_*.json` (made by `scripts/make_d6_fixtures.py` from research/1219 runs) and
-  `d6_dd2d_scratch.json` (made by `benchmarks/devsim/d6_dd2d_devsim.py`, DEVSIM 2.13.0, 26 s).
+  `d6_dd2d_scratch.json` (made by `benchmarks/devsim/d6_dd2d_devsim.py`, DEVSIM 2.13.0, 26 s), `d6_mos2d.json`
+  (`benchmarks/devsim/d6_mos2d_devsim.py`, 6 s).
 
 ## SPEC / plan points with evidence (not blockers)
+0. **DEVSIM 2.13.0 contact-on-interface artefact (new finding).** When an ohmic contact lies on a
+   continuous-potential Si/SiO2 interface (oxide covering the contact edge), DEVSIM does not tie the oxide-side node
+   to the contact potential: with oxide over the whole top of the gated device, the oxide node at each source/drain
+   contact node floated 1.88 mV (source) and -1.96 mV (drain) off the silicon contact potential at V_G 1.5, V_D 0.5 V
+   (benchmarks/devsim/d6_mos2d_devsim.py variant, printed node by node). Our shared-node treatment keeps them equal
+   (the physical answer: one metal, one potential). Effect: drain current 2.9e-8 relative, gate charge 1.9e-8 here,
+   below any result's uncertainty, but it breaks a 1e-9 parity test. The parity fixture keeps the oxide off the
+   contacts (then agreement is 1.4e-13 on current, 2e-16 on gate charge). Anyone writing DEVSIM MOSFET references
+   (D5/D8 2D, studio examples) should keep contacts off oxide interfaces or expect this.
 1. The interface-parity numbers (-2.691640586101 pC/cm etc.) were made with eps0 = 8.8541878128e-14 (CODATA 2018,
    mesh/scripts/scratch2d.py and interface2d.py), not codata2022's 8.8541878188e-14. With the codata2022 value the
    charges move by about 7e-10 relative, above the 1e-10 gate. The tests set the 2018 eps0 explicitly and say why.
