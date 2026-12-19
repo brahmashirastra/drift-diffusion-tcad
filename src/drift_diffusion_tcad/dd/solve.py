@@ -46,49 +46,28 @@ class _ModelSetRecombination:
         self._f, self.models, self.consts, self.device = net_recombination, models, consts, device
 
     def rate(self, n, p, ni):
-        return self._f(n, p, self.consts, self.models, device=self.device)
+        return self._f(n, p, self.consts, self.models, device=self.device, ni_eff=ni)
 
     def __repr__(self):
         m = self.models
         return f"ModelSet recombination {tuple(m.recombination)} tau {m.tau_n}/{m.tau_p} auger {m.has_auger}"
 
 
-class _ModelSetMobility:
-    """physics.mobility.mobility(models, device, consts, carrier, at='edge') (total doping, edge-averaged).
-    With models.field_mobility == 'canali' the assembly calls field_edge at every residual (D7, d7-models)."""
-
-    def __init__(self, models, consts, device):
-        from ..physics import mobility as M
-        self.M = M
-        self._f, self.models, self.consts, self.device = M.mobility, models, consts, device
-        self.field_on = getattr(models, "field_mobility", None) == "canali"
-        if self.field_on and getattr(models, "driving_force", "efield") != "efield":
-            raise RefusalError("only the plain-field driving force is coupled in Newton (qf is lagged, D7 guide P2)")
-        if self.field_on:
-            import warnings
-            warnings.warn("Canali with the plain electric field lowers mobility in built-in junction fields where "
-                          "carriers are not hot (diode current 7-13 % low; D7 guide P1)", M.FieldMobilityWarning,
-                          stacklevel=3)
-
-    def field_edge(self, mu_n0, mu_p0, E):
-        """Canali on the edges (D7): (mu_n, dmu_n/dE, mu_p, dmu_p/dE); E in V/cm."""
-        m, T = self.models, self.consts.T
-        mn, dn = self.M.canali_with_derivative(mu_n0, E, "n", T, m.canali_set, m.field_E0)
-        mp, dp = self.M.canali_with_derivative(mu_p0, E, "p", T, m.canali_set, m.field_E0)
-        return mn, dn, mp, dp
-
-    def edge(self, Nd_e, Na_e):
-        return (self._f(self.models, self.device, self.consts, "n", at="edge"),
-                self._f(self.models, self.device, self.consts, "p", at="edge"))
+def _ModelSetMobility(models, consts, device):
+    """physics.mobility.AssemblyMobility (d7-models): every low-field model from edge-averaged total doping,
+    Klaassen per node (carrier_dependent, geometric-mean edge as DEVSIM), Canali on the edge field (field_on)."""
+    from ..physics.mobility import AssemblyMobility
+    return AssemblyMobility(models, consts, device)
 
 
 def resolve_models(models, consts, device):
     """Return (recombination, mobility, provenance) objects for the assembly.
 
     models: a physics.models.ModelSet (None -> ModelSet(): Masetti with named dopants, SRH with consts.tau or
-    DEVSIM's 1e-5 s, the INTERFACE.md defaults; in devsim_parity mode None -> constant mobility as DEVSIM), or a tuple (recombination, mobility) of duck-typed objects with
-    ``rate(n, p, ni)`` and ``edge(Nd_e, Na_e)``. Models the 1D drift-diffusion assembly does not carry yet are
-    refused (Klaassen, BGN, Fermi-Dirac); Canali field mobility is coupled in Newton (D7).
+    DEVSIM's 1e-5 s, the INTERFACE.md defaults; in devsim_parity mode None -> constant mobility as DEVSIM), or a
+    tuple (recombination, mobility) of duck-typed objects with ``rate(n, p, ni)`` and ``edge(Nd_e, Na_e)``. Klaassen
+    (per node), Canali field mobility and band-gap narrowing bundles are coupled in Newton (d7-models); the
+    quasi-Fermi driving force and Fermi-Dirac are refused.
     """
     if models is None:
         from ..physics.models import ModelSet
@@ -99,11 +78,9 @@ def resolve_models(models, consts, device):
         rec, mob = models
         return rec, mob, {"mobility_model": type(mob).__name__, "recombination": repr(rec)}
     if getattr(models, "field_mobility", None) not in (None, "canali"):
-        raise RefusalError(f"field mobility {models.field_mobility!r} not supported (None or 'canali')")
-    if getattr(models, "mobility", None) == "klaassen":
-        raise RefusalError("Klaassen mobility needs carrier densities per Newton step; not in D3 yet")
-    if getattr(models, "bgn", None) not in (None, "none") or getattr(models, "fermi_dirac", False):
-        raise RefusalError("band-gap narrowing / Fermi-Dirac are off in v1.0 drift-diffusion")
+        raise RefusalError(f"field mobility {models.field_mobility!r} is not coupled in the 1D assembly (canali only)")
+    if getattr(models, "fermi_dirac", False):
+        raise RefusalError("Fermi-Dirac statistics are not in the 1D drift-diffusion assembly")
     if hasattr(models, "check"):
         models.check(consts)
     rec = _ModelSetRecombination(models, consts, device)
@@ -117,22 +94,24 @@ def resolve_models(models, consts, device):
 # ------------------------------------------------------------------------------------------ equilibrium
 def equilibrium_state(system, tol=1e-14, max_iter=200):
     """Zero-bias Poisson with Boltzmann carriers (Newton on u, banded), returns full (u, n, p)."""
-    ufix, _nfix, _pfix = contact_values(system.device, system.consts, {})
+    ufix, _nfix, _pfix = contact_values(system.device, system.consts, {}, system.ni)
     ni = system.ni
     g = system.g
     N = system.N
     u = np.arcsinh(system.C / (2.0 * ni))
-    first, last = system.contact_nodes()
-    if first != 0 or last != N - 1 or len(system.device.contacts) != 2:
-        raise RefusalError("1D drift-diffusion expects two contacts, on the first and last node")
-    u[[0, -1]] = ufix[[0, -1]]
+    cn = sorted(c.node for c in system.device.contacts)
+    if any(k not in (0, N - 1) for k in cn):
+        raise RefusalError("1D drift-diffusion contacts sit on the first or last node")
+    u[cn] = ufix[cn]
+    a = 1 if 0 in cn else 0            # free range [a, b]; an end without a contact is a zero-field edge
+    b = N - 2 if (N - 1) in cn else N - 1
 
     def res(uu):
         F = np.zeros(N)
         d = np.diff(uu)
         F[:-1] += g * d
         F[1:] -= g * d
-        return (F + ni * system.vol * (np.exp(-uu) - np.exp(uu)) + system.Cvol)[1:-1]
+        return (F + ni * system.vol * (np.exp(-uu) - np.exp(uu)) + system.Cvol)[a:b + 1]
 
     for _ in range(max_iter):
         F = res(u)
@@ -140,20 +119,21 @@ def equilibrium_state(system, tol=1e-14, max_iter=200):
         dd = dg.copy()
         dd[:-1] -= g
         dd[1:] -= g
-        ab = np.zeros((3, N - 2))
-        ab[0, 1:] = g[1:-1]
-        ab[1] = dd[1:-1]
-        ab[2, :-1] = g[1:-1]
+        m = b - a + 1
+        ab = np.zeros((3, m))
+        ab[0, 1:] = g[a:b]
+        ab[1] = dd[a:b + 1]
+        ab[2, :-1] = g[a:b]
         du = solve_banded((1, 1), ab, -F)
         t = 1.0
         f0 = np.linalg.norm(F)
         while t > 2.0**-30:
             ut = u.copy()
-            ut[1:-1] += t * du
+            ut[a:b + 1] += t * du
             if np.linalg.norm(res(ut)) <= (1 - 1e-4 * t) * f0:
                 break
             t /= 2
-        u[1:-1] += t * du
+        u[a:b + 1] += t * du
         if np.abs(t * du).max() < tol:
             break
     else:
@@ -181,11 +161,17 @@ def build_system(device, consts, models=None, image_force=False, Nc=None, Nv=Non
     if image_force:
         prov = dict(prov)
         prov["image_force"] = True
-    return DDSystem1D(device, consts, rec, mob, image_force=image_force, Nc=Nc, Nv=Nv), prov
+    nie = None
+    if models is not None and not isinstance(models, tuple) and getattr(models, "bgn", None) not in (None, "none"):
+        from ..physics.bgn import effective_ni   # refuses mixed bundles (ProvenanceError)
+        _, nie = effective_ni(device.Nd, device.Na, consts, models.bgn, getattr(models, "fermi_dirac", False))
+        prov = dict(prov)
+        prov["bgn"] = models.bgn
+    return DDSystem1D(device, consts, rec, mob, image_force=image_force, Nc=Nc, Nv=Nv, ni_nodes=nie), prov
 
 
 def _solve_at(system, z, bias, opts: DDOptions, info: NewtonInfo):
-    ufix, nfix, pfix = contact_values(system.device, system.consts, bias, system=system)
+    ufix, nfix, pfix = contact_values(system.device, system.consts, bias, system.ni, system=system)
     if opts.gummel:
         z, ns = gummel_sweeps(system, z, ufix, nfix, pfix, switch_tol=opts.gummel_switch)
         info.history.append(("gummel", ns))

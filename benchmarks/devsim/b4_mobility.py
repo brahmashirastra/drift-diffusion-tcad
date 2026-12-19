@@ -8,6 +8,7 @@ mob: const | masetti | canaliE ; set: eq2 | tableI ; ext: 1 = extended precision
 Writes tests/data/devsim/b4_<case>_<mob>_<set>.json. DEVSIM is a comparison tool only (never a runtime dependency).
 """
 import sys
+import os
 import json
 from pathlib import Path
 import devsim as ds
@@ -49,17 +50,32 @@ for c in ('top', 'bot'):
     ds.add_1d_contact(mesh='m', name=c, tag=c, material='metal')
 ds.add_1d_region(mesh='m', material='Si', region=reg, tag1='top', tag2='bot')
 ds.finalize_mesh(mesh='m'); ds.create_device(mesh='m', device=dev)
-sp.SetSiliconParameters(dev, reg, 300)
+TK = float(os.environ.get('TK', '300'))
+sp.SetSiliconParameters(dev, reg, TK)
 for t in ('taun', 'taup'):
     ds.set_parameter(device=dev, region=reg, name=t, value=1e-8)
 if case == 'diode':
-    CreateNodeModel(dev, reg, 'Acceptors', '1.0e18*step(0.5e-5-x)')
-    CreateNodeModel(dev, reg, 'Donors', '1.0e18*step(x-0.5e-5)')
+    floor = '+1' if mob == 'klaassen' else ''   # Klaassen.py divides by Donors and Acceptors: 1 cm^-3 floor
+    NA_TOP = float(os.environ.get('NA_TOP', '1e18'))   # asymmetric doping for the narrowing test
+    ND_BOT = float(os.environ.get('ND_BOT', '1e18'))
+    CreateNodeModel(dev, reg, 'Acceptors', f'{NA_TOP:.6e}*step(0.5e-5-x)' + floor)
+    CreateNodeModel(dev, reg, 'Donors', f'{ND_BOT:.6e}*step(x-0.5e-5)' + floor)
 elif case == 'resn':
     CreateNodeModel(dev, reg, 'Acceptors', '0'); CreateNodeModel(dev, reg, 'Donors', '1e17')
 else:
     CreateNodeModel(dev, reg, 'Acceptors', '1e17'); CreateNodeModel(dev, reg, 'Donors', '0')
 CreateNodeModel(dev, reg, 'NetDoping', 'Donors-Acceptors')
+BGN = os.environ.get('BGN', 'none')
+if BGN == 'klaassen':
+    # Klaassen apparent narrowing on the majority dopant (Taur-Ning eq. 9.18), symmetric split: node model n_i (= n_ie)
+    # overrides the n_i parameter in the intrinsic densities, SRH (n1 = p1 = n_ie) and contact models.
+    CreateNodeModel(dev, reg, 'Nmaj', 'max(Donors, Acceptors)')
+    CreateNodeModel(dev, reg, 'Fbgn', 'log(Nmaj/1.3e17)')
+    CreateNodeModel(dev, reg, 'dEg', '6.92e-3*(Fbgn + pow(Fbgn^2 + 0.5, 0.5))')
+    CreateNodeModel(dev, reg, 'theta', 'dEg/(2*V_t)')
+    CreateNodeModel(dev, reg, 'n_i', '1.0e10*exp(theta)')
+    CreateNodeModel(dev, reg, 'n1', 'n_i')
+    CreateNodeModel(dev, reg, 'p1', 'n_i')
 # total doping (not |net|): Masetti is fitted vs dopant concentration of uncompensated samples
 CreateNodeModel(dev, reg, 'Ntot', 'Donors+Acceptors+1')   # +1 cm^-3 floor: no 0^x, no x/0 in intrinsic nodes
 EnsureEdgeFromNodeModelExists(dev, reg, 'Ntot')
@@ -73,14 +89,16 @@ def masetti_str(sym, s):
     return (f"({c['mu0']} + ({c['mumax']}-{c['mu0']})/(1+pow({sym}/{c['Cr']},{c['alpha']}))"
             f" - {c['mu1']}/(1+pow({c['Cs']}/{sym},{c['beta']})))")
 
-if mob == 'const':
+if mob == 'klaassen':
+    pass   # built after the carrier solutions exist (below)
+elif mob == 'const':
     CreateEdgeModel(dev, reg, 'muLn', 'mu_n'); CreateEdgeModel(dev, reg, 'muLp', 'mu_p')
 else:
     CreateEdgeModel(dev, reg, 'muLn', masetti_str('Ne', 'P'))
     CreateEdgeModel(dev, reg, 'muLp', masetti_str('Ne', 'B'))
 bn, vsn = mr.canali_set('n', setname); bp, vsp = mr.canali_set('p', setname)
 E0 = float(__import__("os").environ.get("E0", "1.0"))  # V/cm regulariser: |F| -> sqrt(F^2+E0^2); keeps d/dF finite at F=0 (needed when beta<1, T<257 K)
-if mob in ('const', 'masetti'):
+if mob in ('const', 'masetti', 'klaassen'):
     fn = fp = None
 elif mob == 'canaliE':
     fn = fp = f"pow(pow((Potential@n0-Potential@n1)*EdgeInverseLength,2)+{E0}^2,0.5)"
@@ -105,6 +123,17 @@ ds.set_node_values(device=dev, region=reg, name='Electrons', init_from='Intrinsi
 ds.set_node_values(device=dev, region=reg, name='Holes', init_from='IntrinsicHoles')
 # DD equations with edge mobility inside the SG flux (same flux strings as simple_dd.py lines 48, 69)
 sp.CreatePE(dev, reg); CreateBernoulli(dev, reg); sp.CreateSRH(dev, reg)
+VDN, VDP, BN, BP = 'vdiff', 'vdiff', 'Bern01', 'Bern01'
+if BGN == 'klaassen':   # electrons see psi + theta V_t, holes psi - theta V_t
+    EnsureEdgeFromNodeModelExists(dev, reg, 'theta')
+    for nm, sg in (('n', '+'), ('p', '-')):
+        CreateEdgeModel(dev, reg, f'vdiff{nm}', f'(Potential@n0 - Potential@n1)/V_t {sg} (theta@n0 - theta@n1)')
+        CreateEdgeModel(dev, reg, f'vdiff{nm}:Potential@n0', 'V_t^(-1)')
+        CreateEdgeModel(dev, reg, f'vdiff{nm}:Potential@n1', f'-vdiff{nm}:Potential@n0')
+        CreateEdgeModel(dev, reg, f'Bern{nm}', f'B(vdiff{nm})')
+        CreateEdgeModel(dev, reg, f'Bern{nm}:Potential@n0', f'dBdx(vdiff{nm}) * vdiff{nm}:Potential@n0')
+        CreateEdgeModel(dev, reg, f'Bern{nm}:Potential@n1', f'-Bern{nm}:Potential@n0')
+    VDN, VDP, BN, BP = 'vdiffn', 'vdiffp', 'Bernn', 'Bernp'
 def layered(name, muL, F, b, vs, vars_):
     """Layered edge models: F_<name> with derivatives, then the mobility with derivatives
     (DEVSIM applies the chain rule through Model:Variable derivative models). Inline strings made
@@ -119,10 +148,16 @@ def layered(name, muL, F, b, vs, vars_):
     for v in vars_:
         CreateEdgeModelDerivatives(dev, reg, name, expr, v)
     return name
-mun = layered('mun_e', 'muLn', fn, bn, vsn, ('Potential', 'Electrons'))
-mup = layered('mup_e', 'muLp', fp, bp, vsp, ('Potential', 'Holes'))
-Jn = f"ElectronCharge*{mun}*EdgeInverseLength*V_t*kahan3(Electrons@n1*Bern01, Electrons@n1*vdiff, -Electrons@n0*Bern01)"
-Jp = f"-ElectronCharge*{mup}*EdgeInverseLength*V_t*kahan3(Holes@n1*Bern01, -Holes@n0*Bern01, -Holes@n0*vdiff)"
+if mob == 'klaassen':
+    from devsim.python_packages.Klaassen import Set_Mobility_Parameters, Klaassen_Mobility
+    Set_Mobility_Parameters(dev, reg)
+    Klaassen_Mobility(dev, reg)   # node models, geometric-mean edge models mu_bulk_e, mu_bulk_h (+ derivatives)
+    mun, mup = 'mu_bulk_e', 'mu_bulk_h'
+else:
+    mun = layered('mun_e', 'muLn', fn, bn, vsn, ('Potential', 'Electrons'))
+    mup = layered('mup_e', 'muLp', fp, bp, vsp, ('Potential', 'Holes'))
+Jn = f"ElectronCharge*{mun}*EdgeInverseLength*V_t*kahan3(Electrons@n1*{BN}, Electrons@n1*{VDN}, -Electrons@n0*{BN})"
+Jp = f"-ElectronCharge*{mup}*EdgeInverseLength*V_t*kahan3(Holes@n1*{BP}, -Holes@n0*{BP}, -Holes@n0*{VDP})"
 CreateEdgeModel(dev, reg, 'ElectronCurrent', Jn); CreateEdgeModel(dev, reg, 'HoleCurrent', Jp)
 for v in ('Electrons', 'Potential', 'Holes'):
     CreateEdgeModelDerivatives(dev, reg, 'ElectronCurrent', Jn, v)
@@ -146,7 +181,8 @@ def current(c):
     h = ds.get_contact_current(device=dev, contact=c, equation='HoleContinuityEquation')
     return e + h
 biases = [0.0, 0.1, 0.5, 1, 2, 3, 5, 7] if case.startswith('res') else [0.0, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8]
-out = {'constants_mode': 'devsim_parity', 'extended': ext, 'case': case, 'mob': mob, 'set': setname, 'devsim': ds.get_parameter(name='info')['version'], 'rows': []}
+out = {'constants_mode': 'devsim_parity', 'T': TK, 'bgn': BGN,
+       'NA_top': NA_TOP if case == 'diode' else None, 'ND_bot': ND_BOT if case == 'diode' else None, 'extended': ext, 'case': case, 'mob': mob, 'set': setname, 'devsim': ds.get_parameter(name='info')['version'], 'rows': []}
 v_prev = 0.0
 for V in biases:
     # simple continuation in 0.05 V steps
@@ -162,8 +198,8 @@ EnsureEdgeFromNodeModelExists(dev, reg, 'x'); CreateEdgeModel(dev, reg, 'xmid', 
 CreateEdgeModel(dev, reg, 'Eedge', '(Potential@n0-Potential@n1)*EdgeInverseLength')
 xm = ds.get_edge_model_values(device=dev, region=reg, name='xmid')
 Ee = ds.get_edge_model_values(device=dev, region=reg, name='Eedge')
-mn = ds.get_edge_model_values(device=dev, region=reg, name='mun_e')
-mp = ds.get_edge_model_values(device=dev, region=reg, name='mup_e')
+mn = ds.get_edge_model_values(device=dev, region=reg, name=mun)
+mp = ds.get_edge_model_values(device=dev, region=reg, name=mup)
 Ne = ds.get_edge_model_values(device=dev, region=reg, name='Ne')
 targets = [0.05e-4 * L / 1e-5 * 1e-1, L / 2 + 1e-9, 0.6 * L, L - 1e-7]
 idx = [min(range(len(xm)), key=lambda k: abs(xm[k] - t)) for t in targets]
@@ -171,6 +207,7 @@ out['edges'] = [[i, xm[i], Ne[i], Ee[i], mn[i], mp[i]] for i in idx]
 for r in out['edges']:
     print('edge %d x=%.4e Ne=%.4e E=%.4e mu_n=%.6g mu_p=%.6g' % tuple(r))
 out['x'] = list(ds.get_node_model_values(device=dev, region=reg, name='x'))
-fn_out = Path(__file__).resolve().parents[2] / 'tests' / 'data' / 'devsim' / (f'b4_{case}_{mob}_{setname}' + ('' if ext else '_f64') + '.json')
+fn_out = Path(__file__).resolve().parents[2] / 'tests' / 'data' / 'devsim' / (f'b4_{case}_{mob}_{setname}' + ('' if BGN == 'none' else f'_bgn{BGN}')
+          + ('' if case != 'diode' or (NA_TOP, ND_BOT) == (1e18, 1e18) else f'_A{NA_TOP:.0e}_D{ND_BOT:.0e}') + ('' if TK == 300 else f'_T{TK:g}') + ('' if ext else '_f64') + '.json')
 fn_out.write_text(json.dumps(out))
 print('wrote', fn_out)

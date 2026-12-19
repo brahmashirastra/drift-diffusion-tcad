@@ -25,9 +25,15 @@ def terminal_current_x(system, u, n, p) -> float:
     v_p (p - p0)] at a left contact and the negative of that at a right one.
     """
     first, last = system.contact_nodes()
+    q = system.consts.q
+    if first == last:   # one contact, the other end insulating: J = q (Fn[0] + sum R V), zero at steady state
+        ef = system.fluxes(u, n, p)
+        R, _, _ = system.rec.rate(n, p, system.ni)
+        if first == 0:
+            return float(q * (ef.Fn[0] + np.sum((R * system.vol)[1:])))
+        return float(q * (ef.Fn[-1] - np.sum((R * system.vol)[:-1])))    # J(+x) through the last edge
     if first != 0 or last != system.N - 1:
         raise RefusalError("terminal current form needs contacts on the first and last node")
-    q = system.consts.q
     for node, prm in getattr(system, "robin", {}).items():
         if prm.kind == "schottky":
             b = prm.vn * (n[node] - prm.n0) - prm.vp * (p[node] - prm.p0)
@@ -47,6 +53,9 @@ def contact_currents(system, u, n, p) -> dict:
     """{contact name: current from the contact INTO the device} (A/cm^2); the two values sum to zero."""
     J = terminal_current_x(system, u, n, p)
     out = {}
+    if len(system.device.contacts) == 1:
+        c = system.device.contacts[0]
+        return {c.name: J if c.node == 0 else -J}
     for c in system.device.contacts:
         out[c.name] = J if c.node == 0 else -J
     return out

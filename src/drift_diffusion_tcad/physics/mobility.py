@@ -378,3 +378,66 @@ def mobility(models, device, consts, carrier, E_par=None, at="edge", state=None,
             _warned_field["done"] = True
         mu, dmu = canali_with_derivative(mu, E_par, c, T, models.canali_set, models.field_E0)
     return (mu, dmu) if with_derivative else mu
+
+
+def canali_full(mu_low, E_par, carrier="n", T=300.0, canali_set="eq2", E0=CANALI_E0):
+    """(mu, dmu/dE_par, dmu/dmu_low) for Canali; d ln mu / d ln mu_L = 1 / (1 + x^beta)."""
+    mu, dE = canali_with_derivative(mu_low, E_par, carrier, T, canali_set, E0)
+    beta, vs = canali_parameters(carrier, T, canali_set)
+    F = np.sqrt(np.asarray(E_par, float) ** 2 + E0 * E0)
+    xb = (np.asarray(mu_low, float) * F / vs) ** beta
+    return mu, dE, mu / np.asarray(mu_low, float) / (1.0 + xb)
+
+
+class AssemblyMobility:
+    """Mobility for the 1D drift-diffusion assembly (dd/assemble1d.DDSystem1D) from a ModelSet.
+
+    edge(Nd_e, Na_e) -> (mu_n, mu_p): low-field edge values from edge-averaged total doping (constant, CT, Masetti,
+    Arora). Klaassen (carrier_dependent): node(n, p) -> (mu_n, dmu_n/dn, dmu_n/dp, mu_p, dmu_p/dn, dmu_p/dp) at the
+    nodes (derivatives by a central difference of relative step 1e-6, elementwise; Klaassen is node-local), edge
+    value = geometric mean as DEVSIM. Canali (field_on): field_edge(mu_n, mu_p, E) -> (mu_n, dmu_n/dE, dmu_n/dmu_L,
+    mu_p, dmu_p/dE, dmu_p/dmu_L)."""
+
+    def __init__(self, models, consts, device):
+        self.models, self.consts, self.device = models, consts, device
+        self.carrier_dependent = models.mobility == "klaassen"
+        self.field_on = models.field_mobility == "canali"
+        if self.field_on and models.driving_force != "efield":
+            raise RefusalError("only the plain-field driving force is coupled in Newton (qf is lagged, D7 guide P2)")
+        if self.field_on:
+            warnings.warn("Canali with the plain electric field lowers mobility in built-in junction fields where "
+                          "carriers are not hot (diode current 7-13 % low; D7 guide P1)", FieldMobilityWarning,
+                          stacklevel=3)
+
+    def edge(self, Nd_e, Na_e):
+        m, c, d = self.models, self.consts, self.device
+        Nt = np.asarray(Nd_e, float) + np.asarray(Na_e, float)
+        if self.carrier_dependent:   # placeholder until node() is called with the state
+            return np.full(Nt.shape, 1.0), np.full(Nt.shape, 1.0)
+        out = []
+        for car, dop, val in (("n", d.dopant_n, m.mu_n), ("p", d.dopant_p, m.mu_p)):
+            out.append(low_field(m.mobility, Nt, car, c, dop, c.T, value=val, arora_variant=m.arora_variant))
+        return tuple(out)
+
+    def _kl(self, car, n, p):
+        d, m = self.device, self.models
+        return klaassen(car, d.Nd, d.Na, n, p, self.consts.T, donor=d.dopant_n, klaassen_set=m.klaassen_set)
+
+    def node(self, n, p):
+        n = np.asarray(n, float)
+        p = np.asarray(p, float)
+        res = []
+        for car in ("n", "p"):
+            mu = self._kl(car, n, p)
+            hn = 1e-6 * n
+            hp = 1e-6 * p
+            dmu_dn = (self._kl(car, n + hn, p) - self._kl(car, n - hn, p)) / (2 * hn)
+            dmu_dp = (self._kl(car, n, p + hp) - self._kl(car, n, p - hp)) / (2 * hp)
+            res += [mu, dmu_dn, dmu_dp]
+        return tuple(res)
+
+    def field_edge(self, mu_n, mu_p, E):
+        m, T = self.models, self.consts.T
+        a = canali_full(mu_n, E, "n", T, m.canali_set, m.field_E0)
+        b = canali_full(mu_p, E, "p", T, m.canali_set, m.field_E0)
+        return a + b
