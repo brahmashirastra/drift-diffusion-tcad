@@ -523,29 +523,38 @@ class SmallSignalModel:
 
 
 def _default_transport(device, consts, models, mobility, lifetime):
+    """Mobility per edge and SRH lifetimes for the linearisation. Explicit ``mobility``/``lifetime`` win; else the
+    models set as the dc solver resolves it (dd.solve.resolve_models: None -> constant mobility in devsim_parity mode,
+    the INTERFACE default ModelSet (Masetti, named dopants) in codata2022). Paths the AC linearisation does not carry
+    (Auger, doping-dependent lifetime, field mobility, trap-assisted extras) are refused rather than dropped."""
     N = device.mesh.n_nodes
+    ms = models
+    if ms is None and (mobility is None or lifetime is None):
+        from ..physics.models import ModelSet
+        ms = ModelSet(mobility="constant") if consts.mode == "devsim_parity" else ModelSet()
     if mobility is not None:
         mu_n, mu_p = mobility
-    elif consts.mu_n is not None:
+    elif consts.mu_n is not None and getattr(ms, "mobility", "constant") == "constant":
         mu_n, mu_p = consts.mu_n, consts.mu_p
     else:
-        try:  # physics module (d7-models) when present
-            from ..physics import mobility as mob  # type: ignore
-            mn = np.asarray(mob.mobility(models, device, consts, "n"), float)
-            mp = np.asarray(mob.mobility(models, device, consts, "p"), float)
-            if mn.size == N:
-                mn, mp = 0.5 * (mn[:-1] + mn[1:]), 0.5 * (mp[:-1] + mp[1:])
-            mu_n, mu_p = mn, mp
-        except Exception as exc:  # pragma: no cover
-            raise RefusalError("no mobility given: pass mobility=(mu_n, mu_p) or a models set") from exc
+        if getattr(ms, "field_mobility", None) is not None:
+            raise RefusalError("field-dependent mobility is not linearised in the AC solve")
+        from ..dd.solve import resolve_models
+        _, mob, _ = resolve_models(ms, consts, device)
+        mu_n, mu_p = mob.edge(None, None)
+        mu_n, mu_p = np.asarray(mu_n, float), np.asarray(mu_p, float)
+        if mu_n.size == N:
+            mu_n, mu_p = 0.5 * (mu_n[:-1] + mu_n[1:]), 0.5 * (mu_p[:-1] + mu_p[1:])
     if lifetime is not None:
         tau_n, tau_p = lifetime
-    elif models is not None and getattr(models, "tau_n", None) is not None:
-        tau_n, tau_p = models.tau_n, models.tau_p
-    elif consts.tau_n is not None:
-        tau_n, tau_p = consts.tau_n, consts.tau_p
     else:
-        tau_n = tau_p = 1e-5   # DEVICE-START-HERE default lifetime for the AC stack (cv-report s1 row 6)
+        rec = tuple(getattr(ms, "recombination", ("srh",)) or ())
+        if getattr(ms, "auger", False) or getattr(ms, "has_auger", False) or any(r != "srh" for r in rec) \
+                or getattr(ms, "lifetime", "constant") != "constant":
+            raise RefusalError("the AC linearisation carries constant-lifetime SRH only; pass lifetime= or a ModelSet "
+                               "without Auger / doping-dependent lifetime")
+        tau_n = getattr(ms, "tau_n", None) or consts.tau_n or 1e-5
+        tau_p = getattr(ms, "tau_p", None) or consts.tau_p or 1e-5
     return mu_n, mu_p, tau_n, tau_p
 
 

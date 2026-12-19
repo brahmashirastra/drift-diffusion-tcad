@@ -523,3 +523,23 @@ def test_mos_ac_cv_with_dit():
     c, st = get_constants("codata2022"), MOSStack(Dit=dit_const(1e11, n_levels=20))
     V = [-0.5, 0.3, 0.8, 1.5]
     assert_rel(mos_ac_cv(st, V, c, [0.0], mobility=MU, lifetime=TAU).C[:, 0], mos_cv(st, V, c).C_lf, 1e-8, "Dit LF")
+
+
+def test_ac_default_models_codata():
+    """ac_solve(models=None) in codata2022 resolves the models as the dc solver does (ModelSet(): Masetti, named
+    dopants; d4-parity's request). Plan diode (1e16/1e17, 4 um): G at f = 0 equals dI/dV from two D3 dc solves
+    (0.1 mV; a 1 mV step alone gives the 2.5e-4 central-difference error) within 1e-4 at 0.3 and 0.5 V, and C is the
+    same at 1 Hz and f = 0 (1e-6)."""
+    from drift_diffusion_tcad.ac.small_signal import ac_solve
+    from drift_diffusion_tcad.constants import get_constants
+    from drift_diffusion_tcad.dd import solve_bias_1d
+    from drift_diffusion_tcad.dd.devices import plan_diode
+    c = get_constants("codata2022")
+    dev = plan_diode()
+    a_ = dev.contacts[0].name
+    for V in (0.3, 0.5):
+        r = solve_bias_1d(dev, {a_: V}, c)
+        cur = [solve_bias_1d(dev, {a_: V + d}, c, guess=r).current[a_] for d in (-1e-4, 1e-4)]
+        ac = ac_solve(r, dev, c, freqs=[0.0, 1.0])
+        assert_rel(ac.G[(a_, a_)][0], (cur[1] - cur[0]) / 2e-4, 1e-4, f"G V={V}")
+        assert_rel(ac.C[(a_, a_)][1], ac.C[(a_, a_)][0], 1e-6, f"C V={V}")
