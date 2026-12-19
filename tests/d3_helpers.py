@@ -6,18 +6,18 @@ import functools
 import numpy as np
 
 from drift_diffusion_tcad.constants import get_constants
-from drift_diffusion_tcad.dd import ConstantMobility, Recombination, plan_diode, sweep
+from drift_diffusion_tcad.dd import constant_models, plan_diode, sweep
 
 CODATA = get_constants("codata2022")
 S1 = np.log(10.0) * CODATA.Vt * 1e3   # n = 1 slope, mV/dec (59.526 at 300 K, codata)
 
 
 def models(tau):
-    """(recombination, mobility) with constant mobility 400/200 and SRH tau (None = SRH off)."""
-    return (Recombination(tau, tau), ConstantMobility(400.0, 200.0))
+    """ModelSet with constant mobility 400/200 and SRH tau (None = SRH off)."""
+    return constant_models(tau)
 
 
-@functools.lru_cache(maxsize=None)
+@functools.cache
 def iv(tau, length=4e-4, n_nodes=801, vmax=0.5, dv=0.01):
     """J(V) on a 0.01 V grid for the plan diode with a node at the junction (cell-averaged doping)."""
     k = np.arcsinh(length / 2 / (2e-8 * 400))

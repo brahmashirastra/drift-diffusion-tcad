@@ -1,0 +1,431 @@
+{
+ "benchmark": "G2 / D2 abrupt pn junction equilibrium",
+ "NA": 1e+16,
+ "ND": 1e+17,
+ "domain_cm": [
+  -0.0002,
+  0.0002
+ ],
+ "runs": [
+  {
+   "mode": "codata",
+   "kind": "sinh3",
+   "M": 135,
+   "nodes": 136,
+   "hmin": 2.000456880566427e-07,
+   "Vbi_num": 0.7738435813203384,
+   "Vbi_ln": 0.7738435813203123,
+   "Emax": 45328.62410976479,
+   "x_Emax": 7.47771273747937e-22,
+   "psi_x0": 0.32514575484244207,
+   "psi_left": -0.3571585759940161,
+   "psi_right": 0.4166850053263223,
+   "contact_charge_left": 0.0,
+   "Vt": 0.025851999786435535,
+   "eps_si": 11.7,
+   "tol": {
+    "absolute_error": 1e-14,
+    "relative_error": 1e-14,
+    "maximum_iterations": 80
+   },
+   "env": {
+    "devsim": "2.13.0",
+    "devsim_solver": "UMFPACK 5.1",
+    "math_libs": [
+     "liblapack.so.3"
+    ],
+    "python": "3.13.18",
+    "platform": "Linux-6.18.44-fc-v3140-x86_64-with-glibc2.39"
+   },
+   "run_s": 0.20976471900939941,
+   "wall_s": 0.3203911781311035
+  },
+  {
+   "mode": "codata",
+   "kind": "sinh3",
+   "M": 405,
+   "nodes": 406,
+   "hmin": 6.666835871384072e-08,
+   "Vbi_num": 0.7738435813203384,
+   "Vbi_ln": 0.7738435813203123,
+   "Emax": 45320.544337593135,
+   "x_Emax": 0.0,
+   "psi_x0": 0.3251797127979492,
+   "psi_left": -0.3571585759940161,
+   "psi_right": 0.4166850053263223,
+   "contact_charge_left": 0.0,
+   "Vt": 0.025851999786435535,
+   "eps_si": 11.7,
+   "tol": {
+    "absolute_error": 1e-14,
+    "relative_error": 1e-14,
+    "maximum_iterations": 80
+   },
+   "env": {
+    "devsim": "2.13.0",
+    "devsim_solver": "UMFPACK 5.1",
+    "math_libs": [
+     "liblapack.so.3"
+    ],
+    "python": "3.13.18",
+    "platform": "Linux-6.18.44-fc-v3140-x86_64-with-glibc2.39"
+   },
+   "run_s": 0.18355703353881836,
+   "wall_s": 0.27840614318847656
+  },
+  {
+   "mode": "codata",
+   "kind": "sinh3",
+   "M": 1215,
+   "nodes": 1216,
+   "hmin": 2.2222284890213664e-08,
+   "Vbi_num": 0.7738435813203384,
+   "Vbi_ln": 0.7738435813203123,
+   "Emax": 45319.64658015197,
+   "x_Emax": 0.0,
+   "psi_x0": 0.32518348161252075,
+   "psi_left": -0.3571585759940161,
+   "psi_right": 0.4166850053263223,
+   "contact_charge_left": 0.0,
+   "Vt": 0.025851999786435535,
+   "eps_si": 11.7,
+   "tol": {
+    "absolute_error": 1e-14,
+    "relative_error": 1e-14,
+    "maximum_iterations": 80
+   },
+   "env": {
+    "devsim": "2.13.0",
+    "devsim_solver": "UMFPACK 5.1",
+    "math_libs": [
+     "liblapack.so.3"
+    ],
+    "python": "3.13.18",
+    "platform": "Linux-6.18.44-fc-v3140-x86_64-with-glibc2.39"
+   },
+   "run_s": 0.23010706901550293,
+   "wall_s": 0.31073737144470215
+  },
+  {
+   "mode": "codata",
+   "kind": "sinh3",
+   "M": 3645,
+   "nodes": 3646,
+   "hmin": 7.407409728440889e-09,
+   "Vbi_num": 0.7738435813203384,
+   "Vbi_ln": 0.7738435813203123,
+   "Emax": 45319.546829327955,
+   "x_Emax": 0.0,
+   "psi_x0": 0.3251839003165075,
+   "psi_left": -0.3571585759940161,
+   "psi_right": 0.4166850053263223,
+   "contact_charge_left": 0.0,
+   "Vt": 0.025851999786435535,
+   "eps_si": 11.7,
+   "tol": {
+    "absolute_error": 1e-14,
+    "relative_error": 1e-14,
+    "maximum_iterations": 80
+   },
+   "env": {
+    "devsim": "2.13.0",
+    "devsim_solver": "UMFPACK 5.1",
+    "math_libs": [
+     "liblapack.so.3"
+    ],
+    "python": "3.13.18",
+    "platform": "Linux-6.18.44-fc-v3140-x86_64-with-glibc2.39"
+   },
+   "run_s": 0.23958063125610352,
+   "wall_s": 0.3546903133392334
+  },
+  {
+   "mode": "codata",
+   "kind": "sinh3",
+   "M": 10935,
+   "nodes": 10936,
+   "hmin": 2.4691358884329077e-09,
+   "Vbi_num": 0.7738435813203384,
+   "Vbi_ln": 0.7738435813203123,
+   "Emax": 45319.53574590636,
+   "x_Emax": 0.0,
+   "psi_x0": 0.32518394683851576,
+   "psi_left": -0.3571585759940161,
+   "psi_right": 0.4166850053263223,
+   "contact_charge_left": 0.0,
+   "Vt": 0.025851999786435535,
+   "eps_si": 11.7,
+   "tol": {
+    "absolute_error": 1e-14,
+    "relative_error": 1e-14,
+    "maximum_iterations": 80
+   },
+   "env": {
+    "devsim": "2.13.0",
+    "devsim_solver": "UMFPACK 5.1",
+    "math_libs": [
+     "liblapack.so.3"
+    ],
+    "python": "3.13.18",
+    "platform": "Linux-6.18.44-fc-v3140-x86_64-with-glibc2.39"
+   },
+   "run_s": 0.5740060806274414,
+   "wall_s": 0.6605207920074463
+  },
+  {
+   "mode": "codata",
+   "kind": "f11",
+   "M": 1200,
+   "nodes": 1201,
+   "hmin": 7.019134723650376e-08,
+   "Vbi_num": 0.7738435813203384,
+   "Vbi_ln": 0.7738435813203123,
+   "Emax": 45319.17995217238,
+   "x_Emax": -3.509567361825188e-08,
+   "psi_x0": 0.32676913998471446,
+   "psi_left": -0.3571585759940161,
+   "psi_right": 0.4166850053263223,
+   "contact_charge_left": 0.0,
+   "Vt": 0.025851999786435535,
+   "eps_si": 11.7,
+   "tol": {
+    "absolute_error": 1e-14,
+    "relative_error": 1e-14,
+    "maximum_iterations": 80
+   },
+   "env": {
+    "devsim": "2.13.0",
+    "devsim_solver": "UMFPACK 5.1",
+    "math_libs": [
+     "liblapack.so.3"
+    ],
+    "python": "3.13.18",
+    "platform": "Linux-6.18.44-fc-v3140-x86_64-with-glibc2.39"
+   },
+   "run_s": 0.1973404884338379,
+   "wall_s": 0.32788658142089844
+  },
+  {
+   "mode": "parity",
+   "kind": "sinh3",
+   "M": 135,
+   "nodes": 136,
+   "hmin": 2.000456880566427e-07,
+   "Vbi_num": 0.7748970448581045,
+   "Vbi_ln": 0.7748970448580784,
+   "Emax": 46548.44500828059,
+   "x_Emax": 7.47771273747937e-22,
+   "psi_x0": 0.3255861378107391,
+   "psi_left": -0.3576447899345236,
+   "psi_right": 0.417252254923581,
+   "contact_charge_left": 0.0,
+   "Vt": 0.025887193125000003,
+   "eps_si": 11.1,
+   "tol": {
+    "absolute_error": 1e-14,
+    "relative_error": 1e-14,
+    "maximum_iterations": 80
+   },
+   "env": {
+    "devsim": "2.13.0",
+    "devsim_solver": "UMFPACK 5.1",
+    "math_libs": [
+     "liblapack.so.3"
+    ],
+    "python": "3.13.18",
+    "platform": "Linux-6.18.44-fc-v3140-x86_64-with-glibc2.39"
+   },
+   "run_s": 0.2882862091064453,
+   "wall_s": 0.4345579147338867
+  },
+  {
+   "mode": "parity",
+   "kind": "sinh3",
+   "M": 405,
+   "nodes": 406,
+   "hmin": 6.666835871384072e-08,
+   "Vbi_num": 0.7748970448581045,
+   "Vbi_ln": 0.7748970448580784,
+   "Emax": 46540.31299773217,
+   "x_Emax": 0.0,
+   "psi_x0": 0.3256221429913863,
+   "psi_left": -0.3576447899345236,
+   "psi_right": 0.417252254923581,
+   "contact_charge_left": -1.1183271272408515e-23,
+   "Vt": 0.025887193125000003,
+   "eps_si": 11.1,
+   "tol": {
+    "absolute_error": 1e-14,
+    "relative_error": 1e-14,
+    "maximum_iterations": 80
+   },
+   "env": {
+    "devsim": "2.13.0",
+    "devsim_solver": "UMFPACK 5.1",
+    "math_libs": [
+     "liblapack.so.3"
+    ],
+    "python": "3.13.18",
+    "platform": "Linux-6.18.44-fc-v3140-x86_64-with-glibc2.39"
+   },
+   "run_s": 0.19537782669067383,
+   "wall_s": 0.2723705768585205
+  },
+  {
+   "mode": "parity",
+   "kind": "sinh3",
+   "M": 1215,
+   "nodes": 1216,
+   "hmin": 2.2222284890213664e-08,
+   "Vbi_num": 0.7748970448581045,
+   "Vbi_ln": 0.7748970448580784,
+   "Emax": 46539.409501291215,
+   "x_Emax": 0.0,
+   "psi_x0": 0.3256261388702141,
+   "psi_left": -0.3576447899345236,
+   "psi_right": 0.417252254923581,
+   "contact_charge_left": 0.0,
+   "Vt": 0.025887193125000003,
+   "eps_si": 11.1,
+   "tol": {
+    "absolute_error": 1e-14,
+    "relative_error": 1e-14,
+    "maximum_iterations": 80
+   },
+   "env": {
+    "devsim": "2.13.0",
+    "devsim_solver": "UMFPACK 5.1",
+    "math_libs": [
+     "liblapack.so.3"
+    ],
+    "python": "3.13.18",
+    "platform": "Linux-6.18.44-fc-v3140-x86_64-with-glibc2.39"
+   },
+   "run_s": 0.1907351016998291,
+   "wall_s": 0.24666738510131836
+  },
+  {
+   "mode": "parity",
+   "kind": "sinh3",
+   "M": 3645,
+   "nodes": 3646,
+   "hmin": 7.407409728440889e-09,
+   "Vbi_num": 0.7748970448581045,
+   "Vbi_ln": 0.7748970448580784,
+   "Emax": 46539.30911361688,
+   "x_Emax": 0.0,
+   "psi_x0": 0.3256265827985362,
+   "psi_left": -0.3576447899345236,
+   "psi_right": 0.417252254923581,
+   "contact_charge_left": 0.0,
+   "Vt": 0.025887193125000003,
+   "eps_si": 11.1,
+   "tol": {
+    "absolute_error": 1e-14,
+    "relative_error": 1e-14,
+    "maximum_iterations": 80
+   },
+   "env": {
+    "devsim": "2.13.0",
+    "devsim_solver": "UMFPACK 5.1",
+    "math_libs": [
+     "liblapack.so.3"
+    ],
+    "python": "3.13.18",
+    "platform": "Linux-6.18.44-fc-v3140-x86_64-with-glibc2.39"
+   },
+   "run_s": 0.37079954147338867,
+   "wall_s": 0.480133056640625
+  },
+  {
+   "mode": "parity",
+   "kind": "sinh3",
+   "M": 10935,
+   "nodes": 10936,
+   "hmin": 2.4691358884329077e-09,
+   "Vbi_num": 0.7748970448581045,
+   "Vbi_ln": 0.7748970448580784,
+   "Emax": 46539.297959421965,
+   "x_Emax": 0.0,
+   "psi_x0": 0.3256266321231863,
+   "psi_left": -0.3576447899345236,
+   "psi_right": 0.417252254923581,
+   "contact_charge_left": 0.0,
+   "Vt": 0.025887193125000003,
+   "eps_si": 11.1,
+   "tol": {
+    "absolute_error": 1e-14,
+    "relative_error": 1e-14,
+    "maximum_iterations": 80
+   },
+   "env": {
+    "devsim": "2.13.0",
+    "devsim_solver": "UMFPACK 5.1",
+    "math_libs": [
+     "liblapack.so.3"
+    ],
+    "python": "3.13.18",
+    "platform": "Linux-6.18.44-fc-v3140-x86_64-with-glibc2.39"
+   },
+   "run_s": 0.5034737586975098,
+   "wall_s": 0.5657820701599121
+  },
+  {
+   "mode": "parity",
+   "kind": "f11",
+   "M": 1200,
+   "nodes": 1201,
+   "hmin": 7.019134723650376e-08,
+   "Vbi_num": 0.7748970448581045,
+   "Vbi_ln": 0.7748970448580784,
+   "Emax": 46538.909643938845,
+   "x_Emax": -3.509567361825188e-08,
+   "psi_x0": 0.32725434870614983,
+   "psi_left": -0.3576447899345236,
+   "psi_right": 0.417252254923581,
+   "contact_charge_left": 0.0,
+   "Vt": 0.025887193125000003,
+   "eps_si": 11.1,
+   "tol": {
+    "absolute_error": 1e-14,
+    "relative_error": 1e-14,
+    "maximum_iterations": 80
+   },
+   "env": {
+    "devsim": "2.13.0",
+    "devsim_solver": "UMFPACK 5.1",
+    "math_libs": [
+     "liblapack.so.3"
+    ],
+    "python": "3.13.18",
+    "platform": "Linux-6.18.44-fc-v3140-x86_64-with-glibc2.39"
+   },
+   "run_s": 0.08585262298583984,
+   "wall_s": 0.14084506034851074
+  }
+ ],
+ "analytic_codata": {
+  "Vbi_ln": 0.7738435813203123,
+  "Emax_dep_Vbi": 46648.012897800945,
+  "W_dep_Vbi_um": 0.3317798693872306,
+  "Emax_dep_Vbi_minus_2kT": 45062.69186779031,
+  "W_dep_Vbi_minus_2kT_um": 0.3205044136582567
+ },
+ "analytic_parity": {
+  "Vbi_ln": 0.7748970448580784,
+  "Emax_dep_Vbi": 47903.5307194115,
+  "W_dep_Vbi_um": 0.32352397964022056,
+  "Emax_dep_Vbi_minus_2kT": 46275.54123082123,
+  "W_dep_Vbi_minus_2kT_um": 0.31252909825566855
+ },
+ "env": {
+  "devsim": "2.13.0",
+  "devsim_solver": "UMFPACK 5.1",
+  "math_libs": [
+   "liblapack.so.3"
+  ],
+  "python": "3.13.18",
+  "platform": "Linux-6.18.44-fc-v3140-x86_64-with-glibc2.39"
+ },
+ "wall_total_s": 1.2269253730773926
+}
