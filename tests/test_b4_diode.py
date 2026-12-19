@@ -5,6 +5,9 @@ Fixtures (tests/data/devsim/, made by benchmarks/devsim/b4_mobility.py, devsim_p
 of 465 nodes, acceptors on the top side, step(0) = 1 so the junction node is compensated, tau 1e-8 s):
 - b4_diode_<mob>_eq2.json: extended precision (top and bottom currents agree to ~1e-16): T9a, 1e-9 relative at every
   bias 0.3-0.8 V.
+- b4_diode_klaassen_eq2.json, b4_diode_klaassen_eq2_T350.json: DEVSIM's own Klaassen.py (node models, geometric-mean
+  edge mobility, As row for every donor) at 300 and 350 K, doping +1 cm^-3 on both species (Klaassen.py divides by
+  them); compared with klaassen_set='devsim' at T9a. 350 K is a parity check only (DEVSIM keeps n_i = 1e10).
 - b4_diode_masetti_eq2_f64.json: DEVSIM double precision, which prints the SPEC values (3.420748271028732e-04 at 0.4 V,
   1.3350199932391397e-02 at 0.5 V, harvest D7-13) exactly; its top-bottom spread is 1.3e-4 at 0.4 V, so the SPEC row
   test_b4_diode uses T9b (max(1e-6 |I|, 10 x spread)), compared only where the spread is below 1e-3.
@@ -35,10 +38,10 @@ def _fixture(name):
     return fx
 
 
-def _device(fx):
+def _device(fx, floor=0.0):
     x = np.asarray(fx["x"], float)
-    Na = np.where(x <= XJ, 1e18, 0.0)
-    Nd = np.where(x >= XJ, 1e18, 0.0)
+    Na = np.where(x <= XJ, 1e18, 0.0) + floor
+    Nd = np.where(x >= XJ, 1e18, 0.0) + floor
     return Device1D(Mesh1D(x), Nd=Nd, Na=Na, contacts=[Contact("top", 0), Contact("bot", len(x) - 1)])
 
 
@@ -47,13 +50,19 @@ def _models(mob):
         return ModelSet(mobility="constant", tau_n=1e-8, tau_p=1e-8)
     if mob == "masetti":
         return ModelSet(mobility="masetti", tau_n=1e-8, tau_p=1e-8)
+    if mob == "klaassen":
+        return ModelSet(mobility="klaassen", tau_n=1e-8, tau_p=1e-8, klaassen_set="devsim")
+    if mob == "klaassen_canali":
+        return ModelSet(mobility="klaassen", tau_n=1e-8, tau_p=1e-8, klaassen_set="devsim", field_mobility="canali")
     return ModelSet(mobility="masetti", tau_n=1e-8, tau_p=1e-8, field_mobility="canali", canali_set="eq2")
 
 
 def _run(fx, mob, vmin=0.3):
     rows = [r for r in fx["rows"] if r[0] >= vmin]
-    with pytest.warns(FieldMobilityWarning) if mob == "canaliE" else _null():
-        res = sweep(_device(fx), "top", [r[0] for r in rows], PAR, models=_models(mob))
+    consts = PAR.with_T(fx.get("T", 300.0))
+    floor = 1.0 if mob.startswith("klaassen") else 0.0
+    with pytest.warns(FieldMobilityWarning) if "canali" in mob else _null():
+        res = sweep(_device(fx, floor), "top", [r[0] for r in rows], consts, models=_models(mob))
     return rows, np.array([r.current["top"] for r in res])
 
 
@@ -65,9 +74,10 @@ class _null:
         return False
 
 
-@pytest.mark.parametrize("mob", ["const", "masetti", "canaliE"])
-def test_b4_diode_extended(mob):
-    fx = _fixture(f"b4_diode_{mob}_eq2.json")
+@pytest.mark.parametrize("mob,name", [("const", "const_eq2"), ("masetti", "masetti_eq2"), ("canaliE", "canaliE_eq2"),
+                                      ("klaassen", "klaassen_eq2"), ("klaassen", "klaassen_eq2_T350")])
+def test_b4_diode_extended(mob, name):
+    fx = _fixture(f"b4_diode_{name}.json")
     assert fx["extended"] is True and len(fx["x"]) == 465
     rows, J = _run(fx, mob)
     ref = np.array([r[1] for r in rows])
@@ -103,14 +113,16 @@ def test_field_mobility_lowers_diode_current():
     assert 0.06 < 1 - rb[0.3] / ra[0.3] < 0.075
 
 
-def test_field_mobility_jacobian():
-    """Taylor remainder of the assembled residual with Canali edge mobility: ratio 4 per halving (D1 checker)."""
+@pytest.mark.parametrize("mob", ["canaliE", "klaassen", "klaassen_canali"])
+def test_variable_mobility_jacobian(mob):
+    """Taylor remainder of the assembled residual with Canali and/or Klaassen edge mobility: ratio 4 per halving
+    (D1 checker). Klaassen adds n-p cross terms (dmu_n/dp) to the continuity rows."""
     from drift_diffusion_tcad.dd.solve import equilibrium_state
     from drift_diffusion_tcad.kernels.jacobian_check import taylor_ratios
     fx = _fixture("b4_diode_canaliE_eq2.json")
-    with pytest.warns(FieldMobilityWarning):
-        system, _ = build_system(_device(fx), PAR, _models("canaliE"))
-    assert system.field_on
+    with pytest.warns(FieldMobilityWarning) if "canali" in mob else _null():
+        system, _ = build_system(_device(fx, 1.0), PAR, _models(mob))
+    assert system.variable_mobility
     u, n, p = equilibrium_state(system)
     rng = np.random.default_rng(3)
     u = u + 0.3 * np.linspace(0, 1, u.size)          # a biased-looking potential, not an equilibrium
@@ -130,3 +142,38 @@ def test_field_mobility_jacobian():
     _, _, r = taylor_ratios(F, J, z, dz, n_halvings=10, h0=1.0)
     ok = np.abs(r - 4.0) <= 0.1
     assert np.any(ok[:-1] & ok[1:]), r      # two consecutive ratios at 4
+
+
+@pytest.mark.parametrize("mob", ["klaassen", "klaassen_canali", "canaliE"])
+def test_variable_mobility_jacobian_columns(mob):
+    """Column-wise check of the Jacobian against central differences on sampled unknowns (u, n and p columns across
+    the device), entry by entry. Catches small cross terms (dmu_n/dp in the electron rows) that a residual-norm Taylor
+    test cannot see because the minority-flux rows are tiny in the norm."""
+    from drift_diffusion_tcad.dd.solve import equilibrium_state
+    fx = _fixture("b4_diode_canaliE_eq2.json")
+    with pytest.warns(FieldMobilityWarning) if "canali" in mob else _null():
+        system, _ = build_system(_device(fx, 1.0), PAR, _models(mob))
+    u, n, p = equilibrium_state(system)
+    u = u + 0.3 * np.linspace(0, 1, u.size)
+    z = system.pack(u, n, p)
+
+    def F(zz):
+        return system.residual(*system.unpack(zz, u, n, p), jac=False)
+
+    Jm = system.residual(*system.unpack(z, u, n, p), jac=True)[1].tocsc()
+    nodes = np.linspace(2, z.size // 3 - 3, 25).astype(int)
+    worst = 0.0
+    for k in nodes:
+        for var in (0, 1, 2):
+            col = 3 * k + var
+            h = 1e-6 if var == 0 else 1e-6 * z[col]
+            e = np.zeros_like(z)
+            e[col] = h
+            Fp_, Fm_ = F(z + e), F(z - e)
+            fd = (Fp_ - Fm_) / (2 * h)
+            an = Jm[:, col].toarray().ravel()
+            noise = 1e-14 * np.maximum(np.abs(Fp_), np.abs(Fm_)) / h     # what the difference can resolve
+            scale = np.maximum(np.abs(fd), np.abs(an))
+            big = (scale > 1e-7 * np.max(scale)) & (scale > 1e3 * noise)
+            worst = max(worst, float(np.max(np.abs(fd - an)[big] / scale[big])))
+    assert worst < 1e-5, worst

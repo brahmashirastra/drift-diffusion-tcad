@@ -77,12 +77,14 @@ def image_force_dphi(contact, device, consts, V, Nc=None):
     return float(image_force_lowering(E, es, consts.q))
 
 
-def contact_values(device, consts, bias: dict, system=None):
+def contact_values(device, consts, bias: dict, ni=None, system=None):
     """Full-length arrays (u, n, p) holding the boundary values on contact nodes (other entries: placeholders).
 
     bias maps contact name -> applied voltage (V); contacts not named are at 0 V. Unknown names are refused.
     For flux contacts the arrays hold the identity-row targets (psi, and c0 for carriers held at c0). With a
     ``system`` (DDSystem1D) its bias-dependent flux parameters are used and stored (image-force lowering).
+    ni: per-node effective intrinsic density (band-gap narrowing on, d7-models); each contact then uses the n_ie of
+    its own node, the same statistics and n_ie as the bulk equations (ch04 contacts paragraph).
     """
     names = {c.name for c in device.contacts}
     for k in bias:
@@ -96,11 +98,15 @@ def contact_values(device, consts, bias: dict, system=None):
         V = float(bias.get(c.name, 0.0))
         if not np.isfinite(V):
             raise RefusalError(f"bias on {c.name!r} is not finite")
-        prm = flux_contact_params(c, device, consts) if system is None else system.flux_params_at(c, V)
+        cc = consts
+        if ni is not None and np.ndim(ni) > 0:
+            from dataclasses import replace
+            cc = replace(consts, ni=float(np.asarray(ni)[c.node]))
+        prm = flux_contact_params(c, device, cc) if system is None else system.flux_params_at(c, V)
         if prm is None:
             C = device.net[c.node]
-            u[c.node] = contact_potential(C, consts) / consts.Vt + V / consts.Vt
-            nc, pc = contact_densities(C, consts)
+            u[c.node] = contact_potential(C, cc) / consts.Vt + V / consts.Vt
+            nc, pc = contact_densities(C, cc)
             n[c.node] = float(nc)
             p[c.node] = float(pc)
         else:

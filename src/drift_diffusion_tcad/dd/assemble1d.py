@@ -37,11 +37,21 @@ class EdgeFluxes:
     cp: np.ndarray
     Fn: np.ndarray
     Fp: np.ndarray
+    # hole-flux Bernoulli pieces: the same arrays as the electron ones unless band-gap narrowing shifts the
+    # carriers' effective potentials apart (u + theta for electrons, u - theta for holes; d7-models)
+    hBp: np.ndarray | None = None
+    hBm: np.ndarray | None = None
+    hdB: np.ndarray | None = None
+    hdBm: np.ndarray | None = None
+
+    def __post_init__(self):
+        if self.hBp is None:
+            self.hBp, self.hBm, self.hdB, self.hdBm = self.Bp, self.Bm, self.dB, self.dBm
 
     def largest_term(self, n, p) -> float:
         """J0/q: the largest single one-sided SG term on the mesh (the scale of the numbers that cancel)."""
         return float(np.max(np.abs(np.r_[self.cn * self.Bp * n[1:], self.cn * self.Bm * n[:-1],
-                                         self.cp * self.Bp * p[:-1], self.cp * self.Bm * p[1:]])))
+                                         self.cp * self.hBp * p[:-1], self.cp * self.hBm * p[1:]])))
 
 
 class DDSystem1D:
@@ -50,13 +60,20 @@ class DDSystem1D:
     device : structure.Device1D (node doping Nd, Na >= 0, contacts on nodes)
     consts : constants.Constants
     recombination : object with ``rate(n, p, ni) -> (R, dR/dn, dR/dp)``
-    mobility : object with ``edge(Nd_edge, Na_edge) -> (mu_n, mu_p)`` (cm^2/Vs per edge). Optional D7 field
-        dependence: if it has ``field_edge(mu_n, mu_p, E) -> (mu_n(E), dmu_n/dE, mu_p(E), dmu_p/dE)`` and
-        ``field_on`` is true, the edge mobilities follow the edge field E = -(psi_{i+1} - psi_i)/h (V/cm) at every
-        residual call and the Jacobian gets the chain-rule terms (d7-models).
+    mobility : object with ``edge(Nd_edge, Na_edge) -> (mu_n, mu_p)`` (cm^2/Vs per edge). Optional (d7-models):
+        - ``carrier_dependent`` true and ``node(n, p) -> (mu_n, dmu_n/dn, dmu_n/dp, mu_p, dmu_p/dn, dmu_p/dp)`` per
+          node (Klaassen): the low-field edge mobility is the geometric mean of the two node values (DEVSIM
+          Klaassen.py CreateGeometricMean), re-evaluated at every residual call;
+        - ``field_on`` true and ``field_edge(mu_n, mu_p, E) -> (mu_n(E), dmu_n/dE, dmu_n/dmu_L, mu_p(E), ...)``
+          (Canali, D7): the edge mobility follows the edge field E = -(psi_{i+1} - psi_i)/h (V/cm).
+        The Jacobian gets the chain-rule terms F/mu dmu/d(var) for both.
     """
 
-    def __init__(self, device, consts, recombination, mobility, image_force=False, Nc=None, Nv=None):
+    def __init__(self, device, consts, recombination, mobility, image_force=False, Nc=None, Nv=None, ni_nodes=None):
+        """ni_nodes: effective intrinsic density n_ie per node (band-gap narrowing bundle, physics.bgn). Then
+        n = n_ie e^u, p = n_ie e^-u at equilibrium and the SG fluxes use u + theta (electrons) and u - theta
+        (holes), theta = ln(n_ie/n_i) (symmetric split of the apparent narrowing between the bands).
+        image_force, Nc, Nv: Schottky options (dd/contacts.py)."""
         mesh = device.mesh
         if np.any(mesh.material != "Si"):
             raise RefusalError("the 1D drift-diffusion solver takes an all-silicon mesh (oxide is D5)")
@@ -79,6 +96,14 @@ class DDSystem1D:
         self.vol = mesh.vol
         self.Vt = consts.Vt
         self.ni = consts.ni
+        self.dtheta = None
+        if ni_nodes is not None:
+            nie = np.broadcast_to(np.asarray(ni_nodes, float), (self.N,)).copy()
+            if np.any(~(nie > 0)):
+                raise RefusalError("effective intrinsic density must be positive")
+            self.ni = nie
+            th = np.log(nie / consts.ni)
+            self.dtheta = np.diff(th) if np.any(th != 0) else None
         self.C = device.net
         self.Cvol = self.vol * self.C
         Nd_e = 0.5 * (device.Nd[1:] + device.Nd[:-1])
@@ -91,6 +116,8 @@ class DDSystem1D:
         self.mu_n0 = self.mu_n.copy()   # low-field edge mobilities
         self.mu_p0 = self.mu_p.copy()
         self.field_on = bool(getattr(mobility, "field_on", False))
+        self.carrier_dep = bool(getattr(mobility, "carrier_dependent", False))
+        self.variable_mobility = self.field_on or self.carrier_dep
         self.g = consts.eps_si_abs * self.Vt / consts.q / self.h  # Poisson edge coupling, cm^-2
         # Contact rows. Dirichlet ohmic contacts are removed from the unknowns. Flux (Robin) contacts keep their node
         # as unknowns: psi by an identity row, and per carrier either a Robin flux added to the bulk row (outflux
@@ -165,26 +192,57 @@ class DDSystem1D:
         return u, n, p
 
     # ---------------------------------------------------------------- physics pieces
-    def field_mobility(self, u):
-        """Edge mobilities and d mu / d E at the edge field of u (scaled potential); low field if not field_on."""
-        if not self.field_on:
-            z = np.zeros_like(self.mu_n0)
-            return self.mu_n0, z, self.mu_p0, z
-        E = -self.Vt * np.diff(u) / self.h
-        return self.mob.field_edge(self.mu_n0, self.mu_p0, E)
+    def edge_mobility(self, u, n, p):
+        """Edge mobilities and their derivatives for the current state (dict of per-edge arrays).
+
+        Keys: mu_n, mu_p; dn_du (d mu_n / d u_J; d/d u_I is the negative), dn_nI, dn_nJ, dn_pI, dn_pJ and the same
+        with dp_ for holes. All zero when the mobility is constant on the edges."""
+        z = np.zeros_like(self.mu_n0)
+        out = dict(mu_n=self.mu_n0, mu_p=self.mu_p0)
+        for k in ("dn_du", "dn_nI", "dn_nJ", "dn_pI", "dn_pJ", "dp_du", "dp_nI", "dp_nJ", "dp_pI", "dp_pJ"):
+            out[k] = z
+        if self.carrier_dep:
+            mn, mn_n, mn_p, mp, mp_n, mp_p = self.mob.node(n, p)
+            en = np.sqrt(mn[:-1] * mn[1:])
+            ep = np.sqrt(mp[:-1] * mp[1:])
+            out.update(mu_n=en, mu_p=ep,
+                       dn_nI=0.5 * en / mn[:-1] * mn_n[:-1], dn_nJ=0.5 * en / mn[1:] * mn_n[1:],
+                       dn_pI=0.5 * en / mn[:-1] * mn_p[:-1], dn_pJ=0.5 * en / mn[1:] * mn_p[1:],
+                       dp_nI=0.5 * ep / mp[:-1] * mp_n[:-1], dp_nJ=0.5 * ep / mp[1:] * mp_n[1:],
+                       dp_pI=0.5 * ep / mp[:-1] * mp_p[:-1], dp_pJ=0.5 * ep / mp[1:] * mp_p[1:])
+        if self.field_on:
+            E = -self.Vt * np.diff(u) / self.h
+            mn, dn_dE, dn_dL, mp, dp_dE, dp_dL = self.mob.field_edge(out["mu_n"], out["mu_p"], E)
+            for k in ("dn_nI", "dn_nJ", "dn_pI", "dn_pJ"):
+                out[k] = out[k] * dn_dL
+            for k in ("dp_nI", "dp_nJ", "dp_pI", "dp_pJ"):
+                out[k] = out[k] * dp_dL
+            out.update(mu_n=mn, mu_p=mp, dn_du=dn_dE * (-self.Vt / self.h), dp_du=dp_dE * (-self.Vt / self.h))
+        return out
 
     def fluxes(self, u, n, p) -> EdgeFluxes:
         d = np.diff(u)
         Bp, dB = _bern(d)
         Bm = Bp + d
         dBm = dB + 1.0
-        if self.field_on:
-            self.mu_n, _, self.mu_p, _ = self.field_mobility(u)
+        if self.variable_mobility:
+            m = self.edge_mobility(u, n, p)
+            self.mu_n, self.mu_p = m["mu_n"], m["mu_p"]
         cn = self.mu_n * self.Vt / self.h
         cp = self.mu_p * self.Vt / self.h
-        Fn = cn * (Bp * n[1:] - Bm * n[:-1])
-        Fp = cp * (Bp * p[:-1] - Bm * p[1:])
-        return EdgeFluxes(d, Bp, Bm, dB, dBm, cn, cp, Fn, Fp)
+        if self.dtheta is None:
+            Fn = cn * (Bp * n[1:] - Bm * n[:-1])
+            Fp = cp * (Bp * p[:-1] - Bm * p[1:])
+            return EdgeFluxes(d, Bp, Bm, dB, dBm, cn, cp, Fn, Fp)
+        dn_ = d + self.dtheta
+        dh_ = d - self.dtheta
+        eBp, edB = _bern(dn_)
+        eBm = eBp + dn_
+        hBp, hdB = _bern(dh_)
+        hBm = hBp + dh_
+        Fn = cn * (eBp * n[1:] - eBm * n[:-1])
+        Fp = cp * (hBp * p[:-1] - hBm * p[1:])
+        return EdgeFluxes(d, eBp, eBm, edB, edB + 1.0, cn, cp, Fn, Fp, hBp, hBm, hdB, hdB + 1.0)
 
     def node_residuals(self, u, n, p, ef: EdgeFluxes | None = None):
         """Full-length node residuals (FP, FN, FH) in cm^-2 (contact rows included, for diagnostics)."""
@@ -256,13 +314,15 @@ class DDSystem1D:
         dFn_du = ef.cn * (ef.dB * n[1:] - ef.dBm * n[:-1])   # d Fn / d u_J = - d Fn / d u_I
         dFn_dnJ = ef.cn * ef.Bp
         dFn_dnI = -ef.cn * ef.Bm
-        dFp_du = ef.cp * (ef.dB * p[:-1] - ef.dBm * p[1:])
-        dFp_dpI = ef.cp * ef.Bp
-        dFp_dpJ = -ef.cp * ef.Bm
-        if self.field_on:   # mu_k(E_k), E_k = -Vt (u_J - u_I)/h: dF/du_J += F/mu dmu/dE (-Vt/h) (antisymmetric in I, J)
-            mun, dmun, mup, dmup = self.field_mobility(u)
-            dFn_du = dFn_du + ef.Fn / mun * dmun * (-self.Vt / self.h)
-            dFp_du = dFp_du + ef.Fp / mup * dmup * (-self.Vt / self.h)
+        dFp_du = ef.cp * (ef.hdB * p[:-1] - ef.hdBm * p[1:])
+        dFp_dpI = ef.cp * ef.hBp
+        dFp_dpJ = -ef.cp * ef.hBm
+        mvar = self.edge_mobility(u, n, p) if self.variable_mobility else None
+        if mvar is not None:   # F = mu(...) G: dF/dvar += F/mu dmu/dvar; the field term is antisymmetric in I, J
+            rn = ef.Fn / mvar["mu_n"]
+            rp = ef.Fp / mvar["mu_p"]
+            dFn_du = dFn_du + rn * mvar["dn_du"]
+            dFp_du = dFp_du + rp * mvar["dp_du"]
         for eqn, sgn in ((I, 1.0), (J, -1.0)):
             add(1, 0, eqn, J, sgn * dFn_du)
             add(1, 0, eqn, I, -sgn * dFn_du)
@@ -272,6 +332,16 @@ class DDSystem1D:
             add(2, 0, eqn, I, -sgn * dFp_du)
             add(2, 2, eqn, I, sgn * dFp_dpI)
             add(2, 2, eqn, J, sgn * dFp_dpJ)
+        if mvar is not None and self.carrier_dep:
+            for eqn, sgn in ((I, 1.0), (J, -1.0)):
+                add(1, 1, eqn, I, sgn * rn * mvar["dn_nI"])
+                add(1, 1, eqn, J, sgn * rn * mvar["dn_nJ"])
+                add(1, 2, eqn, I, sgn * rn * mvar["dn_pI"])
+                add(1, 2, eqn, J, sgn * rn * mvar["dn_pJ"])
+                add(2, 1, eqn, I, sgn * rp * mvar["dp_nI"])
+                add(2, 1, eqn, J, sgn * rp * mvar["dp_nJ"])
+                add(2, 2, eqn, I, sgn * rp * mvar["dp_pI"])
+                add(2, 2, eqn, J, sgn * rp * mvar["dp_pJ"])
         add(1, 1, nd, nd, -Rn * self.vol)
         add(1, 2, nd, nd, -Rp * self.vol)
         add(2, 1, nd, nd, Rn * self.vol)
