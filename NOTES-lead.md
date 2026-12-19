@@ -14,5 +14,12 @@
   ~1e6 gives 2.2e-7). Following the D1 guide sec. 4, the gate is the relative residual < 1e-12 of both solves.
 - D1 Bank-Rose: SPEC (K starts 0) and the D1 guide (K0 = 1e6 placeholder, C-17) differ; code follows SPEC (K = 0).
 
+- D1 test_ruiz_norms: SPEC "1e-8 after 30 sweeps" was not reached by the guide's own run either (d13_numerics.py
+  stops at its 30-sweep cap). On the 401-node diode at 0.5 V: 2.7e-8 after 30 sweeps, 6.9e-9 after 60; cond
+  3.3e16 -> 7.1e5. Test gates 1e-7 at 30 and 1e-8 at 60.
+- D1 test_newton_bias_jump: our driver takes 0 -> 0.8 V in 8 (armijo) and 9 (bank_rose) iterations (guide 9 and 13).
+  Bank-Rose needs a scaled residual norm: with the plain cm^-2 norm (|g| ~ 4e22) its first reduced step is
+  t = 1/(1 + |g|) ~ 2e-23 and the search stalls. Damping norm default: 2-norm of the row-scaled residual.
+
 ## Still to do (lead)
-- test_jacobian_taylor, test_ruiz_norms, test_newton_bias_jump on the assembled DD system once dd/ is merged.
+- (done) DD-level D1 rows in tests/test_dd_kernels.py.
