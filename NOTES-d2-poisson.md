@@ -108,3 +108,8 @@ harmless there (cumulative electron rows overwrite it, majority rows only pin f_
   1e-9 relative; D2 vs D3 `equilibrium_state` and the full DD solve at 0 V on the golden sinh3 mesh: <= 1e-12 V. All
   agree: gate boundary, sheet charge, contact values and doping lumping are consistent across the three codes.
 - Contract made explicit in `poisson_residual`: a contact row equals minus that contact's charge (gate: F[0] = -Q_G).
+
+## SPEC D3c test_symmetry_edge (10:52 UTC; claimed on BOARD)
+- `tests/test_symmetry_edge.py` (3 cases, 2 s): mirrored device vs half device with an insulating symmetry edge, in
+  1D equilibrium Poisson, 2D equilibrium Poisson and 2D drift-diffusion at 0.5 V: psi 1.1e-16 V, n 7.8e-16 relative,
+  full-device currents = 2 x half to the last digit. No code needed (box method: a missing face adds nothing).
