@@ -232,10 +232,12 @@ def lines_for_axis(s0: float, s1: float, total_doping, forced=(), beta: float = 
         # the rule's spacing at a step is ~0; let the forced pair set the size there, then grade away at r_max
         hs_vals = [b - a for a, b in zip(extra[::2], extra[1::2])]
 
-        def h2(s, _h=h, _st=steps, _hs=np.array(hs_vals)):
+        def h2(s, _h=h, _st=steps, _hs=np.array(hs_vals), _w=4 * ds):
+            # the sampled rule sees the step as N/|N'| -> 0 over a few samples on each side; replace that artefact
+            # by the bracketing cell size (the smoothing then grades away from it at r_max)
             out = np.array(_h(s), float)
             for st, hh in zip(_st, _hs):
-                near = np.abs(s - st) <= hh
+                near = np.abs(s - st) <= max(hh, _w)
                 out[near] = np.maximum(out[near], hh)
             return out
 
