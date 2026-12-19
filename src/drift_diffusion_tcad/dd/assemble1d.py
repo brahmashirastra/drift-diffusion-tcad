@@ -22,11 +22,7 @@ import numpy as np
 import scipy.sparse as sp
 
 from ..errors import RefusalError
-
-try:  # shared D1 kernel when merged
-    from ..kernels.bernoulli import bernoulli_pair as _bern  # type: ignore
-except Exception:  # pragma: no cover - fallback until D1 lands
-    from .bernoulli_local import bernoulli_and_derivative as _bern
+from ..kernels.bernoulli import bernoulli_pair as _bern
 
 
 @dataclass

@@ -15,7 +15,7 @@ import pytest
 from tolerance import assert_T9a_current
 
 from drift_diffusion_tcad.constants import check_mode, get_constants
-from drift_diffusion_tcad.dd import ConstantMobility, Recombination, sweep
+from drift_diffusion_tcad.dd import constant_models, sweep
 from drift_diffusion_tcad.errors import ModeMismatchError
 from drift_diffusion_tcad.mesh.grid1d import Mesh1D
 from drift_diffusion_tcad.physics.models import ModelSet
@@ -52,7 +52,7 @@ def test_dd_devsim_d3_curve(name):
     if "modelset" in fx:
         models = ModelSet(tau_n=tau, tau_p=tau, **fx["modelset"])
     else:
-        models = (Recombination(tau, tau), ConstantMobility(*fx["mobility"]))
+        models = constant_models(tau, *fx["mobility"])
     rs = sweep(_device(fx), "top", fx["bias"], consts, models=models, step=0.05)
     J = np.array([r.current["top"] for r in rs])
     assert_T9a_current(J, np.array(fx["current"]))
