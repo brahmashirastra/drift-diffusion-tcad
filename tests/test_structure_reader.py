@@ -394,3 +394,50 @@ def test_provenance_survives_to_device():
     assert p["parameter_sets"]["diffusivity"]["name"] == "icf"
     assert p["structure_schema"] == "1.0" and p["activation"] == "assumed_full"
     assert dev.dopant_p == "boron" and dev.dopant_n == "phosphorus"
+
+
+# ---------------------------------------------------------------- 2D adapter (D6)
+def test_to_device2d_real_file():
+    s = read_structure(DATA / "mask2d_B")
+    dev = s.to_device2d()
+    assert dev.mesh.y[0] == pytest.approx(-s.t_ox) and dev.contact("gate").kind == "gate"
+    info = dev.provenance["remap"]
+    assert info["donors_double_integral_cm1"] == (0.0, 0.0)
+    for name in ("acceptors",):
+        q0, q1 = info[f"{name}_double_integral_cm1"]
+        assert abs(q1 / q0 - 1) <= 1e-12                   # guide D6 sec. 4 part (a) (measured 5.6e-15 there)
+    si = dev.mesh.y >= 0
+    # node arrays are [x, y]: the column at max x is the file's depth profile at max x (+ background)
+    assert_rel(dev.Na[-1, si], s.acceptors[:, -1], 1e-12, "transposed column")
+    assert np.all(dev.Na[:, ~si] == 0)
+
+
+def test_to_device2d_remap_conserves(tmp_path):
+    s = read_structure(DATA / "mask2d_B")
+    from drift_diffusion_tcad.mesh.grid2d import Mesh2D
+    xn = np.linspace(s.x[0], s.x[-1], 37)
+    yn = np.concatenate([np.linspace(0, 0.2e-4, 81), np.linspace(0.2e-4, s.y[-1], 41)[1:]])
+    dev = s.to_device2d(Mesh2D(xn, yn), gate=False)
+    q0, q1 = dev.provenance["remap"]["acceptors_double_integral_cm1"]
+    assert abs(q1 / q0 - 1) <= 1e-12
+
+
+@pytest.mark.medium
+def test_2d_file_equals_1d_file(tmp_path):
+    """A laterally uniform 2D file and its 1D twin give the same equilibrium potential through the reader (axes
+    handled right; D6 test_2d_equals_1d through the file path). Tolerance 1e-10 V (2D vs 1D solvers' own stops)."""
+    from drift_diffusion_tcad.constants import get_constants
+    from drift_diffusion_tcad.poisson.equilibrium1d import solve_equilibrium_1d
+    from drift_diffusion_tcad.poisson.equilibrium2d import solve_equilibrium_2d
+    y = np.linspace(0, 1.0, 201)
+    xl = np.linspace(-0.2, 0.2, 9)
+    prof = 1e17 * np.exp(-((y - 0.1) / 0.05) ** 2)
+    bg = {"type": "n", "concentration_cm3": 1e16}
+    write_structure(tmp_path / "one", y, {"boron": prof}, background=bg)
+    write_structure(tmp_path / "two", xl, {"boron": np.outer(prof, np.ones_like(xl))}, y_um=y, background=bg)
+    c = get_constants("codata2022")
+    d1 = read_structure(tmp_path / "one").to_device1d()
+    d2 = read_structure(tmp_path / "two").to_device2d()
+    p1 = solve_equilibrium_1d(d1, c).state.psi
+    p2 = solve_equilibrium_2d(d2, c).psi
+    assert np.max(np.abs(p2 - p1[None, :])) <= 1e-10

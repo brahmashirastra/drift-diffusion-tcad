@@ -23,9 +23,9 @@ def test_nonfinite_bias_refused():
         solve_bias_1d(plan_diode(100), {"anode": float("nan")}, C)
 
 
-def test_non_ohmic_contact_refused():
+def test_gate_contact_refused():
     d = plan_diode(100)
-    d.contacts[0] = Contact("anode", 0, kind="schottky", barrier=0.8)
+    d.contacts[0] = Contact("anode", 0, kind="gate", phi_ms=0.0)
     with pytest.raises(RefusalError):
         solve_bias_1d(d, {"anode": 0.1}, C)
 
@@ -48,3 +48,17 @@ def test_unsupported_models_refused(kw):
 def test_masetti_off_300K_refused():
     with pytest.raises(RefusalError):
         solve_bias_1d(plan_diode(100), {"anode": 0.1}, C.with_T(350.0), models=ModelSet(mobility="masetti"))
+
+
+def test_schottky_needs_barrier():
+    d = plan_diode(100)
+    d.contacts[0] = Contact("anode", 0, kind="schottky", barrier=None)
+    with pytest.raises(RefusalError):
+        solve_bias_1d(d, {"anode": 0.1}, C)
+
+
+def test_negative_srv_refused():
+    d = plan_diode(100)
+    d.contacts[1] = Contact("cathode", 99, surface_recomb=-1.0)
+    with pytest.raises(RefusalError):
+        solve_bias_1d(d, {"anode": 0.1}, C)
