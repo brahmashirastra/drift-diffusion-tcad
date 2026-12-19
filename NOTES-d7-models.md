@@ -74,3 +74,9 @@
   0.43-0.46 just outside), median inside. Ratios rise with T in every device (about +25 % over 30 K), a hint that
   the T law of n_i or of the narrowing is slightly off; limitation, not a fix (box emitter profile, Ln and base
   mobility are larger unknowns).
+
+## Ready to merge (round 6, 10:36 UTC) - Sproul at all temperatures (T11)
+- `tests/test_sproul_temperature.py`: (1) the n_i law vs Sproul's measured n_i(T): all 21 within 2 sigma (law/Sproul
+  0.96-1.03); (2) the solver with Klaassen + n_i law, no measured D_n input, vs I01 - I0e(T) at 275-375 K: all 21
+  within 2 sigma(n_i^2), 20 within 1 sigma (100 ohm cm at 375 K: +10.2 % vs 9.4 %). Low-injection bias chosen per
+  cell (n/N_A <= 1e-3).
