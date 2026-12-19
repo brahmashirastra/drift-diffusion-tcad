@@ -64,7 +64,7 @@ balance, n-type mirror (1e-10), closed forms vs SymPy/mpmath derivation (1e-12).
 - Environment: `h5py` must be installed for test_structure_reader (not mine; 51 failures without it).
 - Berman-Kerr measured gate (BOARD unowned): next.
 
-## Round 3 (10:32 UTC)
+## Round 3 (10:25 UTC)
 - Overlap found late (my fault, I had not re-read BOARD): d3-diode put Schottky/SRV into the main assembly (using my
   physics.contacts blocks) and d2-poisson wrote tests/test_mos_measured.py (Berman-Kerr) on my mos_cv. I dropped my own
   Berman-Kerr test (d2's covers the same two gates; mine gave the same numbers: 0.49 % at V_FB -0.354 V, blind N_D 4.59e15)
@@ -77,7 +77,7 @@ balance, n-type mirror (1e-10), closed forms vs SymPy/mpmath derivation (1e-12).
   test_dit_devsim_table. -193.2 matches no source or formula, so it is not used as a target. The SPEC's "4 levels off
   by > 10 mV" holds at psi_s = 0.2 V (23 mV in DEVSIM and here) and is now tested there.
 
-## Round 4 (10:45 UTC): MOS on any doping profile, process file to V_T
+## Round 4 (10:33 UTC): MOS on any doping profile, process file to V_T
 - `mos.quasi_static.capacitor_from_device(device, consts, gate=None, Dit=None)`, `mos_cv_device(device, sweep, ...)`,
   `threshold_voltage_device(device, ...)`: the D5 solver on a structure.Device1D (gate contact on node 0 with phi_ms,
   ohmic body on the last node, SiO2 block, Q_f = device.Qf, optional traps). Works directly on
@@ -90,7 +90,7 @@ balance, n-type mirror (1e-10), closed forms vs SymPy/mpmath derivation (1e-12).
   same traps-report table; mine refuses a wet/steam last step, d9's warns and uses the dry rule (the traps report
   allows either). Lead: suggest keeping d9's for the reader and mine for direct use, or I delegate mine to d9's.
 
-## Round 5 (10:58 UTC): one Schottky/SRV implementation
+## Round 5 (10:38 UTC): one Schottky/SRV implementation
 - d3's Schottky/SRV assembly landed on main (it builds on my physics.contacts blocks). I removed my parallel
   BoundaryDDSystem1D; dd/boundary.py is now only a thin driver on d3's system: image-force lowering (Genius form,
   n-type) and circuit drives (current, series resistor, floating). tests/test_contact_drives.py keeps only those rows.
