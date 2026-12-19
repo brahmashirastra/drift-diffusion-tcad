@@ -31,7 +31,8 @@ fix = {
     "source": "research/1219/golden/out g2_meta.json, g2_profile_codata.csv, g2_profile_f11mesh_codata.csv "
               f"(DEVSIM {env['devsim']}, {env['devsim_solver']}, absolute/relative error 1e-14)",
     "device": {"NA": 1e16, "ND": 1e17, "domain_cm": [-2e-4, 2e-4], "T": 300.0, "eps_si": 11.7, "ni": 1e10},
-    "mesh": {"sinh3": {"half": 2e-4, "M0": 135, "h_min0": 2e-7, "levels": [r["M"] for r in runs if r["kind"] == "sinh3"]},
+    "mesh": {"sinh3": {"half": 2e-4, "M0": 135, "h_min0": 2e-7,
+                       "levels": [r["M"] for r in runs if r["kind"] == "sinh3"]},
              "f11": {"length": 4e-4, "n": 1201, "h0": 2e-8, "node_on_junction": "carries N_D"}},
     "scalars": [{k: r[k] for k in ("kind", "M", "nodes", "Vbi_num", "Emax", "x_Emax", "psi_x0", "psi_left",
                                     "psi_right", "Vt")} for r in runs],
