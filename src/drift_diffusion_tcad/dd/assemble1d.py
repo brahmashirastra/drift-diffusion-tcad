@@ -118,6 +118,7 @@ class DDSystem1D:
         self.field_on = bool(getattr(mobility, "field_on", False))
         self.carrier_dep = bool(getattr(mobility, "carrier_dependent", False))
         self.variable_mobility = self.field_on or self.carrier_dep
+        self.qf_lagged = bool(getattr(mobility, "qf_lagged", False))
         self.g = consts.eps_si_abs * self.Vt / consts.q / self.h  # Poisson edge coupling, cm^-2
         # Contact rows. Dirichlet ohmic contacts are removed from the unknowns. Flux (Robin) contacts keep their node
         # as unknowns: psi by an identity row, and per carrier either a Robin flux added to the bulk row (outflux
@@ -221,6 +222,18 @@ class DDSystem1D:
                 out[k] = out[k] * dp_dL
             out.update(mu_n=mn, mu_p=mp, dn_du=dn_dE * (-self.Vt / self.h), dp_du=dp_dE * (-self.Vt / self.h))
         return out
+
+    def freeze_qf_mobility(self, u, n, p) -> float:
+        """Lagged quasi-Fermi driving force (D7 guide P2): set the edge mobilities to Canali at the quasi-Fermi
+        gradients of the state (u, n, p) and return the largest relative change. phi_n = psi - U_T ln(n/n_ie),
+        phi_p = psi + U_T ln(p/n_ie); G = (phi_{i+1} - phi_i)/h."""
+        ni = self.ni
+        phin = self.Vt * (u - np.log(n / ni))
+        phip = self.Vt * (u + np.log(p / ni))
+        mn, mp = self.mob.qf_edge(self.mu_n0, self.mu_p0, np.diff(phin) / self.h, np.diff(phip) / self.h)
+        change = float(max(np.max(np.abs(mn / self.mu_n - 1)), np.max(np.abs(mp / self.mu_p - 1))))
+        self.mu_n, self.mu_p = np.asarray(mn, float), np.asarray(mp, float)
+        return change
 
     def fluxes(self, u, n, p) -> EdgeFluxes:
         d = np.diff(u)

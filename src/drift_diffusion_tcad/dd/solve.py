@@ -77,7 +77,7 @@ def resolve_models(models, consts, device):
     if isinstance(models, tuple):
         rec, mob = models
         return rec, mob, {"mobility_model": type(mob).__name__, "recombination": repr(rec)}
-    if getattr(models, "field_mobility", None) not in (None, "canali"):
+    if getattr(models, "field_mobility", None) not in (None, "canali"):  # 'qf' driving force is lagged (Picard)
         raise RefusalError(f"field mobility {models.field_mobility!r} is not coupled in the 1D assembly (canali only)")
     if getattr(models, "fermi_dirac", False):
         raise RefusalError("Fermi-Dirac statistics are not in the 1D drift-diffusion assembly")
@@ -177,6 +177,16 @@ def _solve_at(system, z, bias, opts: DDOptions, info: NewtonInfo):
         info.history.append(("gummel", ns))
         info.gummel_sweeps = getattr(info, "gummel_sweeps", 0) + ns
     z, info = newton_solve(system, z, ufix, nfix, pfix, tol=opts.tol_update, maxit=opts.max_newton, info=info)
+    if getattr(system, "qf_lagged", False):   # D7 'qf' driving force: Picard on the mobility, Newton inside
+        for k in range(100):
+            change = system.freeze_qf_mobility(*system.unpack(z, ufix, nfix, pfix))
+            if change <= 1e-12:
+                break
+            z, info = newton_solve(system, z, ufix, nfix, pfix, tol=opts.tol_update, maxit=opts.max_newton,
+                                   info=info)
+        else:
+            raise ConvergenceError(f"lagged quasi-Fermi mobility: no fixed point (last change {change:.1e})")
+        info.history.append(("qf_picard", k))
     return z, (ufix, nfix, pfix)
 
 

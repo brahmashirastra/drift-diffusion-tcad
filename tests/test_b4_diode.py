@@ -8,6 +8,8 @@ of 465 nodes, acceptors on the top side, step(0) = 1 so the junction node is com
 - b4_diode_klaassen_eq2.json, b4_diode_klaassen_eq2_T350.json: DEVSIM's own Klaassen.py (node models, geometric-mean
   edge mobility, As row for every donor) at 300 and 350 K, doping +1 cm^-3 on both species (Klaassen.py divides by
   them); compared with klaassen_set='devsim' at T9a. 350 K is a parity check only (DEVSIM keeps n_i = 1e10).
+- b4_diode_klaassen_canaliE_eq2.json: Canali (plain edge field, eq2) on top of DEVSIM's Klaassen edge mobility, with
+  the chain rule through d mu / d mu_L (Klaassen depends on n and p).
 - b4_diode_masetti_eq2_f64.json: DEVSIM double precision, which prints the SPEC values (3.420748271028732e-04 at 0.4 V,
   1.3350199932391397e-02 at 0.5 V, harvest D7-13) exactly; its top-bottom spread is 1.3e-4 at 0.4 V, so the SPEC row
   test_b4_diode uses T9b (max(1e-6 |I|, 10 x spread)), compared only where the spread is below 1e-3.
@@ -75,7 +77,8 @@ class _null:
 
 
 @pytest.mark.parametrize("mob,name", [("const", "const_eq2"), ("masetti", "masetti_eq2"), ("canaliE", "canaliE_eq2"),
-                                      ("klaassen", "klaassen_eq2"), ("klaassen", "klaassen_eq2_T350")])
+                                      ("klaassen", "klaassen_eq2"), ("klaassen", "klaassen_eq2_T350"),
+                                      ("klaassen_canali", "klaassen_canaliE_eq2")])
 def test_b4_diode_extended(mob, name):
     fx = _fixture(f"b4_diode_{name}.json")
     assert fx["extended"] is True and len(fx["x"]) == 465
