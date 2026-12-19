@@ -1,0 +1,7 @@
+{
+ "benchmark": "G4 / B3 cap1d",
+ "script": "/usr/local/devsim_data/examples/capacitance/cap1d.py",
+ "stdout_tail": "Region)\n (contact: contact1)\n (contact: contact2)\nnumber of equations 11\nIteration: 0\n  Device: \"MyDevice\"\tRelError: 1.00000e+00\tAbsError: 1.00000e+00\n    Region: \"MyRegion\"\tRelError: 1.00000e+00\tAbsError: 1.00000e+00\n      Equation: \"PotentialEquation\"\tRelError: 1.00000e+00\tAbsError: 1.00000e+00\nIteration: 1\n  Device: \"MyDevice\"\tRelError: 9.52882e-16\tAbsError: 6.67018e-16\n    Region: \"MyRegion\"\tRelError: 9.52882e-16\tAbsError: 6.67018e-16\n      Equation: \"PotentialEquation\"\tRelError: 9.52882e-16\tAbsError: 6.67018e-16\ncontact: contact1 charge: 3.45150e-13\ncontact: contact2 charge: -3.45150e-13\n",
+ "run_s": 0.10376524925231934,
+ "note": "printed to 6 significant digits only"
+}

@@ -19,7 +19,6 @@ from .assemble1d import DDSystem1D
 from .contacts import contact_values
 from .current import contact_currents, edge_currents
 from .gummel import gummel_sweeps
-from .models_local import ConstantMobility, Recombination
 from .newton import NewtonInfo, newton_solve
 from .stopping import stop_report
 
@@ -55,19 +54,20 @@ class _ModelSetRecombination:
 
 
 class _ModelSetMobility:
-    """physics.mobility.mobility(models, device, consts, carrier, at='edge') (total doping, edge-averaged)."""
+    """physics.mobility.mobility(models, device, consts, carrier, at='edge') (total doping, edge-averaged).
+    With models.field_mobility == 'canali' the assembly calls field_edge at every residual (D7, d7-models)."""
 
     def __init__(self, models, consts, device):
-        from ..physics.mobility import mobility
-        self._f, self.models, self.consts, self.device = mobility, models, consts, device
-        self.M = __import__("drift_diffusion_tcad.physics.mobility", fromlist=["mobility"])
+        from ..physics import mobility as M
+        self.M = M
+        self._f, self.models, self.consts, self.device = M.mobility, models, consts, device
         self.field_on = getattr(models, "field_mobility", None) == "canali"
         if self.field_on and getattr(models, "driving_force", "efield") != "efield":
             raise RefusalError("only the plain-field driving force is coupled in Newton (qf is lagged, D7 guide P2)")
         if self.field_on:
             import warnings
             warnings.warn("Canali with the plain electric field lowers mobility in built-in junction fields where "
-                          "carriers are not hot (diode current 7-13 % low; D7 guide P1)", self.M.FieldMobilityWarning,
+                          "carriers are not hot (diode current 7-13 % low; D7 guide P1)", M.FieldMobilityWarning,
                           stacklevel=3)
 
     def field_edge(self, mu_n0, mu_p0, E):
@@ -85,19 +85,22 @@ class _ModelSetMobility:
 def resolve_models(models, consts, device):
     """Return (recombination, mobility, provenance) objects for the assembly.
 
-    models may be None (constant mobility: consts.mu_n/mu_p if set, else 400/200; SRH with consts.tau or 1e-5 s),
-    a tuple (Recombination-like, mobility-like) for tests, or a physics.models.ModelSet. With a ModelSet, models
-    the 1D drift-diffusion assembly does not carry yet are refused (field mobility, Klaassen, BGN, Fermi-Dirac).
+    models: a physics.models.ModelSet (None -> ModelSet(): Masetti with named dopants, SRH with consts.tau or
+    DEVSIM's 1e-5 s, the INTERFACE.md defaults), or a tuple (recombination, mobility) of duck-typed objects with
+    ``rate(n, p, ni)`` and ``edge(Nd_e, Na_e)``. Models the 1D drift-diffusion assembly does not carry yet are
+    refused (Klaassen, BGN, Fermi-Dirac); Canali field mobility is coupled in Newton (D7).
     """
     if models is None:
-        mob = ConstantMobility(consts.mu_n or 400.0, consts.mu_p or 200.0)
-        rec = Recombination(consts.tau_n or 1e-5, consts.tau_p or 1e-5)
-        return rec, mob, {"mobility_model": "constant", "recombination": f"srh tau {rec.tau_n:g}/{rec.tau_p:g}"}
+        # lead decision (INTERFACE sec. 5, 10:20): the devsim_parity constants set carries DEVSIM's simple physics
+        # (constant mobility 400/200, SRH tau 1e-5), so with no ModelSet a parity run uses exactly that; codata
+        # runs default to Masetti with named dopants (DEVICE-START-HERE sec. 4).
+        from ..physics.models import ModelSet
+        models = ModelSet(mobility="constant") if consts.mode == "devsim_parity" else ModelSet()
     if isinstance(models, tuple):
         rec, mob = models
         return rec, mob, {"mobility_model": type(mob).__name__, "recombination": repr(rec)}
     if getattr(models, "field_mobility", None) not in (None, "canali"):
-        raise RefusalError(f"field mobility {models.field_mobility!r} is not coupled in the 1D assembly (canali only)")
+        raise RefusalError(f"field mobility {models.field_mobility!r} not supported (None or 'canali')")
     if getattr(models, "mobility", None) == "klaassen":
         raise RefusalError("Klaassen mobility needs carrier densities per Newton step; not in D3 yet")
     if getattr(models, "bgn", None) not in (None, "none") or getattr(models, "fermi_dirac", False):
@@ -115,7 +118,7 @@ def resolve_models(models, consts, device):
 # ------------------------------------------------------------------------------------------ equilibrium
 def equilibrium_state(system, tol=1e-14, max_iter=200):
     """Zero-bias Poisson with Boltzmann carriers (Newton on u, banded), returns full (u, n, p)."""
-    ufix, nfix, pfix = contact_values(system.device, system.consts, {})
+    ufix, _nfix, _pfix = contact_values(system.device, system.consts, {})
     ni = system.ni
     g = system.g
     N = system.N
