@@ -91,8 +91,11 @@ def resolve_models(models, consts, device):
     refused (Klaassen, BGN, Fermi-Dirac); Canali field mobility is coupled in Newton (D7).
     """
     if models is None:
+        # lead decision (INTERFACE sec. 5, 10:20): the devsim_parity constants set carries DEVSIM's simple physics
+        # (constant mobility 400/200, SRH tau 1e-5), so with no ModelSet a parity run uses exactly that; codata
+        # runs default to Masetti with named dopants (DEVICE-START-HERE sec. 4).
         from ..physics.models import ModelSet
-        models = ModelSet()
+        models = ModelSet(mobility="constant") if consts.mode == "devsim_parity" else ModelSet()
     if isinstance(models, tuple):
         rec, mob = models
         return rec, mob, {"mobility_model": type(mob).__name__, "recombination": repr(rec)}
