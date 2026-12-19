@@ -79,16 +79,12 @@ gate (flat band exact, gate charge = silicon charge to 1e-10).
   1e-12 over 1e14-1e21; Canali eq. 2 parameters 250-430 K and velocity; Scharfetter set 3 tau(N) incl. verify-list
   E values; Auger lifetime 1/(C_n N^2). All agree; no package bug found.
 
-## MOS AC cross-check (10:35 UTC; split agreed on BOARD with d4-parity, who owns the diode AC / SPEC test_ac_*)
-- `ac/mos_ac.py`: `mos_ac(MOSCapacitor1D, VG, freqs, mu_n, mu_p, tau_n, tau_p)` -> `MOSACResult(C, G, dQ)`;
-  quasi-Fermi increments with cumulative electron AND hole rows (cv-report sec. 2.4), gate + oxide, SRH, j w terms.
-  Note: the research prototype `cv/proto/mos1d_ac.py::jacobian_qf_eq` has the second-node sign of each edge flux
-  flipped in its non-cumulative rows (row b gets -gn f_b + gn f_a instead of +gn f_b - gn f_a; holes mirrored). Its
-  cumulative electron rows overwrite that, and the majority (hole) rows only pin f_p ~ 0, so its printed numbers are
-  unaffected; this code builds both carriers' rows cumulatively from the correct flux signs.
-- `tests/test_mos_ac.py` (11 cases, 4.6 s): 1e-8 Hz = D5 C_lf within 1e-5 at 8 gate voltages incl. inversion
-  (measured <= 4e-10); 1 MHz = D5 Brews within 1e-5 (<= 6e-10); deep inversion 0.2186 C_ox (= ch04/cv-report);
-  transition 1e-4 -> 1e-2 Hz (finding 6); C > 0, G >= 0; n-type mirror; refusals (Dit, negative f, tau <= 0).
-- SPEC/cv-report wording: proposal 2 says "at 10 Hz equals C_hf(Brews) within 1e-5 at every V_G". Measured here at
-  10 Hz: 7.4e-5 at 1.0 V, 3.0e-5 at 1.1 V (onset of inversion, response still finishing), <= 5e-6 elsewhere; the
-  research table printed 4 digits so it could not show this. Gate set to 1e-4 at 10 Hz and 1e-5 at 1 MHz.
+## MOS AC cross-check: withdrawn from this branch (10:33 UTC)
+d8-cv owns D8 and already has `ac/mos_ac.py` (same file name), so my independent MOS AC and its tests were removed
+from build/d2-poisson and parked in /mnt/project-files/device-build/handover/d2-mos-ac/ for d8-cv to fold in.
+What they add: the AC result checked against D5's separate quasi-static code (MOSCapacitor1D lf/brews), and a finding
+that two independent codes agree on: the cv-report gate "AC at 10 Hz = Brews within 1e-5 at every V_G" fails at the
+onset of inversion on the F12 stack (10 Hz vs Brews: 5.0e-6 at 0.9 V, 7.4e-5 at 1.0 V, 9.1e-5 at 1.05 V, 3.0e-5 at
+1.1 V, 1.9e-6 at 1.2 V; 1 kHz <= 6e-7 everywhere). d8's test skips 1.0-1.1 V. Also: the research prototype
+cv/proto/mos1d_ac.py::jacobian_qf_eq flips the sign of the second node's edge flux in its non-cumulative rows;
+harmless there (cumulative electron rows overwrite it, majority rows only pin f_p ~ 0), but not to be copied.
