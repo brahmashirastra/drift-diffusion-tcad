@@ -24,6 +24,25 @@ import numpy as np
 from ..errors import ProvenanceError, RefusalError
 
 NI_LOCK = 1.0e10
+MISIAKOS_TEXP = 6880.0  # K; Misiakos & Tsamakis 1993 eq. 5 shape 9.15e19 T^2 exp(-6880/T) (registry read)
+
+
+def ni_lock_T(T: float) -> float:
+    """The 1.0e10 lock carried to temperature T with Misiakos' shape: 1e10 (T/300)^2 exp(6880/300 - 6880/T)
+    (models-report sec. 2, v1.0 table). Equals 1.0e10 at 300 K."""
+    return NI_LOCK * (T / 300.0) ** 2 * math.exp(MISIAKOS_TEXP / 300.0 - MISIAKOS_TEXP / T)
+
+
+def _ni_matches_lock(consts) -> bool:
+    """True when the run's n_i is the lock (1.0e10, as DEVSIM keeps it at every T) or the lock's T law at consts.T."""
+    return abs(consts.ni / NI_LOCK - 1.0) <= 1e-12 or abs(consts.ni / ni_lock_T(consts.T) - 1.0) <= 1e-12
+
+
+def constants_at_T(consts):
+    """A copy of the run constants with n_i = ni_lock_T(consts.T) (physics runs away from 300 K)."""
+    src = dict(consts.sources)
+    src["ni"] = f"1.0e10 lock at 300 K carried to {consts.T:g} K with Misiakos eq. 5 shape (T^2 exp(-6880/T))"
+    return replace(consts, ni=ni_lock_T(consts.T), sources=src)
 BUNDLES = ("none", "klaassen", "slotboom")
 KLAASSEN_BGN = dict(V1=6.92e-3, N0=1.3e17, C=0.5)        # eV, cm^-3, 1 (Taur-Ning eq. 9.18)
 SLOTBOOM_BGN = dict(V1=9.0e-3, N0=1.0e17, C=0.5)         # dev.bgn.slotboom.V1/N0/C
@@ -81,9 +100,10 @@ def check_bundle(consts, bgn=None, fermi_dirac=False) -> str:
         raise ProvenanceError(f"{name} narrowing is an apparent narrowing fitted under Boltzmann statistics; it is "
                               f"refused with Fermi-Dirac (models-report sec. 2)")
     if name in ("none", "klaassen"):
-        if abs(consts.ni / NI_LOCK - 1.0) > 1e-12:
-            raise ProvenanceError(f"bundle '{name}' is matched to n_i = 1.0e10; run constants carry {consts.ni:.4g} "
-                                  f"(9.65e9 runs 8-12 % low outside Altermatt's full bundle)")
+        if not _ni_matches_lock(consts):
+            raise ProvenanceError(f"bundle '{name}' is matched to n_i = 1.0e10 at 300 K (Misiakos T law elsewhere); run "
+                                  f"constants carry {consts.ni:.4g} at {consts.T:g} K (9.65e9 runs 8-12 % low outside "
+                                  f"Altermatt's full bundle)")
     else:
         ni0 = slotboom_ni0(consts)
         if abs(consts.ni / ni0 - 1.0) > 1e-9:

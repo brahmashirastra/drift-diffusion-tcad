@@ -1,0 +1,9 @@
+# Neugroschel & Lindholm 1979, NASA final report (U. Florida), NTRS 19800011329, Table 2.4, printed p27 = PDF p32 (read: page image Dec 19)
+# As-implanted n+p diodes. Column 5 header prints "N_DD" but it is the p-base doping (n+p devices; text calls it base).
+# Emitter N_DD and depth from spreading-resistance profiles (Fig. 2.10, printed p28 = PDF p33). NOTE: Fig. 2.10 labels the 3e19/0.15 um
+# profile "UF 3" and the ~2e20/0.32 um profile "UF 2", the reverse of this table; Tables 2.5a/b agree with this table (UF 2-2 = 3.0e19).
+device,area_cm2,N_emitter_cm3,xj_um,N_base_cm3,Ln_um
+UF2-2,2.29e-2,3.0e19,0.15,2.0e17,65
+UF3-2,1.06e-2,2.1e20,0.32,2.0e17,67
+UF8-2,9.90e-3,1.5e20,0.31,2.0e17,76
+UF12-2,1.37e-2,1.0e20,0.30,2.0e17,62

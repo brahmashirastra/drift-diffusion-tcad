@@ -53,7 +53,7 @@
   Masetti vs NBS P fit rms/RSD < 1, Klaassen lattice vs Canali within 5 %.
 - 350 K parity keeps DEVSIM's n_i = 1e10 (parity only; physics runs need n_i(T)).
 
-## Ready to merge (round 4, 10:35 UTC) - band-gap narrowing in the 1D solver (v1.1, opt-in)
+## Ready to merge (round 4, 10:24 UTC) - band-gap narrowing in the 1D solver (v1.1, opt-in)
 - `ModelSet(bgn='klaassen')` (or 'slotboom' with `bgn.slotboom_constants`) now runs in `dd`: `DDSystem1D(...,
   ni_nodes=n_ie)`; equilibrium n = n_ie e^u; contacts neutral with their node's n_ie (`contacts.contact_values(...,
   ni)`); SRH/Auger with n_ie (n1 = p1 = n_ie); SG fluxes with u + theta (electrons), u - theta (holes). EdgeFluxes
@@ -63,3 +63,14 @@
 - Reference: DEVSIM with the same narrowing written as model strings (benchmarks/devsim/b4_mobility.py, BGN=klaassen,
   NA_TOP/ND_BOT): 1e18/1e18 and p+ 1e19 / n 1e17 diodes, and the asymmetric diode without BGN: all within 5e-15.
   tests/test_bgn_dd.py (7 tests).
+
+## Ready to merge (round 5, 10:33 UTC) - n_i temperature law and the heavily doped diode gate
+- `physics.bgn.ni_lock_T(T)` (1.0e10 at 300 K carried with Misiakos' shape) and `constants_at_T(consts)`; the bundle
+  check accepts either the lock as given (DEVSIM style, every T) or its T law. Interface request for lead: codata
+  constants keep n_i = 1.0e10 at every T; physics runs away from 300 K should use constants_at_T (or D0 adopts it).
+- `tests/test_neugroschel_bgn.py` (measured, medium, 9 s): Neugroschel & Lindholm 1979 heavily doped n+p diodes,
+  25 points 322-359 K. No narrowing: 0.10-0.32 of measured J0 (every point outside the 2-sigma band, matching
+  data-report F3). Klaassen bundle: 0.43-1.01, 22 of 25 inside the factor-2.13 band (UF8-2 at 322-332 K at
+  0.43-0.46 just outside), median inside. Ratios rise with T in every device (about +25 % over 30 K), a hint that
+  the T law of n_i or of the narrowing is slightly off; limitation, not a fix (box emitter profile, Ln and base
+  mobility are larger unknowns).

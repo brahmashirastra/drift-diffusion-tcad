@@ -101,3 +101,16 @@ def test_modelset_checks_bundle():
         ModelSet(bgn="slotboom").check(C)
     with pytest.raises(ProvenanceError):
         ModelSet(bgn="klaassen", fermi_dirac=True)
+
+
+def test_ni_lock_temperature_law():
+    # Misiakos shape scaled to the lock: 1e10 at 300 K; own calc 1e10 (T/300)^2 exp(6880/300 - 6880/T)
+    assert bgn.ni_lock_T(300.0) == 1.0e10
+    import math as _m
+    assert_T2(bgn.ni_lock_T(350.0) / 1e10, f"{(350 / 300) ** 2 * _m.exp(6880 / 300 - 6880 / 350):.6f}")
+    c350 = get_constants(T=350.0)
+    assert bgn.check_bundle(c350, "klaassen") == "klaassen"                    # lock as given (DEVSIM style)
+    assert bgn.check_bundle(bgn.constants_at_T(c350), "klaassen") == "klaassen"  # lock carried to T
+    from dataclasses import replace
+    with pytest.raises(ProvenanceError):
+        bgn.check_bundle(replace(c350, ni=2e11), None)
