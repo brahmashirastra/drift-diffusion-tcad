@@ -309,8 +309,8 @@ def test_mos_stack_with_gate():
     assert np.max(np.abs(r.state.psi - psib)) < 1e-10
     r = eq.solve_equilibrium_1d(d, C, gate_bias={"gate": 0.5})
     F, _ = eq.poisson_residual(r.state.psi, d, C)
-    # contact rows: F[0] is the gate's displacement flux, F[-1] the substrate's; the fluxes telescope, so the gate
-    # charge balances the silicon charge once the (neutral) substrate row is ~0
+    # contact rows: F[0] = -Q_gate, F[-1] = -Q_substrate; the fluxes telescope, so -(Q_G + Q_sub) equals the silicon
+    # charge and the (neutral) substrate row is ~0
     Qsemi = C.q * np.sum(m.vol_by_material("Si") * (r.state.p - r.state.n + d.net))
     assert abs(F[-1]) <= 1e-8 * abs(F[0])
     assert abs(F[0] + F[-1] - Qsemi) <= 1e-10 * abs(Qsemi)

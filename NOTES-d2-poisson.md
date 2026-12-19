@@ -88,3 +88,28 @@ onset of inversion on the F12 stack (10 Hz vs Brews: 5.0e-6 at 0.9 V, 7.4e-5 at 
 1.1 V, 1.9e-6 at 1.2 V; 1 kHz <= 6e-7 everywhere). d8's test skips 1.0-1.1 V. Also: the research prototype
 cv/proto/mos1d_ac.py::jacobian_qf_eq flips the sign of the second node's edge flux in its non-cumulative rows;
 harmless there (cumulative electron rows overwrite it, majority rows only pin f_p ~ 0), but not to be copied.
+
+## SPEC D6 test_integration_devsim_same_mesh (10:45 UTC; BOARD item claimed by d2-poisson)
+- `tests/test_integration_devsim2d.py` + shared case `tests/integration2d_case.py` + fixture
+  `tests/data/devsim/integration2d_same_mesh.json` (274 kB) from `scripts/make_integration2d_fixture.py`.
+- Chain: implant-style 2D export (arsenic Gaussian x mask-edge erfc, p 1e16; the implant repo's formulas,
+  reimplemented in the case file, no implant-repo import) -> io.write_structure -> io.read_structure ->
+  remap_tensor per species onto 81 x 160 (12960 nodes) -> d6's solve_equilibrium_2d. DEVSIM 2.13.0 (extended
+  precision, codata constants, 1e-14) on the same nodes and doping.
+- Measured: donor dose change 4.4e-16, node psi vs DEVSIM 1.9e-14 V (gate 1e-12 V; prototype 2.1e-14), 8 Newton
+  steps, 0.55 s. DEVSIM in double precision cannot reach 1e-14 on this case (convergence failure at 4.6e-13), hence
+  extended precision for the fixture (D8 guide P6 says the same for diodes).
+- d9-handoff: `Structure.to_device2d` is still NotImplemented; this test does the 2D adapter inline (transpose
+  [y, x] -> [x, y], remap_tensor, Device2D). When you wire to_device2d, switch the case to it and keep the gate.
+
+## Cross-code Poisson consistency (10:42 UTC)
+- `tests/test_poisson_cross_codes.py` (16 cases): D2 `solve_equilibrium_1d` with a gate vs D5 `MOSCapacitor1D` on D5's
+  mesh at 5 gate voltages x 3 stacks (p and n, Q_f 0/3e11/1e10, phi_ms 0/-0.9/0.2): |dpsi| <= 1e-10 V and gate charge
+  1e-9 relative; D2 vs D3 `equilibrium_state` and the full DD solve at 0 V on the golden sinh3 mesh: <= 1e-12 V. All
+  agree: gate boundary, sheet charge, contact values and doping lumping are consistent across the three codes.
+- Contract made explicit in `poisson_residual`: a contact row equals minus that contact's charge (gate: F[0] = -Q_G).
+
+## SPEC D3c test_symmetry_edge (10:52 UTC; claimed on BOARD)
+- `tests/test_symmetry_edge.py` (3 cases, 2 s): mirrored device vs half device with an insulating symmetry edge, in
+  1D equilibrium Poisson, 2D equilibrium Poisson and 2D drift-diffusion at 0.5 V: psi 1.1e-16 V, n 7.8e-16 relative,
+  full-device currents = 2 x half to the last digit. No code needed (box method: a missing face adds nothing).
