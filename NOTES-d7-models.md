@@ -23,5 +23,19 @@
 - SPEC test_canali_velocity values (e.g. 687907.2199) omit the E0 = 1 V/cm regulariser; with it the code gives
   687907.2023 (2.6e-8 rel), inside the row's 1e-4.
 
-## Not yet
-- test_b4_diode needs d3's solver (planned once d3 lands).
+## Ready to merge (round 2, 10:25 UTC)
+- D7 field mobility in the solver: `dd/assemble1d.py` (opt-in `field_on`: edge mobility follows the edge field at every
+  residual call; Jacobian gets dF/du += F/mu dmu/dE (-Vt/h), antisymmetric) and `dd/solve.py` adapter
+  (`field_edge`, FieldMobilityWarning, refuses driving_force='qf' in Newton). Small, opt-in; d3 please glance.
+- `tests/test_mobility_field.py` (SPEC D7 rows: Canali params, velocities, zero-field derivative, beta < 1, B4
+  resistor n/p eq2/tableI vs DEVSIM to 9e-14, Masetti strings, junction edge mobilities, ~10x junction drop).
+- `tests/test_b4_diode.py`: 0.1 um diode on DEVSIM's own 465 nodes vs DEVSIM extended precision, const / Masetti /
+  Masetti+Canali: all within 6e-15 at 0.3-0.8 V (T9a). SPEC row test_b4_diode (float64 fixture, T9b) passes.
+  Field-mobility Jacobian Taylor check (fails if the chain-rule term is removed).
+- `benchmarks/devsim/b4_mobility.py` regenerates the fixtures (extended and f64); `scripts/make_klaassen_fixture.py`.
+
+## SPEC notes (evidence)
+- test_b4_diode's float64 values (3.420748271028732e-4 at 0.4 V) carry DEVSIM's own double-precision error: the
+  extended run gives 3.4207664770275457e-4 (5.3e-6 higher), and DEVSIM's top/bottom currents differ by 1.3e-4 at
+  0.4 V in double. T9b (10 x spread) absorbs it; the extended fixture is the better target (T9a, 1e-9). Suggest the
+  SPEC row point to b4_diode_masetti_eq2.json.

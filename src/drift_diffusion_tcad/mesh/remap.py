@@ -6,9 +6,9 @@ average of the producer's piecewise-constant field:
 
     C_new[i] = (1 / |V_i|) * sum_j |V_i intersect W_j| C_old[j]
 
-Computed through the cumulative integral (a piecewise-linear function, so linear interpolation of it is exact), which
-makes the dose telescoping: sum_i C_new[i] |V_i| = F(end) - F(start), equal to the producer dose to round-off when the
-two grids span the same interval. Beyond the producer's span the edge value is extended (recorded in the provenance).
+Computed on the common refinement of the two dual-cell sets (each segment lies in one producer cell and one device
+cell), so a constant maps exactly and sum_i C_new[i] |V_i| equals the producer dose to round-off when the two grids
+span the same interval. Beyond the producer's span the edge value is extended (recorded in the provenance).
 
 Donors and acceptors are remapped separately and both are kept (D3 mobility needs N_D + N_A, which net doping cannot
 give back; guide D2 P6).
@@ -49,9 +49,20 @@ def _extended_edges(x_old, c_old, lo, hi):
     return e, c, ext
 
 
+def _segments(e_old, e_new):
+    """Common refinement of two edge lists over e_new's span: (old cell index, new cell index, length) per segment."""
+    pts = np.unique(np.r_[e_old[(e_old > e_new[0]) & (e_old < e_new[-1])], e_new])
+    mid = 0.5 * (pts[1:] + pts[:-1])
+    jo = np.clip(np.searchsorted(e_old, mid) - 1, 0, len(e_old) - 2)
+    jn = np.clip(np.searchsorted(e_new, mid) - 1, 0, len(e_new) - 2)
+    return jo, jn, np.diff(pts)
+
+
 def remap_1d(c_old, x_old, x_new, extend: str = "edge"):
     """Overlap-average remap of node values c_old on x_old onto the dual cells of x_new.
 
+    C_new[i] = sum_j |V_i ^ W_j| C_old[j] / sum_j |V_i ^ W_j| over the common refinement of both dual-cell sets
+    (a constant maps exactly; the dose sum_i C_new[i] |V_i| equals the producer's dual-cell dose to round-off).
     extend: 'edge' (default) extends the producer's first/last value beyond its span; 'refuse' raises if the device
     grid reaches past the producer's span. Returns (c_new, info) with info = dict(dose_old, dose_new, extended_cm).
     """
@@ -59,49 +70,40 @@ def remap_1d(c_old, x_old, x_new, extend: str = "edge"):
     x_new = np.asarray(x_new, float)
     if np.any(np.diff(x_old) <= 0) or np.any(np.diff(x_new) <= 0):
         raise RefusalError("remap grids must be strictly increasing")
+    c_old = np.asarray(c_old, float)
+    if c_old.shape != x_old.shape:
+        raise RefusalError("c_old must have one value per producer node")
     e_new = cv_edges(x_new)
     if extend == "refuse" and (e_new[0] < x_old[0] or e_new[-1] > x_old[-1]):
         raise RefusalError("device grid reaches past the producer's span and extend='refuse'")
     e_old, c, ext = _extended_edges(x_old, c_old, e_new[0], e_new[-1])
-    F = np.r_[0.0, np.cumsum(c * np.diff(e_old))]          # cumulative integral at producer edges (exact, linear)
-    Fn = np.interp(e_new, e_old, F)
+    jo, jn, ln = _segments(e_old, e_new)
+    num = np.bincount(jn, weights=ln * c[jo], minlength=len(x_new))
+    den = np.bincount(jn, weights=ln, minlength=len(x_new))
+    c_new = num / den
     w = np.diff(e_new)
-    c_new = np.diff(Fn) / w
-    dose_old = float(np.sum(np.asarray(c_old, float) * np.diff(cv_edges(x_old))))
+    dose_old = float(np.sum(c_old * np.diff(cv_edges(x_old))))
     info = dict(dose_old=dose_old, dose_new=float(np.sum(c_new * w)), extended_cm=ext)
     return c_new, info
 
 
 def overlap_matrix(x_old, x_new, extend: str = "edge") -> sparse.csr_matrix:
-    """Sparse M with C_new = M @ C_old, M[i, j] = |V_i intersect W_j| / |V_i| (dual cells of both grids).
-
-    Rows sum to 1 (a constant field maps exactly). Beyond the producer's span the edge column takes the overlap
-    (edge extension), unless extend='refuse'."""
+    """Sparse M with C_new = M @ C_old, M[i, j] = |V_i ^ W_j| / |V_i| (dual cells of both grids); rows sum to 1.
+    Beyond the producer's span the edge column takes the overlap (edge extension), unless extend='refuse'."""
     x_old = np.asarray(x_old, float)
     x_new = np.asarray(x_new, float)
     eo = cv_edges(x_old)
     en = cv_edges(x_new)
     if extend == "refuse" and (en[0] < eo[0] or en[-1] > eo[-1]):
         raise RefusalError("device grid reaches past the producer's span and extend='refuse'")
-    eo_ext = eo.copy()
-    eo_ext[0] = min(eo[0], en[0])
-    eo_ext[-1] = max(eo[-1], en[-1])
-    rows, cols, vals = [], [], []
-    j = 0
-    no = len(x_old)
-    for i in range(len(x_new)):
-        a, b = en[i], en[i + 1]
-        while j < no - 1 and eo_ext[j + 1] <= a:
-            j += 1
-        jj = j
-        while jj < no and eo_ext[jj] < b:
-            ov = min(b, eo_ext[jj + 1]) - max(a, eo_ext[jj])
-            if ov > 0:
-                rows.append(i)
-                cols.append(jj)
-                vals.append(ov / (b - a))
-            jj += 1
-    return sparse.csr_matrix((vals, (rows, cols)), shape=(len(x_new), no))
+    eo = eo.copy()
+    eo[0] = min(eo[0], en[0])
+    eo[-1] = max(eo[-1], en[-1])
+    jo, jn, ln = _segments(eo, en)
+    den = np.bincount(jn, weights=ln, minlength=len(x_new))
+    M = sparse.csr_matrix((ln / den[jn], (jn, jo)), shape=(len(x_new), len(x_old)))
+    M.sum_duplicates()
+    return M
 
 
 def remap_tensor(c_old, y_old, x_old, y_new, x_new, extend: str = "edge") -> np.ndarray:
@@ -140,8 +142,8 @@ def check_junction_depth(x_old, net_old, x_new, net_new, cells: float = 1.0) -> 
         shifts.append(float(b - a))
         local.append(hloc)
         if abs(b - a) > cells * hloc:
-            raise RefusalError(f"junction moved {abs(b - a) * 1e7:.2f} nm (> {cells} local cell of {hloc * 1e7:.2f} nm) "
-                            "in the remap; refine the device grid to the profile first, then remap")
+            raise RefusalError(f"junction moved {abs(b - a) * 1e7:.2f} nm (> {cells} local cell of "
+                               f"{hloc * 1e7:.2f} nm) in the remap; refine the device grid to the profile first")
     return dict(x_j_old=xo, x_j_new=xn, shift=np.array(shifts), local_cell=np.array(local))
 
 
