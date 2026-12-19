@@ -15,7 +15,6 @@ from d3_helpers import CODATA, models
 from drift_diffusion_tcad.dd import DDOptions, plan_diode, solve_bias_1d, sweep
 from drift_diffusion_tcad.dd.newton import NewtonInfo
 from drift_diffusion_tcad.dd.solve import _solve_at, build_system, equilibrium_state
-from drift_diffusion_tcad.dd.stopping import stop_report
 
 EPS = np.finfo(float).eps
 
@@ -32,7 +31,7 @@ def d3_runs():
 
 
 def test_stopping_residual(d3_runs):
-    dev, runs = d3_runs
+    _dev, runs = d3_runs
     for rs in runs.values():
         for r in rs:
             assert r.provenance["stop_continuity_over_J0"] <= 1e-12
@@ -46,7 +45,7 @@ def test_zero_bias_current(d3_runs):
 
 
 def test_current_conservation(d3_runs):
-    dev, runs = d3_runs
+    _dev, runs = d3_runs
     r = runs["1e-8"][3]   # 0.5 V
     Jt = r.Jn + r.Jp
     J0 = r.provenance["J0"]
@@ -60,10 +59,9 @@ def test_current_conservation(d3_runs):
 
 def test_newton_tolerance_reachable():
     """1 um, 1e18/1e18 diode (B1-type), tau 1e-8: scaled update reaches 1e-10 (per-node density column scaling)."""
-    from drift_diffusion_tcad.dd import Recombination, ConstantMobility
     dev = plan_diode(400, NA=1e18, ND=1e18, length=1e-4, k=np.arcsinh(0.5e-4 / (1e-8 * 200)))
     rs = sweep(dev, "anode", [0.0, 0.1, 0.2, 0.3, 0.4, 0.5], CODATA,
-               models=(Recombination(1e-8, 1e-8), ConstantMobility()), step=0.05)
+               models=models(1e-8), step=0.05)
     for r in rs:
         assert r.converged
         assert r.provenance["stop_continuity_over_J0"] <= 1e-12
