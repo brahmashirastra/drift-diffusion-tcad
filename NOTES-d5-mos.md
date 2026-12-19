@@ -76,3 +76,16 @@ balance, n-type mirror (1e-10), closed forms vs SymPy/mpmath derivation (1e-12).
   0.8 V; 4 and 20 levels) to 0.02-0.07 mV (0.21 mV at one 4-level point, DEVSIM's 50 mV interpolation): new
   test_dit_devsim_table. -193.2 matches no source or formula, so it is not used as a target. The SPEC's "4 levels off
   by > 10 mV" holds at psi_s = 0.2 V (23 mV in DEVSIM and here) and is now tested there.
+
+## Round 4 (10:45 UTC): MOS on any doping profile, process file to V_T
+- `mos.quasi_static.capacitor_from_device(device, consts, gate=None, Dit=None)`, `mos_cv_device(device, sweep, ...)`,
+  `threshold_voltage_device(device, ...)`: the D5 solver on a structure.Device1D (gate contact on node 0 with phi_ms,
+  ohmic body on the last node, SiO2 block, Q_f = device.Qf, optional traps). Works directly on
+  `read_structure(...).to_device1d()`.
+- Process-to-device chain: implant-repo file chan_B (47.4 nm oxide, boron channel implant) gives V_T 2.547475 V on
+  the file's nodes and 2.547528 V on a DEVSIM-like 3 um mesh, vs the handoff run's DEVSIM MOS from the same file
+  2.547517 V (1.2e-5 V). Test: tests/test_mos_device.py.
+- Two independent Poisson codes (mine and d2's poisson.equilibrium1d) agree to 1e-9 V on a non-uniform profile with Q_f.
+- Duplicate recipe tables: io/oxide_charge.py (d9) and mos/oxide_charge.py (mine: qf_from_recipe, dit_default) hold the
+  same traps-report table; mine refuses a wet/steam last step, d9's warns and uses the dry rule (the traps report
+  allows either). Lead: suggest keeping d9's for the reader and mine for direct use, or I delegate mine to d9's.
