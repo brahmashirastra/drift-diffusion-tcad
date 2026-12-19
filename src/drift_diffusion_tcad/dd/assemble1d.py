@@ -94,6 +94,9 @@ class DDSystem1D:
         self.index = -np.ones(self.N, int)
         self.index[self.free] = np.arange(self.free.size)
         self.M = 3 * self.free.size
+        # optional node-lumped volume sources (S_psi, S_n, S_p), full-length, per unit volume; used by the MMS tests:
+        # Poisson row -= V S_psi, electron row -= V S_n, hole row += V S_p (MMS sign conventions, tests/scripts)
+        self.source = None
 
     def contact_nodes(self):
         """(first, last) contact node indices (sorted)."""
@@ -149,6 +152,11 @@ class DDSystem1D:
         FH[:-1] += ef.Fp
         FH[1:] -= ef.Fp
         FH += R * self.vol
+        if self.source is not None:
+            Sps, Sn, Sp = self.source
+            FP -= Sps * self.vol
+            FN -= Sn * self.vol
+            FH += Sp * self.vol
         return FP, FN, FH, R
 
     def residual(self, u, n, p, jac=True):
