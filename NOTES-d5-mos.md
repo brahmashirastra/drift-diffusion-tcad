@@ -41,7 +41,25 @@ balance, n-type mirror (1e-10), closed forms vs SymPy/mpmath derivation (1e-12).
    checks the exact 50-digit value at 1e-14 and the quoted ones at 2e-10.
 4. `test_mos_devsim_lf_parity` says "456-node mesh": the golden base node set has 455 nodes (both ends included).
 
-## Not done yet / next
-- End-to-end Schottky I-V (Sze-Ng eq. 82, 1 %), surface recombination (1 %), current-driven inverse test: need d3's
-  coupled solver to call `physics.contacts`. Next round.
+## Round 2 (10:40 UTC): contacts end to end, ready to merge
+- `dd/boundary.py` (new, mine; no edit to d3's files): `BoundaryDDSystem1D(DDSystem1D)` keeps a Robin contact node's
+  three unknowns, replaces its Poisson row by the fixed value and adds the surface terms (-S_n (n - n0) on the electron
+  row, +S_p (p - p0) on the hole row, at either end; derivation: node balance with Jn(0)/q = v_R (n - n0) leaving at
+  the left surface, Jn(L)/q = -v_R (n - n0) at the right). `BoundarySolver(device, consts, models, image_force=False)`
+  with `.solve(bias)`; `solve_circuit(solver, contact, CircuitDrive)` and `solve_current_drive(...)` (outer Newton on
+  V_c, log-damped, absolute stop in volts, start from a voltage solution).
+- Terminal current: Schottky from its surface fluxes; otherwise the minority-current form with the recombination sum
+  over interior nodes only (a Robin end node's own R V cancels; derivation in the module docstring).
+- Tests `tests/test_contacts_dd.py`: test_schottky_iv (TED 0.3-0.6 %, DEVSIM 2e-3 on a different mesh; 2e-6 on a
+  finer one), test_schottky_image_force (-1 V 0.02 %, +0.2 V 0.97 % against TED with the lowered barrier; same as
+  DEVSIM's 1.0 %), test_surface_recombination (0.3-0.6 %, S -> inf = ohmic to 1e-5), test_current_drive_inverse
+  (-0.5 V recovered to 2e-16 V; series R Kirchhoff exact; DEVSIM V_c -0.5175753 matched to 1e-7 V; floating 0 V),
+  boundary solver = dd.solve_bias_1d for ohmic-only devices (1e-15), Jacobian Taylor test on the Robin rows.
+- Finding: the contacts run's DEVSIM Schottky script sets tau 1e-6 with a device-level parameter, but DEVSIM uses the
+  region-level 1e-5. Evidence: with tau 1e-5 our currents equal DEVSIM's printed currents to 2e-6 (forward) and 5e-5
+  (-1 V); with 1e-6 the reverse current is 4.3 % higher (extra depletion generation 1.5e-8 A/cm^2). No effect on any
+  conclusion of the contacts report (its TED comparison excludes recombination); the test uses 1e-5.
+- Image force is coded with the bias-only depletion field (the contacts run's "genius" DEVSIM set-up), n-type only;
+  a lagged node-field version is not coded (no reference number for it).
+- Environment: `h5py` must be installed for test_structure_reader (not mine; 51 failures without it).
 - Berman-Kerr measured gate (BOARD unowned): next.
