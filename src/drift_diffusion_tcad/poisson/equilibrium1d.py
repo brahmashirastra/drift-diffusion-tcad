@@ -43,10 +43,10 @@ def _residual(psi, x, eps_e, vol_c, Q, ni, Vt, q, phi_n, phi_p):
     F = np.zeros_like(psi)
     F[:-1] += flux
     F[1:] -= flux
-    with np.errstate(over="ignore"):
+    with np.errstate(over="ignore", invalid="ignore"):   # a trial step may overflow; the line search rejects it
         en = np.exp((psi - phi_n) / Vt)
         ep = np.exp((phi_p - psi) / Vt)
-    F += q * (vol_c * ni * (ep - en) + Q)
+        F += q * (vol_c * ni * (ep - en) + Q)
     return F, flux, en, ep
 
 
@@ -89,11 +89,22 @@ def solve_box_poisson(x, eps_e, vol_c, Q, fixed: dict, ni: float, Vt: float, q: 
             psi[~known] = np.interp(x[~known], x[known], psi[known])
     else:
         psi = np.array(psi0, float)
+        if psi.shape != (N,) or not np.all(np.isfinite(psi)):
+            raise RefusalError("psi0 must be finite with one value per node")
+        # maximum principle: the solution lies between the smallest and largest charge-neutral (or fixed) potential,
+        # so clamping a user guess into that band loses nothing and keeps a wild guess from overflowing e^(psi/U_T)
+        semi = vol_c > 0
+        Cn = np.where(semi, Q / np.where(semi, vol_c, 1.0), 0.0)
+        bounds = list(Vt * np.arcsinh(Cn[semi] / (2.0 * ni)) + 0.5 * (phi_n[semi] + phi_p[semi]))
+        bounds += [float(v) for v in fixed.values()]
+        if bounds:
+            psi = np.clip(psi, min(bounds), max(bounds))
     for k, v in fixed.items():
         psi[int(k)] = float(v)
 
     def fnorm(F):
-        return float(np.linalg.norm(F[free]))
+        with np.errstate(over="ignore", invalid="ignore"):
+            return float(np.linalg.norm(F[free]))
 
     F, flux, en, ep = _residual(psi, x, eps_e, vol_c, Q, ni, Vt, q, phi_n, phi_p)
     history = []
