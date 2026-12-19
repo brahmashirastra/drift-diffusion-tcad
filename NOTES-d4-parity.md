@@ -26,6 +26,15 @@ Measured (package solver, dd.solve_bias_1d on DEVSIM's nodes): J vs DEVSIM float
 -4.8e-16, +1.9e-15 relative at 0.1-0.5 V (gate 1e-9); J(0) = -1.4e-22 A/cm2 (gate 1e-20); psi max 1.1e-16 V
 (gate 1e-12). Reference code: -4.0e-15 ... -5.9e-15, J(0) -5.6e-23, psi 2.5e-16 V.
 
+## Added round 2 (tests/test_dd_devsim_refined.py)
+- B1 parity on DEVSIM's nodes split m = 2, 4, 8, 16 times (up to 7425 nodes) vs the golden mesh columns: T9a passes
+  at every m; zero bias <= 1e-20.
+- Convergence: order 2 at 0.1-0.2 V; our finest-triple order equals the golden run's own column to 1e-8
+  (0.3-0.5 V are pre-asymptotic in both codes: 4.68, undefined, -0.89, so no order gate is possible there).
+- Own junction mesh (d2's junction_mesh, cell-averaged doping) vs golden extrapolated: T10 passes; the same run
+  fails T9a against DEVSIM's own-grid numbers (verify list C2 confirmed on the package).
+- Auger (Dziewior-Schmid 2.8e-31 / 9.9e-32) on DEVSIM's nodes vs g3_b1_auger: T9a passes.
+
 ## Findings / for lead
 - (negligible, no result moves) `constants.contact_densities` adds DEVSIM's 1e-10 cm^-3 to the minority density
   too: 100.0000000001 vs DEVSIM's n_i^2/(1e18 + 1e-10) = 99.99999999999999 (simple_physics.py l.337-344 adds it to

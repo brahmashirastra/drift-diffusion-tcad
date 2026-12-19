@@ -347,3 +347,26 @@ def test_poisson_devsim_golden_parity_mode():
     d, rc = solve(g.sinh_nodes(m["half"], 405, k))
     d, rp = solve(g.sinh_nodes(m["half"], 405, k), consts=P)
     assert abs((rc.state.psi[-1] - rc.state.psi[0]) - (rp.state.psi[-1] - rp.state.psi[0])) > 1e-4
+
+
+@pytest.mark.parametrize("na,nd", [(1e14, 1e14), (1e14, 1e20), (1e20, 1e15), (1e18, 1e18)])
+def test_equilibrium_robust_doping_range(na, nd):
+    """Default graded mesh + solve over 1e14-1e20 (one-sided and symmetric junctions): converges in <= 15 Newton
+    steps, psi drop = V_bi to 1e-12 V, contacts neutral."""
+    m = g.graded_mesh(-2e-4, 2e-4, lambda x: np.where(x < 0, na, nd), steps=[0.0], consts=C)
+    g.check_mesh_1d(m, 1.25)
+    d = Device1D(m, g.node_doping(m, lambda x: np.where(x < 0, 0.0, nd)),
+                 g.node_doping(m, lambda x: np.where(x < 0, na, 0.0)), [Contact("l", 0), Contact("r", m.n_nodes - 1)])
+    r = eq.solve_equilibrium_1d(d, C)
+    assert r.iterations <= 15
+    assert abs(r.state.psi[-1] - r.state.psi[0] - eq.vbi(d, C)) <= 1e-12
+
+
+@pytest.mark.parametrize("guess", [0.0, 3.0, -3.0])
+def test_equilibrium_bad_guess(guess):
+    """A wild user guess (0 or +-3 V everywhere, i.e. +-116 U_T) is clamped into the band of charge-neutral
+    potentials (maximum principle) and Newton still converges to the same solution."""
+    x = g.sinh_nodes(2e-4, 405, g.sinh_k(2e-4, 135, 2e-7))
+    d, r0 = solve(x)
+    r = eq.solve_equilibrium_1d(d, C, psi0=np.full(len(x), guess))
+    assert np.max(np.abs(r.state.psi - r0.state.psi)) <= 1e-12

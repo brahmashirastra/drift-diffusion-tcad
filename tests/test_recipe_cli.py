@@ -180,3 +180,21 @@ def test_palette_matches_process_repos():
     magenta, green, violet, sky, grey; no orange."""
     assert ps.PALETTE == ["#0072B2", "#D81B60", "#009E73", "#785EF0", "#56B4E9", "#555555"]
     assert "#E69F00" not in ps.PALETTE and "#D55E00" not in ps.PALETTE
+
+
+def test_runner_mos_cv_from_oxidation_file(tmp_path):
+    """MOS C-V straight from the oxidation repo's file (uniform p 1e15 substrate, 47.44 nm oxide, Q_f fallback
+    1e10 cm^-2): the runner's curve equals mos_cv on the same stack (T6), and C_ox = eps_ox / t_ox."""
+    from drift_diffusion_tcad.constants import get_constants
+    from drift_diffusion_tcad.mos.quasi_static import MOSStack, mos_cv
+    p = _recipe(tmp_path, structure=str(DATA / "ox_structure"), thermal_history=str(DATA / "ox_thermal_history.json"),
+                constants="codata2022", device=None, analyses={"cv": {"V": [-3.0, 0.0, 3.0]}})
+    out = run_recipe(p)
+    side = out["sidecar"]
+    assert side["device"]["Qf_cm2"] == 1e10 and side["device"]["Qf_rule"] == "fallback"
+    c = get_constants("codata2022")
+    t = side["device"]["t_ox_cm"]
+    assert out["summary"]["cv"]["C_ox_F_cm2"] == pytest.approx(c.eps_ox_abs / t, rel=1e-15)
+    ref = mos_cv(MOSStack(t_ox=t, N_sub=1e15, sub_type="p", phi_ms=0.0, Qf=1e10), [-3.0, 0.0, 3.0], c)
+    np.testing.assert_allclose(out["arrays"]["/cv/C_lf"], ref.C_lf, rtol=1e-10)
+    np.testing.assert_allclose(out["arrays"]["/cv/C_hf"], ref.C_hf, rtol=1e-10)
