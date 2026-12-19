@@ -30,8 +30,16 @@ from ..errors import ConvergenceError, RefusalError
 from ..mesh.grid1d import half_volumes
 from ..structure import Device1D, Result, State1D
 
-__all__ = ["solve_equilibrium_1d", "poisson_residual", "gauss_field", "face_field", "vbi", "solve_box_poisson",
-           "edge_permittivity", "fixed_potentials"]
+__all__ = [
+    "edge_permittivity",
+    "face_field",
+    "fixed_potentials",
+    "gauss_field",
+    "poisson_residual",
+    "solve_box_poisson",
+    "solve_equilibrium_1d",
+    "vbi",
+]
 
 
 # ---------------------------------------------------------------------------------------------------------------
