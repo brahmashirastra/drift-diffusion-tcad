@@ -45,6 +45,13 @@ Measured (package solver, dd.solve_bias_1d on DEVSIM's nodes): J vs DEVSIM float
   RefusalError("no mobility given") while dd.solve_bias_1d(models=None) uses ModelSet(). Told d8-cv on BOARD. After
   the lead merges d8-cv this row stays red until that is fixed (it is a real interface mismatch, not a tolerance).
 
+## Round 4
+- Review R4-4 done: test_dd_devsim_parity.py imports dd.solve_bias_1d and ModelSet unconditionally (no skip guard).
+  test_ac_crosscheck.py keeps its guard only until d8-cv is on main (then I remove it).
+- New fixture b1_diode_1um_f128 (currents only, 2 KB) and test_b1_second_length_1um: package on DEVSIM's 4651-node
+  1 um list vs DEVSIM float128 at T9a; the fixture equals harvest D4-05 (another run) to all 10 digits. The maker
+  regenerates the other three fixtures bit for bit.
+
 ## Findings / for lead
 - (negligible, no result moves) `constants.contact_densities` adds DEVSIM's 1e-10 cm^-3 to the minority density
   too: 100.0000000001 vs DEVSIM's n_i^2/(1e18 + 1e-10) = 99.99999999999999 (simple_physics.py l.337-344 adds it to
