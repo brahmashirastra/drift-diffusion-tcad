@@ -27,6 +27,12 @@
   to d6's Mesh2D/Device2D (2D file = 1D twin to 1e-10 V through the reader). Runner MOS C-V from the oxidation
   file equals mos_cv (T6).
 
+- 10:28 UTC: D9 studio `studio/app.py` + `studio/pages/*.py` (six pages per ch04) + `studio/loader.py` (cached
+  reads, provenance captions; no solver import), CLI `studio`. `recipe.run_device` (analyses on any Device1D).
+  `tests/test_studio.py`: SPEC test_studio_pages_smoke (6 pages), test_studio_b1_metric (1.8155e-02 from the package
+  on DEVSIM's B1 node set, tau 1e-8), never-calls-solver grep, app navigation. Needs `streamlit` (tests skip
+  without it); please add extra `studio = ["streamlit==1.68.0"]` to pyproject (guide D9 sec. 3 pin).
+
 ## Decisions made on defaults (say if wrong)
 - Reader schema 1.2 = 1.1 + optional A1-A5 + `interface.h2_anneal` (Adé "yes default" Dec 18; traps-report P1).
 - Version rule: ch01 (refuse higher MINOR), not ch04's "warn" (verify list G2).
@@ -36,4 +42,4 @@
 - Q_f: traps-report table when the sidecar has `interface`, else 1e10 (high 3e11). D_it reported in provenance only.
 
 ## Not done yet / next
-- Studio (streamlit pages + AppTest); top-level read_structure could pass thermal_history (lead).
+- Top-level read_structure could pass thermal_history (lead). Studio high-field and AC tabs after D7/D8 results exist.
