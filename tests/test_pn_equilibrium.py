@@ -62,7 +62,8 @@ def exact_junction(consts=C, dps=40):
     pb = [vt * mp.asinh(c / (2 * ni)) for c in sides]
 
     def G(psi, c, b):
-        return ni * vt * (mp.e ** (psi / vt) - mp.e ** (b / vt) + mp.e ** (-psi / vt) - mp.e ** (-b / vt)) - c * (psi - b)
+        carriers = mp.e ** (psi / vt) - mp.e ** (b / vt) + mp.e ** (-psi / vt) - mp.e ** (-b / vt)
+        return ni * vt * carriers - c * (psi - b)
 
     psij = mp.findroot(lambda s: G(s, sides[0], pb[0]) - G(s, sides[1], pb[1]), (pb[0] + pb[1]) / 2)
     Emax = mp.sqrt(2 * q * G(psij, sides[0], pb[0]) / eps)

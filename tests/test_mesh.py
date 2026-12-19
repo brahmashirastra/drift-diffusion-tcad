@@ -45,10 +45,10 @@ def test_rule_follows_profile():
     """Gaussian tail: spacing beta N/|N'| = beta sigma^2/|x - R_p| shrinks away from the peak, so cells in the tail
     are smaller than the cap and the peak region takes the cap."""
     rp, sg = 1e-5, 3e-6
-    N = lambda x: 1e19 * np.exp(-(x - rp) ** 2 / (2 * sg**2)) + 1e16
+    N = lambda x: 1e19 * np.exp(-(x - rp) ** 2 / (2 * sg**2)) + 1e16  # noqa: E731
     m = g.graded_mesh(0.0, 1e-4, N, forced=[0.0], consts=C)
     g.check_mesh_1d(m, 1.25, forced=[0.0, 1e-4])
-    hx = lambda xx: m.h[int(np.searchsorted(m.x, xx)) - 1]
+    hx = lambda xx: m.h[int(np.searchsorted(m.x, xx)) - 1]  # noqa: E731
     assert hx(rp + 3.2 * sg) < hx(rp)
 
 
@@ -114,7 +114,7 @@ def test_node_doping_half_cell():
     other node is the exact node value (lumped, same quadrature as the carriers)."""
     x = np.array([-3e-7, -1e-7, 0.0, 2e-7, 5e-7])
     m = g.Mesh1D(x)
-    f = lambda xx: np.where(xx < 0, -1e16, 1e17)
+    f = lambda xx: np.where(xx < 0, -1e16, 1e17)  # noqa: E731
     c = g.node_doping(m, f)
     assert c[2] == pytest.approx((0.5e-7 * -1e16 + 1e-7 * 1e17) / 1.5e-7, rel=1e-15)
     assert c[1] == -1e16 and c[3] == 1e17
@@ -123,7 +123,7 @@ def test_node_doping_half_cell():
 
 def test_node_doping_smooth_is_lumped():
     m = g.Mesh1D(np.sort(np.random.default_rng(2).random(30)))
-    f = lambda xx: 1e17 * np.exp(-xx)
+    f = lambda xx: 1e17 * np.exp(-xx)  # noqa: E731
     assert np.array_equal(g.node_doping(m, f), f(m.x))
 
 

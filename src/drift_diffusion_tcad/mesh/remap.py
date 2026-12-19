@@ -142,8 +142,8 @@ def check_junction_depth(x_old, net_old, x_new, net_new, cells: float = 1.0) -> 
         shifts.append(float(b - a))
         local.append(hloc)
         if abs(b - a) > cells * hloc:
-            raise RefusalError(f"junction moved {abs(b - a) * 1e7:.2f} nm (> {cells} local cell of {hloc * 1e7:.2f} nm) "
-                            "in the remap; refine the device grid to the profile first, then remap")
+            raise RefusalError(f"junction moved {abs(b - a) * 1e7:.2f} nm (> {cells} local cell of "
+                               f"{hloc * 1e7:.2f} nm) in the remap; refine the device grid to the profile first")
     return dict(x_j_old=xo, x_j_new=xn, shift=np.array(shifts), local_cell=np.array(local))
 
 

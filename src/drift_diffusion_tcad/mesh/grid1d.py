@@ -6,6 +6,8 @@ Interface nodes between two materials belong to both; their dual volume is split
 """
 from __future__ import annotations
 
+import math
+
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -72,7 +74,6 @@ class Mesh1D:
 # Terms: the control volume (dual cell) of node i is [x_i - h_{i-1}/2, x_i + h_i/2], a left half h_{i-1}/2 and a
 # right half h_i/2.
 # ===============================================================================================================
-import math
 
 Q_DEFAULT = 1.602176634e-19   # only for the Debye-length cap when no constants object is passed (CODATA 2022)
 K_DEFAULT = 1.380649e-23

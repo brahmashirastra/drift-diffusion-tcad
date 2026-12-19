@@ -52,7 +52,7 @@ def test_mms_poisson_uniform(mms):
 def test_mms_poisson_graded(mms):
     """Smooth sinh grading (b = 4) and a coarse 10-cell sinh mesh subdivided: LS order over the last 3 meshes
     >= 1.9 (measured 2.004, 2.000)."""
-    smap = lambda s: 0.5 + np.sinh(4 * (s - 0.5)) / (2 * np.sinh(2))
+    smap = lambda s: 0.5 + np.sinh(4 * (s - 0.5)) / (2 * np.sinh(2))  # noqa: E731
     hs, em = [], []
     for k in range(4, 7):
         xn = smap(np.linspace(0, 1, 20 * 2**k + 1))
