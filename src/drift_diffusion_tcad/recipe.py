@@ -26,6 +26,7 @@ Recipe keys (recipe_version 1.0; unknown keys are refused, so a typo never silen
     iv: {contact: top, start: 0.0, stop: 0.5, step: 0.05}       # or V: [list]
     cj: {V: [0.0, -2.0], dV: 0.01}
     cv: {start: -2.0, stop: 3.0, step: 0.1}                      # MOS; needs the mos module
+    ac: {contact: top, V: [0.0, -1.0], f_Hz: [1e3, 1e6, 1e9]}  # small-signal C and G (D8; two ohmic contacts)
   output: out/diode                       # result stem (relative to the recipe file)
 """
 from __future__ import annotations
@@ -45,7 +46,7 @@ RECIPE_VERSION = "1.0"
 TOP_KEYS = {"recipe_version", "name", "structure", "thermal_history", "constants", "temperature_K", "device",
             "models", "analyses", "output", "description"}
 DEVICE_KEYS = {"mesh", "gate", "phi_ms_V", "Qf_cm2", "contacts"}
-ANALYSES = {"equilibrium", "iv", "cj", "cv"}
+ANALYSES = {"equilibrium", "iv", "cj", "cv", "ac"}
 V_LIMIT = 100.0          # |V| above this is refused: outside any v1.0 benchmark and a likely unit slip (mV vs V)
 
 
@@ -145,6 +146,13 @@ def validate_recipe(rec: dict) -> None:
     for k in ("iv", "cv"):
         if k in an:
             _voltages(an[k], k)
+    if "ac" in an:
+        _voltages(an["ac"], "ac")
+        fs = an["ac"].get("f_Hz")
+        if not isinstance(fs, (list, tuple)) or not fs:
+            raise RefusalError("ac.f_Hz must be a non-empty list of frequencies (Hz)")
+        for f in fs:
+            _num(f, "ac.f_Hz", 0.0, 1e13)
     if "cj" in an:
         _voltages(an["cj"], "cj")
         _num(an["cj"].get("dV", 0.01), "cj.dV", 1e-6, 1.0)
@@ -283,6 +291,24 @@ def run_device(dev, consts, analyses: dict, models=None, structure=None, phi_ms:
             C.append(abs(qb - qa) / (2 * dv))
         arrays.update({"/cj/V": (np.array(vs), "V"), "/cj/C": (np.array(C), "F/cm^2")})
         summary["cj"] = {"x_cut_cm": cut, "C_F_cm2": dict(zip([str(v) for v in vs], C, strict=True))}
+    if an.get("ac"):
+        if gate:
+            raise RefusalError("ac here takes a two-contact device (diode); MOS AC is ac.mos_ac (not wired)")
+        try:
+            from .ac.small_signal import junction_capacitance
+        except ImportError:
+            raise RefusalError("ac needs the AC module (ac.small_signal, D8), not in this build") from None
+        spec = an["ac"]
+        contact = spec.get("contact", top)
+        vs = np.array(_voltages(spec, "ac"))
+        fs = np.array([float(f) for f in spec["f_Hz"]])
+        C = np.zeros((vs.size, fs.size))
+        G = np.zeros((vs.size, fs.size))
+        for j, f in enumerate(fs):
+            c_, g_ = junction_capacitance(dev, consts, vs, models, contact=contact, f=float(f))
+            C[:, j], G[:, j] = c_, g_
+        arrays.update({"/ac/V": (vs, "V"), "/ac/f": (fs, "Hz"), "/ac/C": (C, "F/cm^2"), "/ac/G": (G, "S/cm^2")})
+        summary["ac"] = {"contact": contact, "points": int(vs.size * fs.size)}
     if an.get("cv"):
         if not gate:
             raise RefusalError("cv needs a gate (a structure file with an oxide)")

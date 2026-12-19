@@ -101,3 +101,21 @@ def test_studio_mobility_values():
     vals = {m.label: m.value for m in at.metric}
     assert vals["Masetti mu_p"] == "160.3" and vals["CT mu_p"] == "96.5"
     assert "v at 1e5 V/cm, eq. 2 (cm/s)" in vals
+
+
+def test_studio_ac_table(tmp_path):
+    """C-V page shows the small-signal table of an ac result (D8; skipped until ac.small_signal is in the build)."""
+    pytest.importorskip("drift_diffusion_tcad.ac.small_signal")
+    import json
+
+    from drift_diffusion_tcad.recipe import run_recipe
+    rec = {"recipe_version": "1.0", "name": "a", "structure": str(DATA / "diode_B30k"), "constants": "devsim_parity",
+           "analyses": {"ac": {"V": [-2.0], "f_Hz": [0.0, 1e6]}}, "output": str(tmp_path / "a")}
+    (tmp_path / "a.json").write_text(json.dumps(rec))
+    out = run_recipe(tmp_path / "a.json")
+    at = AppTest.from_file(str(STUDIO / "pages" / "cv.py"), default_timeout=60)
+    at.session_state["result_path"] = str(out["result"])
+    at.run()
+    assert not at.exception, at.exception
+    assert "constants mode: devsim_parity" in at.caption[0].value
+    assert at.metric[0].value == f"{out['arrays']['/ac/C'][0, 0] * 1e9:.5g}"

@@ -209,3 +209,25 @@ def test_figures_from_cv_and_cj_results(tmp_path):
     rep = figs["cv"]["report"]["axes"][0]
     assert rep[0]["n"] == 5 and 0 < rep[0]["y"][0] <= rep[0]["y"][1] <= 1.0 + 1e-12
     assert "constants mode: codata2022" in figs["cv"]["report"]["provenance"]
+
+
+def test_runner_ac_small_signal(tmp_path):
+    """Recipe analysis ac (D8 module): at -2 V the small-signal C at f = 0 (exact quasi-static limit) equals the
+    charge-difference C_j of the same run to 1e-5, and stays there at 1 MHz (depletion capacitance, no dispersion);
+    the studio's C-V page shows the AC table. Skipped until ac.small_signal is in the build."""
+    pytest.importorskip("drift_diffusion_tcad.ac.small_signal")
+    p = _recipe(tmp_path, analyses={"cj": {"V": [-2.0]}, "ac": {"V": [-2.0], "f_Hz": [0.0, 1e6]}})
+    out = run_recipe(p)
+    cj = out["summary"]["cj"]["C_F_cm2"]["-2.0"]
+    C = out["arrays"]["/ac/C"]
+    assert abs(C[0, 0] / cj - 1) <= 1e-5, (C[0, 0], cj)
+    assert abs(C[0, 1] / C[0, 0] - 1) <= 1e-6
+    r = read_results(out["result"])
+    assert r["sidecar"]["units"]["/ac/G"] == "S/cm^2"
+
+
+def test_recipe_ac_refusals(tmp_path):
+    with pytest.raises(RefusalError, match="f_Hz"):
+        load_recipe(_recipe(tmp_path, analyses={"ac": {"V": [0.0]}}))
+    with pytest.raises(RefusalError, match="ac.f_Hz"):
+        load_recipe(_recipe(tmp_path, analyses={"ac": {"V": [0.0], "f_Hz": [-1.0]}}))
