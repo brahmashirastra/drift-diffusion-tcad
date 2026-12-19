@@ -80,3 +80,13 @@
   0.96-1.03); (2) the solver with Klaassen + n_i law, no measured D_n input, vs I01 - I0e(T) at 275-375 K: all 21
   within 2 sigma(n_i^2), 20 within 1 sigma (100 ohm cm at 375 K: +10.2 % vs 9.4 %). Low-injection bias chosen per
   cell (n/N_A <= 1e-3).
+
+## Ready to merge (round 7, 10:36 UTC) - lead's item: n_i(T) and Eg(T)
+- `constants.ni_T(T)` (1.0e10 at 300 K exactly, Misiakos shape, registry mat.ni.fit.misiakos.eq5.*) and
+  `constants.Eg_T(T, varshni='icf')` (Varshni, mat.Eg.varshni.*). codata2022 `get_constants(T)` and `with_T(T)` now
+  carry n_i(T) (source string says so); devsim_parity keeps 1e10 at every T, as DEVSIM. Every module reading
+  consts.ni gets it; no other change needed (full suite green). physics.bgn.ni_lock_T now calls constants.ni_T.
+- `tests/test_temperature.py`: lock exact, law vs independent evaluation, parity unchanged, Varshni, 400 K V_bi from the
+  D2 solver vs U_T ln(N_A N_D/n_i^2) (1e-6), short-base diode current vs analytic at 300 and 400 K (-0.16 %, -0.26 %).
+- Eg(T) is not used by n_i (Misiakos fit carries its own T law); it is available for MOS phi_ms / band diagrams
+  (materials.py still has Eg 1.12; owners may switch to Eg_T(T) when T != 300 K).

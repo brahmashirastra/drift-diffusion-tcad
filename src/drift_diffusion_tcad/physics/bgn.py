@@ -28,9 +28,9 @@ MISIAKOS_TEXP = 6880.0  # K; Misiakos & Tsamakis 1993 eq. 5 shape 9.15e19 T^2 ex
 
 
 def ni_lock_T(T: float) -> float:
-    """The 1.0e10 lock carried to temperature T with Misiakos' shape: 1e10 (T/300)^2 exp(6880/300 - 6880/T)
-    (models-report sec. 2, v1.0 table). Equals 1.0e10 at 300 K."""
-    return NI_LOCK * (T / 300.0) ** 2 * math.exp(MISIAKOS_TEXP / 300.0 - MISIAKOS_TEXP / T)
+    """The 1.0e10 lock carried to temperature T with Misiakos' shape (constants.ni_T; 1.0e10 at 300 K)."""
+    from ..constants import ni_T
+    return ni_T(T)
 
 
 def _ni_matches_lock(consts) -> bool:
@@ -39,7 +39,8 @@ def _ni_matches_lock(consts) -> bool:
 
 
 def constants_at_T(consts):
-    """A copy of the run constants with n_i = ni_lock_T(consts.T) (physics runs away from 300 K)."""
+    """A copy of the run constants with n_i = ni_lock_T(consts.T). codata2022 constants already carry it
+    (constants.get_constants / with_T); this is for a devsim_parity set used for physics away from 300 K."""
     src = dict(consts.sources)
     src["ni"] = f"1.0e10 lock at 300 K carried to {consts.T:g} K with Misiakos eq. 5 shape (T^2 exp(-6880/T))"
     return replace(consts, ni=ni_lock_T(consts.T), sources=src)

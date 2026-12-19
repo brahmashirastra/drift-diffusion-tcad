@@ -15,6 +15,31 @@ from .errors import ModeMismatchError, RefusalError
 
 MODES = ("codata2022", "devsim_parity")
 T_MELT_SI_K = 1687.0  # Si melting point; inputs at or above it are refused (physical-limit rule)
+NI_LOCK_300K = 1.0e10  # mat.ni.300K.lock (C-19)
+
+
+def ni_T(T: float) -> float:
+    """Intrinsic density (cm^-3) at T: the 1.0e10 lock at 300 K carried with Misiakos' temperature shape,
+    n_i = 1e10 (T/300)^2 exp(6880/300 - 6880/T) (mat.ni.fit.misiakos.eq5.p = 2, .E = 6880 K, eq. 5 printed p.3296,
+    VERIFIED; the fit's own prefactor 9.15e19 is replaced by the lock so n_i(300 K) is exactly 1.0e10). The fit was
+    made on 78-340 K data (Sproul-Green as quoted by Misiakos); above that it is an extrapolation (about 4e15 at
+    600 K). Sproul 1991's measured n_i(275-375 K) agrees within 4 % (tests/test_sproul_temperature.py)."""
+    _check_T(T)
+    return NI_LOCK_300K * (T / 300.0) ** 2 * math.exp(6880.0 / 300.0 - 6880.0 / T)
+
+
+VARSHNI_SI = {"icf": (1.17, 4.73e-4, 636.0), "sze": (1.169, 4.9e-4, 655.0), "selberherr": (1.17, 7.02e-4, 1108.0)}
+
+
+def Eg_T(T: float, varshni: str = "icf") -> float:
+    """Si band gap (eV) at T from Varshni, Eg0 - alpha T^2 / (T + beta). Sets (registry mat.Eg.varshni.*, all
+    VERIFIED): 'icf' 1.17 / 4.73e-4 / 636 (default; 1.1245 eV at 300 K, Green 1990's 1.1242 within 0.03 %), 'sze'
+    1.169 / 4.9e-4 / 655, 'selberherr' 1.17 / 7.02e-4 / 1108. n_i(T) does NOT use this (it uses Misiakos' fit)."""
+    _check_T(T)
+    if varshni not in VARSHNI_SI:
+        raise RefusalError(f"unknown Varshni set {varshni!r}; one of {tuple(VARSHNI_SI)}")
+    Eg0, a, b = VARSHNI_SI[varshni]
+    return Eg0 - a * T * T / (T + b)
 
 
 @dataclass(frozen=True)
@@ -52,8 +77,13 @@ class Constants:
         return self.eps_ox * self.eps0
 
     def with_T(self, T: float) -> "Constants":
-        """Same set at another temperature (refuses T <= 0 or T >= Si melting point)."""
+        """Same set at another temperature (refuses T <= 0 or T >= Si melting point). codata2022 carries n_i with
+        ni_T(T) (1.0e10 exactly at 300 K); devsim_parity keeps DEVSIM's 1e10 at every T, as DEVSIM does."""
         _check_T(T)
+        if self.mode == "codata2022":
+            src = dict(self.sources)
+            src["ni"] = _ni_source(T)
+            return replace(self, T=float(T), ni=ni_T(T), sources=src)
         return replace(self, T=float(T))
 
     def provenance(self) -> dict:
@@ -79,12 +109,22 @@ _PARITY_SOURCES = {k: "DEVSIM 2.13.0 simple_physics.py lines 34-44 (source-read)
                    ("q", "k", "eps0", "eps_si", "eps_ox", "ni", "mu_n", "mu_p", "tau")}
 
 
+def _ni_source(T: float) -> str:
+    if T == 300.0:
+        return _CODATA_SOURCES["ni"]
+    return (f"{_CODATA_SOURCES['ni']}; carried to {T:g} K with Misiakos eq. 5 shape (T/300)^2 exp(6880/300 - 6880/T) "
+            f"(mat.ni.fit.misiakos.eq5.*)")
+
+
 def get_constants(mode: str = "codata2022", T: float = 300.0) -> Constants:
-    """Return the frozen constants set for ``mode`` at temperature ``T`` (K)."""
+    """Return the frozen constants set for ``mode`` at temperature ``T`` (K). codata2022: n_i = ni_T(T) (1.0e10 at
+    300 K); devsim_parity: n_i = 1e10 at every T (DEVSIM's simple_physics)."""
     _check_T(T)
     if mode == "codata2022":
+        src = dict(_CODATA_SOURCES)
+        src["ni"] = _ni_source(float(T))
         return Constants(mode=mode, q=1.602176634e-19, k=1.380649e-23, eps0=8.8541878188e-14, eps_si=11.7,
-                         eps_ox=3.9, ni=1.0e10, T=float(T), sources=dict(_CODATA_SOURCES))
+                         eps_ox=3.9, ni=ni_T(T), T=float(T), sources=src)
     if mode == "devsim_parity":
         return Constants(mode=mode, q=1.6e-19, k=1.3806503e-23, eps0=8.85e-14, eps_si=11.1, eps_ox=3.9, ni=1.0e10,
                          T=float(T), mu_n=400.0, mu_p=200.0, tau_n=1e-5, tau_p=1e-5, contact_eps_density=1e-10,
