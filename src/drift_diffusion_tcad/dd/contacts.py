@@ -35,8 +35,11 @@ class FluxParams:
     vp: float | None
 
 
-def flux_contact_params(contact, device, consts):
-    """FluxParams for a flux-type contact, or None for an ideal (Dirichlet) ohmic contact."""
+def flux_contact_params(contact, device, consts, Nc=None, Nv=None, dphi=0.0):
+    """FluxParams for a flux-type contact, or None for an ideal (Dirichlet) ohmic contact.
+
+    Nc, Nv override the Schottky effective densities of states (default physics.contacts NC_300, NV_300); dphi (V)
+    is an image-force lowering of the electron barrier (Genius form: the hole barrier rises by the same amount)."""
     if contact.kind == "ohmic":
         S = contact.surface_recomb
         if S is None:
@@ -52,16 +55,34 @@ def flux_contact_params(contact, device, consts):
     if contact.kind == "schottky":
         from ..physics.contacts import RICHARDSON_N, schottky_equilibrium
         A_n = RICHARDSON_N if contact.richardson is None else float(contact.richardson)
-        bc = schottky_equilibrium(contact.barrier, consts, A_n=A_n)
+        kw = {k: v for k, v in (("Nc", Nc), ("Nv", Nv)) if v is not None}
+        bc = schottky_equilibrium(contact.barrier, consts, A_n=A_n, dphi=dphi, **kw)
         return FluxParams("schottky", bc.psi_offset, bc.n0, bc.p0, bc.vR_n, bc.vR_p)
     raise RefusalError(f"contact {contact.name!r}: kind {contact.kind!r} not supported in drift-diffusion")
 
 
-def contact_values(device, consts, bias: dict):
+def image_force_dphi(contact, device, consts, V, Nc=None):
+    """Image-force lowering (V) at bias V from the depletion-approximation surface field of an n-type Schottky
+    contact (contacts run image_force.py 'genius' mode): E = sqrt(2 q N_D |psi_s|/eps_s), |psi_s| = phi_B -
+    U_T ln(N_c/N_D) - V (0 past flat band), dphi = sqrt(q E/(4 pi eps_s)) (Sze-Ng eq. 33-36)."""
+    import math
+
+    from ..physics.contacts import NC_300, image_force_lowering
+    ND = float(device.net[contact.node])
+    if ND <= 0:
+        raise RefusalError("image-force lowering is coded for n-type Schottky contacts only")
+    es = consts.eps_si_abs
+    psi_s = max(contact.barrier - consts.Vt * math.log((Nc or NC_300) / ND) - V, 0.0)
+    E = math.sqrt(2.0 * consts.q * ND * psi_s / es)
+    return float(image_force_lowering(E, es, consts.q))
+
+
+def contact_values(device, consts, bias: dict, system=None):
     """Full-length arrays (u, n, p) holding the boundary values on contact nodes (other entries: placeholders).
 
     bias maps contact name -> applied voltage (V); contacts not named are at 0 V. Unknown names are refused.
-    For flux contacts the arrays hold the identity-row targets (psi, and c0 for carriers held at c0).
+    For flux contacts the arrays hold the identity-row targets (psi, and c0 for carriers held at c0). With a
+    ``system`` (DDSystem1D) its bias-dependent flux parameters are used and stored (image-force lowering).
     """
     names = {c.name for c in device.contacts}
     for k in bias:
@@ -75,7 +96,7 @@ def contact_values(device, consts, bias: dict):
         V = float(bias.get(c.name, 0.0))
         if not np.isfinite(V):
             raise RefusalError(f"bias on {c.name!r} is not finite")
-        prm = flux_contact_params(c, device, consts)
+        prm = flux_contact_params(c, device, consts) if system is None else system.flux_params_at(c, V)
         if prm is None:
             C = device.net[c.node]
             u[c.node] = contact_potential(C, consts) / consts.Vt + V / consts.Vt
