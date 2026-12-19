@@ -6,6 +6,7 @@ Interface nodes between two materials belong to both; their dual volume is split
 """
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -62,7 +63,7 @@ class Mesh1D:
         return self.vol_by_material(name) > 0.0
 
     @classmethod
-    def uniform(cls, a: float, b: float, n: int, material: str = "Si") -> "Mesh1D":
+    def uniform(cls, a: float, b: float, n: int, material: str = "Si") -> Mesh1D:
         return cls(np.linspace(a, b, int(n)), np.array([material] * (int(n) - 1), dtype=object))
 
 
@@ -72,7 +73,6 @@ class Mesh1D:
 # Terms: the control volume (dual cell) of node i is [x_i - h_{i-1}/2, x_i + h_i/2], a left half h_{i-1}/2 and a
 # right half h_i/2.
 # ===============================================================================================================
-import math  # noqa: E402
 
 Q_DEFAULT = 1.602176634e-19   # only for the Debye-length cap when no constants object is passed (CODATA 2022)
 K_DEFAULT = 1.380649e-23
@@ -388,10 +388,11 @@ def node_doping(mesh: Mesh1D, f, average: bool = True) -> np.ndarray:
     fr = np.asarray(f(x + d), float) * np.ones_like(x)
     fl[0] = fr[0]
     fr[-1] = fl[-1]
-    out = (vl * fl + vr * fr) / (vl + vr)
-    same = fl == fr
-    out[same] = fl[same]  # bit-exact lumped value away from steps
-    return out
+    fx = np.asarray(f(x), float) * np.ones_like(x)
+    scale = float(np.max(np.abs(np.r_[fx, fl, fr]))) or 1.0
+    # a step on the node: the one-sided values differ by more than a smooth function can change over 1e-9 h
+    step = np.abs(fr - fl) > 1e-6 * scale
+    return np.where(step, (vl * fl + vr * fr) / (vl + vr), fx)
 
 
 def cv_integral_doping(mesh: Mesh1D, f, npts: int = 8) -> np.ndarray:

@@ -1,0 +1,9 @@
+# Sproul & Green, JAP 70, 846 (1991), DOI 10.1063/1.349645, Table I (sproul1991 PDF p5, read from the page image Dec 11
+# per research/1219/data/devsim/sproul1991_tableI.csv). 300 K rows. Parenthesised 1 sigma given as *_sig columns.
+# Device: area 4 cm^2 x fringing 1.025(5) (PDF p4); base thickness W (um) per cell; emitter I0e(300 K) = 0.28(12) pA.
+rho_ohmcm,W_um,I01_A,I01_sig,NA_cm3,NA_sig,Dn_cm2s,Dn_sig,ni_cm3,ni_sig
+100,278,5.76e-10,0.20e-10,1.42e14,0.08e14,36.6,1.8,9.72e9,0.40e9
+10,284,5.90e-11,0.21e-11,13.5e14,0.7e14,34.6,2.0,9.94e9,0.40e9
+2,284,1.16e-11,0.04e-11,68.8e14,3.6e14,31.1,3.0,1.04e10,0.06e10
+2*,281,1.14e-11,0.04e-11,69.7e14,3.6e14,31.0,3.0,1.03e10,0.06e10
+0.5,280,2.05e-12,0.07e-12,362e14,20e14,24.5,5.5,1.03e10,0.12e10
