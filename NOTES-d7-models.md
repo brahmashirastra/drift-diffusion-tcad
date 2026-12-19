@@ -64,7 +64,7 @@
   NA_TOP/ND_BOT): 1e18/1e18 and p+ 1e19 / n 1e17 diodes, and the asymmetric diode without BGN: all within 5e-15.
   tests/test_bgn_dd.py (7 tests).
 
-## Ready to merge (round 5, 10:33 UTC) - n_i temperature law and the heavily doped diode gate
+## Ready to merge (round 5, 10:26 UTC) - n_i temperature law and the heavily doped diode gate
 - `physics.bgn.ni_lock_T(T)` (1.0e10 at 300 K carried with Misiakos' shape) and `constants_at_T(consts)`; the bundle
   check accepts either the lock as given (DEVSIM style, every T) or its T law. Interface request for lead: codata
   constants keep n_i = 1.0e10 at every T; physics runs away from 300 K should use constants_at_T (or D0 adopts it).

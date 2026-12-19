@@ -101,9 +101,9 @@ def check_bundle(consts, bgn=None, fermi_dirac=False) -> str:
                               f"refused with Fermi-Dirac (models-report sec. 2)")
     if name in ("none", "klaassen"):
         if not _ni_matches_lock(consts):
-            raise ProvenanceError(f"bundle '{name}' is matched to n_i = 1.0e10 at 300 K (Misiakos T law elsewhere); run "
-                                  f"constants carry {consts.ni:.4g} at {consts.T:g} K (9.65e9 runs 8-12 % low outside "
-                                  f"Altermatt's full bundle)")
+            raise ProvenanceError(f"bundle '{name}' is matched to n_i = 1.0e10 at 300 K (Misiakos T law elsewhere); "
+                                  f"run constants carry {consts.ni:.4g} at {consts.T:g} K (9.65e9 runs 8-12 % low "
+                                  f"outside Altermatt's full bundle)")
     else:
         ni0 = slotboom_ni0(consts)
         if abs(consts.ni / ni0 - 1.0) > 1e-9:
