@@ -31,15 +31,18 @@ C = get_constants("codata2022")
 FIX = Path(__file__).parent / "data" / "devsim" / "g2_pn_equilibrium.json"
 
 
+FIX_PARITY = Path(__file__).parent / "data" / "devsim" / "g2_pn_equilibrium_parity.json"
+
+
 def device(mesh, average=True):
     nd = g.node_doping(mesh, lambda x: np.where(x < 0, 0.0, ND), average)
     na = g.node_doping(mesh, lambda x: np.where(x < 0, NA, 0.0), average)
     return Device1D(mesh, nd, na, [Contact("left", 0), Contact("right", mesh.n_nodes - 1)])
 
 
-def solve(x, average=True):
+def solve(x, average=True, consts=C):
     d = device(g.Mesh1D(np.asarray(x, float)), average)
-    return d, eq.solve_equilibrium_1d(d, C)
+    return d, eq.solve_equilibrium_1d(d, consts)
 
 
 def psi_at_zero(x, psi):
@@ -313,3 +316,34 @@ def test_mos_stack_with_gate():
     assert abs(F[0] + F[-1] - Qsemi) <= 1e-10 * abs(Qsemi)
     assert Qsemi < 0                                # depletion / inversion charge under a positive gate
     assert r.state.psi[20] > psib
+
+
+def test_poisson_devsim_golden_parity_mode():
+    """Same golden checks in DEVSIM's own constants (devsim_parity: q 1.6e-19, eps_Si 11.1): psi drop 0.7748970449 V,
+    psi(0) and every stored node potential <= 1e-12 V, E_max 1e-9 relative, on all sinh3 levels and the F11 mesh."""
+    P = get_constants("devsim_parity")
+    fx = json.loads(FIX_PARITY.read_text())
+    check_mode(fx["constants_mode"], P)
+    with pytest.raises(ModeMismatchError):
+        check_mode(fx["constants_mode"], C)
+    m = fx["mesh"]["sinh3"]
+    k = g.sinh_k(m["half"], m["M0"], m["h_min0"])
+    for s in fx["scalars"]:
+        if s["kind"] == "sinh3":
+            x = g.sinh_nodes(m["half"], s["M"], k)
+            d, r = solve(x, consts=P)
+        else:
+            x = g.plan_sinh_nodes(4e-4, 1201, 2e-8)
+            d, r = solve(x, average=False, consts=P)
+        psi = r.state.psi
+        assert abs(psi[-1] - psi[0] - s["Vbi_num"]) <= 1e-12
+        assert abs(psi_at_zero(x, psi) - s["psi_x0"]) <= 1e-12
+        assert_rel(np.abs(eq.face_field(r, d)).max(), s["Emax"], 1e-9, "E_max vs DEVSIM (parity)")
+        if s["kind"] == "sinh3" and s["M"] == 10935:
+            assert np.max(np.abs(psi[::27] - np.array(fx["psi_sinh3_M10935_every27"]["psi"]))) <= 1e-12
+        if s["kind"] == "f11":
+            assert np.max(np.abs(psi - np.array(fx["psi_f11"]["psi"]))) <= 1e-12
+    # mixing modes moves the answer far beyond any parity tolerance (why fixtures carry their mode)
+    d, rc = solve(g.sinh_nodes(m["half"], 405, k))
+    d, rp = solve(g.sinh_nodes(m["half"], 405, k), consts=P)
+    assert abs((rc.state.psi[-1] - rc.state.psi[0]) - (rp.state.psi[-1] - rp.state.psi[0])) > 1e-4
