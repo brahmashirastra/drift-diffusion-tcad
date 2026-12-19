@@ -35,3 +35,13 @@ Not mine: test_ct_mobility, test_masetti_*, test_mobility_*, test_srh_zero_at_eq
 - `test_ideality_srh_peak`: the peak is the low-bias (SRH-regime) maximum. The global maximum over 0.1-0.8 V is the
   high-injection rise (n up to 2.2 at 0.79 V). The test looks for the peak below 0.5 V and asserts it sits at
   0.12-0.25 V.
+
+## Added after the first merge
+- `tests/test_dd_devsim_d3.py` + `tests/data/devsim/g3_d3_*_m135.json` (made by `scripts/make_d3_devsim_fixtures.py`
+  from golden/out g3_d3_*.csv): 80 biases x {codata, parity} x {SRH off, 1e-5, 1e-8} on DEVSIM's 135-interval d3
+  mesh, T9a; worst disagreement 4.8e-13. (d4-parity: these are the D3-diode golden files, not B1; no overlap intended.)
+- `tests/test_sproul_diode.py` (BOARD item, claimed 10:03): Sproul & Green 1991 (DOI 10.1063/1.349645) 300 K cells.
+  Solver vs refined analytic (depletion edge + emitter term) 0.13-0.35 %; vs measured I01 - I0e: +6.7, +1.6, -7.1,
+  -5.9, -9.0 % against one-sigma 8.2, 8.0, 11.5, 11.7, 23.3 %: all inside one sigma, as data-report F1 found with DEVSIM.
+  Note: data-report's DEVSIM column is 0.9-2.3 % off my values and off the analytic current (DEVSIM run used ps = 2 um
+  in the base and contact-edge currents); my mesh is converged (2e-7 and 1e-7 junction spacing give identical digits).
