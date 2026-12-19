@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "drift-diffusion-tcad"
+version = "0.1.0.dev0"
+description = "1D drift-diffusion and 1D/2D equilibrium Poisson device solver for silicon (box method, Scharfetter-Gummel, Newton), with DEVSIM parity mode"
+readme = "README.md"
+requires-python = ">=3.10"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Physics",
+]
+# Runtime dependencies only. DEVSIM is never a runtime dependency (comparison tests only).
+dependencies = ["numpy>=2.0", "scipy>=1.10"]
+
+[project.optional-dependencies]
+plot = ["matplotlib>=3.6"]
+io = ["h5py>=3.8"]
+dev = ["pytest>=7", "ruff>=0.5", "sympy>=1.12", "mpmath>=1.3", "matplotlib>=3.6", "h5py>=3.8", "pint>=0.23"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+markers = [
+    "medium: runs in under 30 s",
+    "slow: runs longer than 30 s (nightly)",
+    "devsim: needs DEVSIM installed (skipped otherwise)",
+    "measured: model vs measured data, tolerance class T11 (reported, not release-blocking)",
+]
+
+[tool.ruff]
+line-length = 120
