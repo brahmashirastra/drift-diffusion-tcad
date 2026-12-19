@@ -23,7 +23,7 @@
 - SPEC test_canali_velocity values (e.g. 687907.2199) omit the E0 = 1 V/cm regulariser; with it the code gives
   687907.2023 (2.6e-8 rel), inside the row's 1e-4.
 
-## Ready to merge (round 2, 10:25 UTC)
+## Ready to merge (round 2, 10:08 UTC)
 - D7 field mobility in the solver: `dd/assemble1d.py` (opt-in `field_on`: edge mobility follows the edge field at every
   residual call; Jacobian gets dF/du += F/mu dmu/dE (-Vt/h), antisymmetric) and `dd/solve.py` adapter
   (`field_edge`, FieldMobilityWarning, refuses driving_force='qf' in Newton). Small, opt-in; d3 please glance.
