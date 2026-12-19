@@ -56,3 +56,13 @@ gate (flat band exact, gate charge = silicon charge to 1e-10).
 5. Judgment call (no source): the default cell that brackets an abrupt step in `lines_for_axis` is
    min(h_max, rule spacing just outside the step, 0.25 L_D of the heavier side) = 3.3 nm at 1e16/1e17. The doping
    rule alone sees N/|N'| -> 0 at a step and gives the 10 nm cap elsewhere. Override with `h_step=`.
+
+## Added after the first merge (10:15 UTC)
+- `tests/data/devsim/g2_pn_equilibrium_parity.json` + `test_poisson_devsim_golden_parity_mode`: same DEVSIM checks in
+  devsim_parity constants (psi drop 0.7748970449 V; node psi <= 1e-12 V on all levels and F11).
+- Berman-Kerr measured gate (BOARD item, claimed): `tests/test_mos_measured.py` (marker measured, T11) +
+  `tests/data/measured/berman_kerr_1974_fig4_27.csv`. Uses d5's `mos.quasi_static.mos_cv` (Brews HF) and
+  `mos.analytic.MOSStack`; skipped until d5 is on main. Run locally on main + build/d5-mos 742be88: 4 pass;
+  t_ox from the accumulation point 532.7 A, fitted V_FB -0.353 V, max |dC| 0.48 % of C_ox (gate 3 %), C_min
+  36.05 pF (measured 36.2-36.6), bias-corrected blind N_D within 2 % of 4.60e15. Matches the research prototype
+  (cv/proto/bk_compare.out: 0.49 %, -0.354 V, 36.05 pF, 4.588e15).
