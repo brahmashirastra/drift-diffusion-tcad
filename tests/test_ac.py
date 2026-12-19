@@ -351,3 +351,37 @@ def test_fixture_files_present():
     for f in ("ac_ssac_diode.json", "ac_mos.json"):
         d = json.load(open(DATA / "devsim" / f))
         assert d["constants_mode"] == "devsim_parity"
+
+
+# ------------------------------------------------------------------------------------------------ cross-module checks
+def test_ac_on_dd_solver_state():
+    """The production dc solver (dd.solve_bias_1d, D3) feeds the AC solve through the INTERFACE entry point ac_solve:
+    B5 capacitance within 1e-4 of DEVSIM (measured 1.2e-12), and the AC module's own dc_state equals D3's psi to
+    1e-12 V (measured 1e-16 V)."""
+    from drift_diffusion_tcad.ac.small_signal import ac_solve
+    from drift_diffusion_tcad.dd import solve_bias_1d
+    dev, c, fx = ssac_diode()
+    g = None
+    for V, ref in zip(fx["bias"], fx["C_F_cm2"]):
+        g = solve_bias_1d(dev, {"top": V}, c, guess=g)
+        a = ac_solve(g, dev, c, freqs=[1.0])
+        assert_rel(a.C[("top", "top")][0], ref, 1e-4, f"V={V}")
+        st = dc_state(dev, {"top": V}, c)[0]
+        assert np.max(np.abs(st.psi - g.state.psi)) <= 1e-12
+
+
+def test_mos_ac_matches_d5():
+    """mos_ac_cv (full AC at D5's equilibrium states) equals D5's quasi-static C_lf at f = 0 and 1e-8 Hz and D5's Brews
+    C_hf at 1 kHz within 1e-8 (measured 3e-10 and 3e-10), F12 stack."""
+    from drift_diffusion_tcad.ac.mos_ac import mos_ac_cv
+    from drift_diffusion_tcad.constants import get_constants
+    from drift_diffusion_tcad.mos.analytic import MOSStack
+    from drift_diffusion_tcad.mos.quasi_static import mos_cv
+    c, st = get_constants("codata2022"), MOSStack()
+    V = [-1.0, 0.0, 0.6, 1.315, 2.0, 3.0]
+    cv = mos_cv(st, V, c)
+    ac = mos_ac_cv(st, V, c, [0.0, 1e-8, 1e3], mobility=MU, lifetime=TAU)
+    assert cv.hf_mode == "brews"
+    assert_rel(ac.C[:, 0], cv.C_lf, 1e-8, "f=0")
+    assert_rel(ac.C[:, 1], cv.C_lf, 1e-8, "1e-8 Hz")
+    assert_rel(ac.C[:, 2], cv.C_hf, 1e-8, "1 kHz")
