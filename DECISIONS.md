@@ -1,0 +1,29 @@
+# DECISIONS (drift-diffusion-tcad)
+
+Design choices made while building v0.1 (Dec 19 overnight build). Each names its evidence. "Adé" marks choices she
+made; everything else is a default from research/1219/DEVICE-START-HERE.md sec. 4 or a build finding, open to her
+change. Physics choices without a default go to /mnt/project-files/device-build/DEFERRED.md.
+
+| id | decision | evidence / source |
+|---|---|---|
+| DD-01 | Package `drift-diffusion-tcad`, import `drift_diffusion_tcad`, layout of tcad-plan vol1 ch04 Fig. dd-tree | ch04 sec. Package tree |
+| DD-02 | Two frozen constants modes, `codata2022` (default) and `devsim_parity`; never mixed; fixtures carry their mode and a mismatch is refused | ch04 sec. Constants modes; SPEC conflict 12 (3 % current difference between modes) |
+| DD-03 | n_i locked at 1.0e10 cm^-3 in both modes; a Nc/Nv/Eg bundle that does not reproduce its printed n_i is refused | C-19; D0 guide (Sze bundle gives 1.066e10, +10.4 %) |
+| DD-04 | eps_Si 11.7 in codata mode (C-49 open: 11.7 vs 11.9) | DEVICE-START-HERE sec. 4 (Adé's open choice; every codata reference file uses 11.7) |
+| DD-05 | Contact densities by the stable (majority-first) form | D0 guide P4 (naive form gives 128 instead of 100 cm^-3 at -1e18) |
+| DD-06 | Dirichlet (contact) nodes eliminated from the unknowns | D0 guide P1 (unit Dirichlet rows change cond by 7.9x under scaling) |
+| DD-07 | Five-branch Bernoulli (seams 0.02, 37, 745); DEVSIM's double-precision dBdx not used as truth near 0 | D1 guide sec. 2 |
+| DD-08 | Damping: armijo default with positivity cap; bank_rose option with K starting at 0 and a row-scaled residual norm | SPEC D1; lead finding (plain-norm Bank-Rose stalls at t ~ 2e-23, NOTES-lead.md) |
+| DD-09 | Junction node gets the control-volume-averaged doping; carriers and doping lumped with the same quadrature | SPEC sec. 0 mesh rules; D2 guide |
+| DD-10 | Peak field reported as the Gauss-recovered field (order 2), not the largest face field (order 1) | D2 guide; verify list B |
+| DD-11 | Density unknowns scaled per node in Newton; stopping gate continuity residual <= 1e-12 of the largest flux term | solver-report finding 2; verify list B |
+| DD-12 | Terminal current = minority currents + recombination sum, not the contact-edge flux | D3 guide; verify list A |
+| DD-13 | Mobility from total doping N_D + N_A; charge from net doping | referee fix 6 |
+| DD-14 | `models=None`: codata -> Masetti + SRH (ModelSet()); devsim_parity -> DEVSIM simple physics (constant 400/200, SRH 1e-5) | DEVICE-START-HERE sec. 4; lead decision 10:17 (parity constants set already carries DEVSIM's mobility and lifetime) |
+| DD-15 | MOS gate boundary psi = V_G - phi_ms + psi_bulk; HF C-V default is Brews' fixed-inversion-charge rule | referee fix 1; cv-report s2.3 |
+| DD-16 | 2D Si/SiO2 interface edges use the arithmetic (half-face) permittivity | referee fix 9 |
+| DD-17 | Oxide charge from the recipe when the sidecar has it, else 1e10 cm^-2 (3e11 high case) | Adé, Dec 18 11:36 PM ("yes default") |
+| DD-18 | Handoff schema 1.2 = 1.1 + optional A1-A5 + `interface.h2_anneal`; reader refuses newer minor versions, keys on `dimension` | Adé, Dec 18 ("yes default"); verify list G |
+| DD-19 | BGN off in every v1.0 test; when on, only matched sets (Klaassen with 1.0e10, or Slotboom with its own n_i0) | referee fix 8; DEVICE-START-HERE sec. 4 |
+| DD-20 | Canali with the plain electric field (warning raised); quasi-Fermi driving force refused in Newton (lagged only) | D7 guide P1, P2 |
+| DD-21 | DEVSIM is never a runtime dependency; parity tests read stored JSON fixtures; tests/conftest sets DEVSIM_MATH_LIBS by default | brief; reviewer note |
