@@ -156,14 +156,14 @@ def _mos_case(name, tmp_path):
     def stretch(f):
         return np.interp(x_um / f, x_um, b, right=0.0) / f
     bg, prof, t = 1e15, b, t0
-    rules = {"oxide -6 %": dict(t=t0 * 0.94), "oxide +6 %": dict(t=t0 * 1.06),
-             "oxide +15 % (Massoud set past 65 nm)": dict(t=t0 * 1.15),
-             "profile depth x0.87 (range-table spread)": dict(prof=stretch(0.87)),
-             "background 0.8e15": dict(bg=0.8e15), "background 1.2e15": dict(bg=1.2e15),
-             "boron into growing oxide (Si dose 1.30e12)": dict(prof=seg["c_seg"], t=float(seg["t_ox_um"])),
-             "channel dose x0.9": dict(prof=0.9 * b), "10 nm oxide": dict(t=1e-2), "10 nm oxide -6 %": dict(t=0.94e-2),
-             "10 nm oxide +6 %": dict(t=1.06e-2), "10 nm, boron into oxide": dict(prof=seg["c_seg"], t=1e-2),
-             "10 nm, dose x0.9": dict(prof=0.9 * b, t=1e-2), "10 nm, depth x0.87": dict(prof=stretch(0.87), t=1e-2)}
+    rules = {"oxide -6 %": {"t": t0 * 0.94}, "oxide +6 %": {"t": t0 * 1.06},
+             "oxide +15 % (Massoud set past 65 nm)": {"t": t0 * 1.15},
+             "profile depth x0.87 (range-table spread)": {"prof": stretch(0.87)},
+             "background 0.8e15": {"bg": 0.8e15}, "background 1.2e15": {"bg": 1.2e15},
+             "boron into growing oxide (Si dose 1.30e12)": {"prof": seg["c_seg"], "t": float(seg["t_ox_um"])},
+             "channel dose x0.9": {"prof": 0.9 * b}, "10 nm oxide": {"t": 1e-2}, "10 nm oxide -6 %": {"t": 0.94e-2},
+             "10 nm oxide +6 %": {"t": 1.06e-2}, "10 nm, boron into oxide": {"prof": seg["c_seg"], "t": 1e-2},
+             "10 nm, dose x0.9": {"prof": 0.9 * b, "t": 1e-2}, "10 nm, depth x0.87": {"prof": stretch(0.87), "t": 1e-2}}
     r = rules.get(name, {})
     bg, prof, t = r.get("bg", bg), r.get("prof", prof), r.get("t", t)
     write_structure(tmp_path / "case", x_um, {"boron": prof}, background={"type": "p", "concentration_cm3": bg},
