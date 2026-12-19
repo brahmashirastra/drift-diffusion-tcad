@@ -128,7 +128,7 @@ def _infer_mode(name: str, meta: dict) -> str | None:
             return mode
     groups = meta.get("groups", {})
     key = name.split("_", 1)[1] if "_" in name else name
-    key = key[:-len("_slope")] if key.endswith("_slope") else key
+    key = key.removesuffix("_slope")
     if key in groups and "mode" in groups[key]:
         return _MODE_ALIASES[groups[key]["mode"]]
     for prefix, mode in _FILE_MODES.items():
@@ -155,7 +155,8 @@ def load_golden(name: str) -> GoldenTable:
         rows = [{c: _num(v) for c, v in zip(columns, rec)} for rec in reader if rec]
     meta_path = GOLDEN_DIR / f"{name.split('_')[0]}_meta.json"
     meta = json.loads(meta_path.read_text()) if meta_path.exists() else {}
-    return GoldenTable(name, path, first[len("# units:"):].strip(), columns, rows, _infer_mode(name, meta), meta)
+    mode = "per_row" if "mode" in columns else _infer_mode(name, meta)  # e.g. g2_conv holds both modes
+    return GoldenTable(name, path, first[len("# units:"):].strip(), columns, rows, mode, meta)
 
 
 def load_fixture(name: str, mode: str | None = None) -> dict:
@@ -223,7 +224,7 @@ class Comparison:
         excess = np.where(self.error == 0, 0.0, excess)
         return int(np.argmax(excess))
 
-    def check(self) -> "Comparison":
+    def check(self) -> Comparison:
         if not np.all(self.ok):
             i = self.worst
             key = f" at key {self.keys[i]!r}" if self.keys is not None else f" at row {i}"
@@ -275,9 +276,13 @@ def compare(table: GoldenTable | str, column: str, actual, *, unit: str, mode: s
     t = load_golden(table) if isinstance(table, str) else table
     if mode is not None:
         run_mode = _MODE_ALIASES.get(mode, mode)
-        if t.constants_mode is not None and t.constants_mode != run_mode:
+        if t.constants_mode not in (None, "per_row") and t.constants_mode != run_mode:
             raise ModeMismatchError(f"golden table {t.name} is mode {t.constants_mode!r}, run is {run_mode!r}")
     rows = t.select(where)
+    if mode is not None and t.constants_mode == "per_row":
+        bad = {r["mode"] for r in rows if _MODE_ALIASES.get(r["mode"]) != run_mode}
+        if bad:
+            raise ModeMismatchError(f"golden table {t.name}: rows of mode {sorted(bad)} selected, run is {run_mode!r}")
     keys = None
     if key is not None:
         at = np.atleast_1d(np.asarray(at, dtype=float))

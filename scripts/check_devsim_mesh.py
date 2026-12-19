@@ -9,9 +9,9 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
-import devsim as ds  # noqa: E402
+import devsim as ds
 
-from drift_diffusion_tcad.devsim_mesh import DIODE_LINES, mesh_points  # noqa: E402
+from drift_diffusion_tcad.devsim_mesh import DIODE_LINES, mesh_points
 
 _count = [0]
 
