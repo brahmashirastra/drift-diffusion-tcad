@@ -1,8 +1,11 @@
-"""Contacts end to end in the 1D drift-diffusion solver (SPEC.md "Added from the contacts ... runs": test_schottky_iv,
-test_surface_recombination; contacts-report.md sec. 3.2, 3.4, 3.6; dd/boundary.py).
+"""Boundary-aware 1D solver (dd/boundary.py): image-force lowering, circuit drives (current, series resistor, floating),
+and an independent second implementation of the Schottky and surface-recombination contacts (contacts-report.md
+sec. 3.2, 3.4, 3.6). The SPEC rows test_schottky_iv / test_surface_recombination for the main assembly are d3-diode's
+(tests/test_contacts_dd.py); the rows here check this implementation against the same references, so the two codes
+are tested to agree with each other through them.
 
 Rows and classes:
-- test_schottky_iv: n-Si 1e16, 3 um, phi_B 0.8 V, A** 110, mu 400/200, parity constants; expected values are the
+- test_boundary_schottky_iv: n-Si 1e16, 3 um, phi_B 0.8 V, A** 110, mu 400/200, parity constants; expected values are the
   exact thermionic-emission-diffusion formula (Sze-Ng eq. 81-82 by quadrature, own calc of the contacts run):
   +0.05 V 1.95681e-6, +0.20 V 7.35244e-4, +0.25 V 5.02268e-3, -1.0 V -3.48990e-7 A/cm^2; gate 1 % (the reference's
   depletion approximation is 0.3-0.6 % off); |J(0)| < 1e-12. Plus DEVSIM's own Robin-contact currents
@@ -11,7 +14,7 @@ Rows and classes:
   -1 V, with 1e-6 they differ by 4 % in reverse (NOTES-d5-mos.md).
 - test_schottky_image_force: Genius form (both barriers, holes mirrored), bias-only depletion field as in the
   contacts run: -1.0 V -1.13635e-6, +0.2 V 1.69018e-3 (TED with the lowered barrier), 1 %; zero bias < 1e-12.
-- test_surface_recombination: n+p diode (1e19 0.5 um / 1e16, 10.5 um), 0.4 V forward, back contact holes ohmic,
+- test_boundary_surface_recombination: n+p diode (1e19 0.5 um / 1e16, 10.5 um), 0.4 V forward, back contact holes ohmic,
   electrons S; |J(S) - J(ohmic back)| = 8.66968e-5, 7.92542e-5, 4.47103e-5, 8.34362e-6 A/cm^2 at S = 0, 1e3, 1e4,
   1e5 cm/s (finite-base formula, contacts sec. 3.4), 1 %; S -> infinity tends to the ohmic back contact.
 - test_current_drive_inverse: drive the current found at -0.5 V and recover -0.5 V to 1e-9 V (contacts sec. 3.6;
@@ -70,7 +73,7 @@ def diode():
 
 
 @pytest.mark.medium
-def test_schottky_iv(schottky_device):
+def test_boundary_schottky_iv(schottky_device):
     s = BoundarySolver(schottky_device, P, MS)
     assert abs(s.result().current["sch"]) < 1e-12
     ted = {0.05: 1.95681e-6, 0.20: 7.35244e-4, 0.25: 5.02268e-3, -1.0: -3.48990e-7}
@@ -96,7 +99,7 @@ def test_schottky_image_force(schottky_device):
 
 
 @pytest.mark.medium
-def test_surface_recombination(diode):
+def test_boundary_surface_recombination(diode):
     x, Nd, Na = diode
     N = len(x)
 

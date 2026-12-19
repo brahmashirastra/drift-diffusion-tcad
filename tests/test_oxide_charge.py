@@ -7,11 +7,12 @@ with level count), test_donor_acceptor_stretch (T4: 1e-6 V on the stretch), test
 test_ideal_limit (T6, V_T 1.3150 within 1e-4 V), test_charge_units_refused (T8), defaults from the recipe (T8/T1).
 Expected values: Gauss law (own derivation in each test), traps-report sec. 4 tables.
 
-SPEC notes (also in NOTES-d5-mos.md): SPEC's "-193.2 mV at psi_s = 0" and "+193.4 at 2 phi_F" are DEVSIM-run numbers
-with parity constants (q 1.6e-19, eps0 8.85e-14); in codata2022 mode the exact Fermi integral gives -/+193.286 mV
-(linear formula q D psi/C_ox: 193.335; the Fermi tail at the band edges removes 0.05 mV). SPEC's "4 levels off by
-> 10 mV" depends on where the 4 levels sit: midpoint levels are off by 2.6 mV, so the row is tested as "20 levels
-within 0.1 mV and 4 levels clearly worse".
+SPEC notes (also in NOTES-d5-mos.md): the traps run's DEVSIM table (traps/scripts/dv_moscap_it.out, parity constants,
+psi_s = 0, 0.2, 0.5, 0.8 V) is reproduced here to <= 0.1 mV with 4 and with 20 midpoint levels (test_dit_devsim_table).
+DEVSIM's own value at psi_s = 0 is -193.36 mV; the SPEC's "-193.2" matches neither DEVSIM nor any formula (the linear
+form gives -193.42 in parity, -193.335 in codata mode), so the row is tested against DEVSIM's printed -193.36 and
+the exact Fermi integral. The "4 levels off by > 10 mV" holds at psi_s = 0.2 V (23 mV in DEVSIM and here), not at
+psi_s = 0 or 2 phi_F (2-3 mV).
 """
 import math
 from dataclasses import replace
@@ -99,14 +100,32 @@ def test_dit_uniform():
 
 
 def test_dit_quadrature():
-    exact = -_exact_uniform_qit(PHIF, 1e12, C.Vt, C.q) / CF["C_ox"]
-    err = {}
-    for nl in (4, 20, 200):
+    for ps in (0.2, 2 * PHIF):
+        exact = -_exact_uniform_qit(ps - PHIF, 1e12, C.Vt, C.q) / CF["C_ox"]
+        err = {}
+        for nl in (4, 20, 200):
+            st = replace(ST, Dit=dit_const(1e12, nl))
+            err[nl] = abs(float(gate_voltage(ps, st, C) - gate_voltage(ps, ST, C)) - exact)
+        assert err[20] <= 1e-4
+        assert err[200] < err[20] < err[4]
+        if ps == 0.2:
+            assert err[4] > 10e-3          # SPEC "4 levels off by > 10 mV" (23 mV here and in DEVSIM)
+
+
+def test_dit_devsim_table():
+    """Traps run DEVSIM 2.13.0 table (parity constants, D_it 1e12 uniform, midpoint levels): dV_G (V) at
+    psi_s = 0, 0.2, 0.5, 0.8 V. 20 levels: 0.1 mV. 4 levels: 0.5 mV, because DEVSIM's table interpolates its 50 mV
+    gate sweep linearly and the 4-level curve bends sharply within 2 kT of a level (measured 0.21 mV at 0.8 V, where a
+    level sits 37 meV above the Fermi level; 0.02-0.07 mV at the other points)."""
+    cfp = closed_forms(ST, P)
+    devsim = {4: [-0.19118, -0.12355, 0.01284, 0.15488], 20: [-0.19336, -0.10072, 0.03837, 0.17738]}
+    for nl, vals in devsim.items():
         st = replace(ST, Dit=dit_const(1e12, nl))
-        err[nl] = abs(float(gate_voltage(2 * PHIF, st, C) - gate_voltage(2 * PHIF, ST, C)) - exact)
-    assert err[20] <= 1e-4
-    assert err[4] > 10 * err[20] and err[4] > 1e-3
-    assert err[200] < err[20]
+        for ps, e in zip((0.0, 0.2, 0.5, 0.8), vals):
+            tol = 1e-4 if nl == 20 else 5e-4
+            assert abs(float(gate_voltage(ps, st, P) - gate_voltage(ps, ST, P)) - e) <= tol, (nl, ps)
+    # Q_f 5e11 row: -0.231783 V analytic, DEVSIM -0.23163 .. -0.23182
+    assert abs(closed_forms(MOSStack(Qf=5e11), P)["V_FB"] - cfp["V_FB"] + 0.231783) <= 1e-6
 
 
 def test_donor_acceptor_stretch():

@@ -41,7 +41,7 @@ balance, n-type mirror (1e-10), closed forms vs SymPy/mpmath derivation (1e-12).
    checks the exact 50-digit value at 1e-14 and the quoted ones at 2e-10.
 4. `test_mos_devsim_lf_parity` says "456-node mesh": the golden base node set has 455 nodes (both ends included).
 
-## Round 2 (10:40 UTC): contacts end to end, ready to merge
+## Round 2 (10:20 UTC): contacts end to end, ready to merge
 - `dd/boundary.py` (new, mine; no edit to d3's files): `BoundaryDDSystem1D(DDSystem1D)` keeps a Robin contact node's
   three unknowns, replaces its Poisson row by the fixed value and adds the surface terms (-S_n (n - n0) on the electron
   row, +S_p (p - p0) on the hole row, at either end; derivation: node balance with Jn(0)/q = v_R (n - n0) leaving at
@@ -50,7 +50,7 @@ balance, n-type mirror (1e-10), closed forms vs SymPy/mpmath derivation (1e-12).
   V_c, log-damped, absolute stop in volts, start from a voltage solution).
 - Terminal current: Schottky from its surface fluxes; otherwise the minority-current form with the recombination sum
   over interior nodes only (a Robin end node's own R V cancels; derivation in the module docstring).
-- Tests `tests/test_contacts_dd.py`: test_schottky_iv (TED 0.3-0.6 %, DEVSIM 2e-3 on a different mesh; 2e-6 on a
+- Tests `tests/test_contact_drives.py` (renamed 10:30 so it does not clash with d3-diode's test_contacts_dd.py; d3 owns the SPEC rows test_schottky_iv and test_surface_recombination on the main assembly, which uses my physics.contacts blocks): test_boundary_schottky_iv (TED 0.3-0.6 %, DEVSIM 2e-3 on a different mesh; 2e-6 on a
   finer one), test_schottky_image_force (-1 V 0.02 %, +0.2 V 0.97 % against TED with the lowered barrier; same as
   DEVSIM's 1.0 %), test_surface_recombination (0.3-0.6 %, S -> inf = ohmic to 1e-5), test_current_drive_inverse
   (-0.5 V recovered to 2e-16 V; series R Kirchhoff exact; DEVSIM V_c -0.5175753 matched to 1e-7 V; floating 0 V),
@@ -63,3 +63,16 @@ balance, n-type mirror (1e-10), closed forms vs SymPy/mpmath derivation (1e-12).
   a lagged node-field version is not coded (no reference number for it).
 - Environment: `h5py` must be installed for test_structure_reader (not mine; 51 failures without it).
 - Berman-Kerr measured gate (BOARD unowned): next.
+
+## Round 3 (10:32 UTC)
+- Overlap found late (my fault, I had not re-read BOARD): d3-diode put Schottky/SRV into the main assembly (using my
+  physics.contacts blocks) and d2-poisson wrote tests/test_mos_measured.py (Berman-Kerr) on my mos_cv. I dropped my own
+  Berman-Kerr test (d2's covers the same two gates; mine gave the same numbers: 0.49 % at V_FB -0.354 V, blind N_D 4.59e15)
+  and renamed my DD contact tests to tests/test_contact_drives.py. What only my dd/boundary.py adds: image-force
+  lowering (Genius form) and circuit drives (current, resistor, floating). Two independent Schottky/SRV codes now agree
+  with the same references (d3 also found the DEVSIM tau 1e-5 issue independently).
+- Reviewer R4-3 (test_dit_uniform at psi_s = 0, SPEC -193.2 mV): DEVSIM's own printed value there is -193.36 mV
+  (traps/scripts/dv_moscap_it.out, NL = 20). Our midpoint levels reproduce DEVSIM's whole table (psi_s 0, 0.2, 0.5,
+  0.8 V; 4 and 20 levels) to 0.02-0.07 mV (0.21 mV at one 4-level point, DEVSIM's 50 mV interpolation): new
+  test_dit_devsim_table. -193.2 matches no source or formula, so it is not used as a target. The SPEC's "4 levels off
+  by > 10 mV" holds at psi_s = 0.2 V (23 mV in DEVSIM and here) and is now tested there.
