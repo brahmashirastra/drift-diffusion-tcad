@@ -11,6 +11,8 @@ extrapolated value (tests/data/golden/g3_b1_const.csv, g3_b1_auger.csv; research
                                   fails T9a against DEVSIM's own-grid numbers (documents why C2 needs two classes)
   test_b1_auger_parity            Dziewior-Schmid Auger on DEVSIM's nodes vs g3_b1_auger I_top_mesh1, T9a
 """
+import itertools
+
 import numpy as np
 import pytest
 from golden import compare, load_golden
@@ -30,7 +32,7 @@ B1 = load_golden("g3_b1_const")
 def subdivide(xs, m):
     """golden_common.subdivide: split every interval into m equal parts, keep every original node."""
     out = []
-    for a, b in zip(xs[:-1], xs[1:]):
+    for a, b in itertools.pairwise(xs):
         for j in range(m):
             out.append(a + (b - a) * j / m)
     out.append(xs[-1])
