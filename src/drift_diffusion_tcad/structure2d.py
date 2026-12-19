@@ -121,3 +121,75 @@ class Result2D:
     gauss_scale: float = 0.0              # sum |rho A| + sum |Q_c| for relative checks
     current: dict = field(default_factory=dict)   # drift-diffusion: {contact: A/cm, from contact into device}
     bias: dict = field(default_factory=dict)
+
+
+def device2d_from_structure(st, mesh: Mesh2D | None = None, contacts=(), gate: bool | None = None, n_oxide: int = 5,
+                            Qf=None, check_xj: bool = True, sidecar_rtol: float = 1e-3) -> Device2D:
+    """Build a Device2D from a 2D structure file (io.structure_reader.Structure, dimension 2; duck-typed).
+
+    The file's axes are kept (x lateral, y depth >= 0, fields [n_y, n_x]); the device arrays are [x, y]. Without
+    ``mesh`` the file's own lines are used, plus ``n_oxide`` uniform SiO2 cells from y = -t_ox to 0 when ``gate`` (default:
+    the file has an oxide). A given ``mesh`` must carry silicon for y >= 0 (and its own oxide or void above).
+    Donors and acceptors are remapped separately (mesh.remap2d.remap_doping_2d): (a) double-integral dose kept to
+    1e-12 when the spans agree, (b) each species' sidecar 'maximum over x of the depth integral' recomputed from the
+    file's arrays within ``sidecar_rtol``; junction depths of shared columns within one local cell (``check_xj``).
+    ``contacts``: Contact2D objects, or {name: dict(x=..., y=..., xlo=..., xhi=..., ylo=..., yhi=..., kind=...,
+    phi_mi=...)} resolved on mesh lines. ``Qf``: None -> the file's interface default when there is a gate (else 0),
+    "high" -> its high case, or a number (cm^-2). Provenance in ``device.provenance``.
+    """
+    from .mesh.remap2d import check_dose_2d, depth_dose, remap_2d, remap_doping_2d
+
+    if getattr(st, "dimension", None) != 2:
+        raise RefusalError("device2d_from_structure needs a 2D structure (dimension 2)")
+    xs, ys = np.asarray(st.x, float), np.asarray(st.y, float)
+    t_ox = float(getattr(st, "t_ox", 0.0) or 0.0)
+    if gate is None:
+        gate = t_ox > 0
+    if gate and not t_ox > 0:
+        raise RefusalError("a gate needs an oxide, but the file's oxide thickness is 0")
+    if mesh is None:
+        yall = np.r_[np.linspace(-t_ox, 0.0, n_oxide + 1)[:-1], ys] if gate else ys
+        mesh = Mesh2D(xs, yall)
+        if gate:
+            mesh.set_material("SiO2", yhi=0.0)
+    jsi = np.nonzero(mesh.y >= -1e-15 * max(1.0, abs(mesh.y).max()))[0]
+    if jsi.size < 2 or abs(mesh.y[jsi[0]]) > 1e-12 * max(1e-4, abs(mesh.y).max()):
+        raise RefusalError("device mesh needs a line at y = 0 (Si/SiO2 interface) and silicon below it")
+    if not np.all(mesh.material[:, jsi[:-1]] == "Si"):
+        raise RefusalError("device mesh cells at y >= 0 must be silicon")
+    sub = Mesh2D(mesh.x, mesh.y[jsi])
+    nd, na, info = remap_doping_2d(sub, xs, ys, st.donors, st.acceptors, layout="yx", check_xj=check_xj)
+    for name, arr in getattr(st, "species", {}).items():
+        if name in getattr(st, "doses", {}):
+            moved = remap_2d(arr, xs, ys, sub.x, sub.y)
+            info[f"sidecar_{name}"] = check_dose_2d(arr, xs, ys, moved, sub.x, sub.y, sidecar_dose=st.doses[name],
+                                                    sidecar_rtol=sidecar_rtol, layout="yx", rtol=1e-12)
+            info[f"sidecar_{name}"]["max_depth_dose_file"] = float(np.max(depth_dose(arr, xs, ys, "yx")))
+    Nd = np.zeros(mesh.shape)
+    Na = np.zeros(mesh.shape)
+    Nd[:, jsi], Na[:, jsi] = nd, na
+    cts = []
+    items = contacts.items() if isinstance(contacts, dict) else [(None, c) for c in contacts]
+    for name, spec in items:
+        if isinstance(spec, Contact2D):
+            cts.append(spec)
+            continue
+        spec = dict(spec)
+        kind, phi = spec.pop("kind", "ohmic"), spec.pop("phi_mi", 0.0)
+        cts.append(Contact2D(name, mesh.nodes_where(**spec), kind, phi))
+    qrule = "no gate"
+    if Qf is None or Qf == "high":
+        qi = st.oxide_charge() if hasattr(st, "oxide_charge") else {"Qf": 0.0, "Qf_high": 0.0, "rule": "none"}
+        qf = (qi["Qf_high"] if Qf == "high" else qi["Qf"]) if gate else 0.0
+        qrule = qi.get("rule", "") if gate else "no gate"
+    else:
+        qf = float(Qf)
+        qrule = "given"
+        if not np.isfinite(qf):
+            raise RefusalError("Qf must be finite (cm^-2)")
+    dom = getattr(st, "dominant_dopant", lambda k: None)
+    dev = Device2D(mesh, Nd, Na, cts, Qf=qf, dopant_n=dom("n") or "phosphorus", dopant_p=dom("p") or "boron")
+    dev.provenance = dict(getattr(st, "provenance", {}), remap=info, Qf_cm2=qf, Qf_rule=qrule,
+                          axes="x lateral, y depth (file axes); device arrays [x, y]",
+                          reader_warnings=list(getattr(st, "warnings", [])))
+    return dev
