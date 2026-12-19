@@ -68,3 +68,8 @@ Not mine: test_ct_mobility, test_masetti_*, test_mobility_*, test_srh_zero_at_eq
   image force via DDSystem1D(image_force=True) / flux_params_at (Genius form, n-type only). d5's tests kept as
   tests/test_contacts_drives.py (all 6 pass unchanged on the native path); mine stay tests/test_contacts_dd.py.
   One implementation of the boundary rows now, so they cannot disagree.
+- 10:50 One-contact devices / insulating (symmetry) edges: a device end without a contact is a zero-flux,
+  zero-field edge (box method, no extra rows); equilibrium Poisson and the terminal current handle it.
+  tests/test_symmetry_edge.py = SPEC D3c test_symmetry_edge: n+ n n+ with generation 1e20 cm^-3/s, full vs half
+  with the centre as an insulating edge: psi 4e-15 V, n and p 1e-15 relative. (An n+ p n+ mirror would leave the
+  p region floating under generation, a much harder and different problem, so the n+ n n+ form is used.)

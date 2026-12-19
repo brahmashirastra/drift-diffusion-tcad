@@ -122,17 +122,19 @@ def equilibrium_state(system, tol=1e-14, max_iter=200):
     g = system.g
     N = system.N
     u = np.arcsinh(system.C / (2.0 * ni))
-    first, last = system.contact_nodes()
-    if first != 0 or last != N - 1 or len(system.device.contacts) != 2:
-        raise RefusalError("1D drift-diffusion expects two contacts, on the first and last node")
-    u[[0, -1]] = ufix[[0, -1]]
+    cn = sorted(c.node for c in system.device.contacts)
+    if any(k not in (0, N - 1) for k in cn):
+        raise RefusalError("1D drift-diffusion contacts sit on the first or last node")
+    u[cn] = ufix[cn]
+    a = 1 if 0 in cn else 0            # free range [a, b]; an end without a contact is a zero-field edge
+    b = N - 2 if (N - 1) in cn else N - 1
 
     def res(uu):
         F = np.zeros(N)
         d = np.diff(uu)
         F[:-1] += g * d
         F[1:] -= g * d
-        return (F + ni * system.vol * (np.exp(-uu) - np.exp(uu)) + system.Cvol)[1:-1]
+        return (F + ni * system.vol * (np.exp(-uu) - np.exp(uu)) + system.Cvol)[a:b + 1]
 
     for _ in range(max_iter):
         F = res(u)
@@ -140,20 +142,21 @@ def equilibrium_state(system, tol=1e-14, max_iter=200):
         dd = dg.copy()
         dd[:-1] -= g
         dd[1:] -= g
-        ab = np.zeros((3, N - 2))
-        ab[0, 1:] = g[1:-1]
-        ab[1] = dd[1:-1]
-        ab[2, :-1] = g[1:-1]
+        m = b - a + 1
+        ab = np.zeros((3, m))
+        ab[0, 1:] = g[a:b]
+        ab[1] = dd[a:b + 1]
+        ab[2, :-1] = g[a:b]
         du = solve_banded((1, 1), ab, -F)
         t = 1.0
         f0 = np.linalg.norm(F)
         while t > 2.0**-30:
             ut = u.copy()
-            ut[1:-1] += t * du
+            ut[a:b + 1] += t * du
             if np.linalg.norm(res(ut)) <= (1 - 1e-4 * t) * f0:
                 break
             t /= 2
-        u[1:-1] += t * du
+        u[a:b + 1] += t * du
         if np.abs(t * du).max() < tol:
             break
     else:

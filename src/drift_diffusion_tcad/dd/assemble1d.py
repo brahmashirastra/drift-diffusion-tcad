@@ -60,8 +60,10 @@ class DDSystem1D:
         mesh = device.mesh
         if np.any(mesh.material != "Si"):
             raise RefusalError("the 1D drift-diffusion solver takes an all-silicon mesh (oxide is D5)")
-        if len(device.contacts) < 2:
-            raise RefusalError("drift-diffusion needs at least two contacts")
+        if len(device.contacts) < 1:
+            raise RefusalError("drift-diffusion needs at least one contact")
+        if len({c.node for c in device.contacts}) != len(device.contacts):
+            raise RefusalError("two contacts on one node")
         for c in device.contacts:
             if c.kind not in ("ohmic", "schottky"):
                 raise RefusalError(f"contact {c.name!r}: kind {c.kind!r} not supported in drift-diffusion")
@@ -137,7 +139,9 @@ class DDSystem1D:
         return prm
 
     def contact_nodes(self):
-        """(first, last) contact node indices (sorted)."""
+        """(first, last) contact node indices (sorted; equal for a one-contact device). A device end without a
+        contact is an insulating / symmetry edge: zero carrier flux and zero normal field, which the box method
+        gives with no extra code (contacts-report sec. 3.5)."""
         nodes = sorted(c.node for c in self.device.contacts)
         return nodes[0], nodes[-1]
 
