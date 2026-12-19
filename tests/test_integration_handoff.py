@@ -142,3 +142,87 @@ def test_integration_mos_vt_boron_in_oxide(tmp_path):
                     schema_version="1.2", dose_checks={"boron": chk})
     vt, _ = _mos_vt(read_structure(tmp_path / "seg"), 10e-7)
     assert abs(vt - MOS["10 nm, boron into oxide"]["V_T_V"]) <= 1e-9
+
+
+def _mos_case(name, tmp_path):
+    """Rebuild one row of devsim_mos_from_file.py's cases as a structure file (profile on chan_B's nodes)."""
+    side = json.loads((DATA / "chan_B.json").read_text())
+    s0 = read_structure(DATA / "chan_B")
+    x_um = s0.x * 1e4
+    b = s0.species["boron"]
+    seg = np.load(DATA / "seg_profile.npz")
+    t0 = s0.t_ox * 1e4
+
+    def stretch(f):
+        return np.interp(x_um / f, x_um, b, right=0.0) / f
+    bg, prof, t = 1e15, b, t0
+    rules = {"oxide -6 %": dict(t=t0 * 0.94), "oxide +6 %": dict(t=t0 * 1.06),
+             "oxide +15 % (Massoud set past 65 nm)": dict(t=t0 * 1.15),
+             "profile depth x0.87 (range-table spread)": dict(prof=stretch(0.87)),
+             "background 0.8e15": dict(bg=0.8e15), "background 1.2e15": dict(bg=1.2e15),
+             "boron into growing oxide (Si dose 1.30e12)": dict(prof=seg["c_seg"], t=float(seg["t_ox_um"])),
+             "channel dose x0.9": dict(prof=0.9 * b), "10 nm oxide": dict(t=1e-2), "10 nm oxide -6 %": dict(t=0.94e-2),
+             "10 nm oxide +6 %": dict(t=1.06e-2), "10 nm, boron into oxide": dict(prof=seg["c_seg"], t=1e-2),
+             "10 nm, dose x0.9": dict(prof=0.9 * b, t=1e-2), "10 nm, depth x0.87": dict(prof=stretch(0.87), t=1e-2)}
+    r = rules.get(name, {})
+    bg, prof, t = r.get("bg", bg), r.get("prof", prof), r.get("t", t)
+    write_structure(tmp_path / "case", x_um, {"boron": prof}, background={"type": "p", "concentration_cm3": bg},
+                    oxide_thickness_um=t, schema_version="1.2", producer=side["producer"])
+    return read_structure(tmp_path / "case"), t * 1e-4
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize("name", list(MOS))
+def test_integration_mos_sensitivity_rows_vs_devsim(name, tmp_path):
+    """Every row of the handoff run's MOS sensitivity table (oxide +-6 % / +15 %, depth x0.87, background +-20 %,
+    dose x0.9, boron into oxide, 10 nm gate), rebuilt through structure files: V_T within 1e-9 V of DEVSIM."""
+    s, tox = _mos_case(name, tmp_path)
+    vt, _ = _mos_vt(s, tox)
+    assert abs(vt - MOS[name]["V_T_V"]) <= 1e-9, (name, vt, MOS[name]["V_T_V"])
+
+
+def _diode_case(name, tmp_path):
+    """One row of devsim_diode_from_file.py's cases as a structure file (profile on diode_B30k's nodes)."""
+    s0 = read_structure(DATA / "diode_B30k")
+    x_um = s0.x * 1e4
+    b = s0.species["boron"]
+
+    def stretch(f):
+        return np.interp(x_um / f, x_um, b, right=0.0) / f
+    prof = {"depth x0.85": stretch(0.85), "depth x1.10": stretch(1.10), "dose x0.9": 0.9 * b,
+            "dose x1.1": 1.1 * b}.get(name, b)
+    bg = {"background 0.8e16": 0.8e16, "background 1.2e16": 1.2e16}.get(name, 1e16)
+    write_structure(tmp_path / "case", x_um, {"boron": prof}, background={"type": "n", "concentration_cm3": bg},
+                    schema_version="1.2")
+    return read_structure(tmp_path / "case")
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize("name", list(DEVSIM))
+def test_integration_diode_rows_vs_devsim_same_mesh(name, tmp_path):
+    """Every row of the handoff run's diode table on DEVSIM's own node set (mesh lines 0 / 0.6 um at 2 nm, 2 um at
+    20 nm, rebuilt by devsim_mesh.mesh_points): potential drop 1e-12 V; J(0.5 V) T9a 1e-9 (measured 9e-14);
+    x_j T6; C_j (the script's p-side charge, CODATA q, central difference 0.01 V) relative 1e-6."""
+    from drift_diffusion_tcad.devsim_mesh import mesh_points
+    s = _diode_case(name, tmp_path)
+    dev = s.to_device1d(Mesh1D(mesh_points([(0.0, 2e-7), (0.6e-4, 2e-7), (2e-4, 2e-6)])))
+    ref = DEVSIM[name]
+    c = get_constants("devsim_parity")
+    r0 = solve_bias_1d(dev, {"top": 0.0, "bottom": 0.0}, c)
+    assert abs((r0.state.psi[-1] - r0.state.psi[0]) - ref["Vbi_V"]) <= 1e-12
+    xn = dev.mesh.x
+    net = np.interp(xn, s.x, s.net_doping)
+    k = np.nonzero(np.diff(np.sign(net)))[0][0]
+    xj = xn[k] - net[k] * (xn[k + 1] - xn[k]) / (net[k + 1] - net[k])
+    assert abs(xj * 1e7 / ref["xj_nm"] - 1) <= 1e-10
+    k0 = np.nonzero(np.diff(np.sign(s.net_doping)))[0][0]
+    cut = s.x[k0]
+    caps = []
+    for v in (0.0, -2.0):
+        qa = _pside_charge(solve_bias_1d(dev, {"top": v - 0.01, "bottom": 0.0}, c), dev, cut)
+        qb = _pside_charge(solve_bias_1d(dev, {"top": v + 0.01, "bottom": 0.0}, c), dev, cut)
+        caps.append(abs(qb - qa) / 0.02 * 1e9)
+    assert abs(caps[0] / ref["C0_nF_cm2"] - 1) <= 1e-6, (caps[0], ref["C0_nF_cm2"])
+    assert abs(caps[1] / ref["Cm2V_nF_cm2"] - 1) <= 1e-6, (caps[1], ref["Cm2V_nF_cm2"])
+    r = solve_bias_1d(dev, {"top": 0.5, "bottom": 0.0}, c)
+    assert abs(r.current["top"] / ref["I05_A_cm2"] - 1) <= 1e-9
