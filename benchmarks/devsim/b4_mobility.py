@@ -55,7 +55,7 @@ sp.SetSiliconParameters(dev, reg, TK)
 for t in ('taun', 'taup'):
     ds.set_parameter(device=dev, region=reg, name=t, value=1e-8)
 if case == 'diode':
-    floor = '+1' if mob == 'klaassen' else ''   # Klaassen.py divides by Donors and Acceptors: 1 cm^-3 floor
+    floor = '+1' if mob.startswith('klaassen') else ''   # Klaassen.py divides by Donors and Acceptors: 1 cm^-3 floor
     NA_TOP = float(os.environ.get('NA_TOP', '1e18'))   # asymmetric doping for the narrowing test
     ND_BOT = float(os.environ.get('ND_BOT', '1e18'))
     CreateNodeModel(dev, reg, 'Acceptors', f'{NA_TOP:.6e}*step(0.5e-5-x)' + floor)
@@ -89,7 +89,7 @@ def masetti_str(sym, s):
     return (f"({c['mu0']} + ({c['mumax']}-{c['mu0']})/(1+pow({sym}/{c['Cr']},{c['alpha']}))"
             f" - {c['mu1']}/(1+pow({c['Cs']}/{sym},{c['beta']})))")
 
-if mob == 'klaassen':
+if mob in ('klaassen', 'klaassen_canaliE'):
     pass   # built after the carrier solutions exist (below)
 elif mob == 'const':
     CreateEdgeModel(dev, reg, 'muLn', 'mu_n'); CreateEdgeModel(dev, reg, 'muLp', 'mu_p')
@@ -100,7 +100,7 @@ bn, vsn = mr.canali_set('n', setname); bp, vsp = mr.canali_set('p', setname)
 E0 = float(__import__("os").environ.get("E0", "1.0"))  # V/cm regulariser: |F| -> sqrt(F^2+E0^2); keeps d/dF finite at F=0 (needed when beta<1, T<257 K)
 if mob in ('const', 'masetti', 'klaassen'):
     fn = fp = None
-elif mob == 'canaliE':
+elif mob in ('canaliE', 'klaassen_canaliE'):
     fn = fp = f"pow(pow((Potential@n0-Potential@n1)*EdgeInverseLength,2)+{E0}^2,0.5)"
 elif mob == 'canaliF':
     phin = "(Potential@{0} - V_t*log(Electrons@{0}/n_i))"
@@ -153,6 +153,12 @@ if mob == 'klaassen':
     Set_Mobility_Parameters(dev, reg)
     Klaassen_Mobility(dev, reg)   # node models, geometric-mean edge models mu_bulk_e, mu_bulk_h (+ derivatives)
     mun, mup = 'mu_bulk_e', 'mu_bulk_h'
+elif mob == 'klaassen_canaliE':   # Canali (plain edge field) on top of DEVSIM's Klaassen edge mobility
+    from devsim.python_packages.Klaassen import Set_Mobility_Parameters, Klaassen_Mobility
+    Set_Mobility_Parameters(dev, reg)
+    Klaassen_Mobility(dev, reg)
+    mun = layered('mun_e', 'mu_bulk_e', fn, bn, vsn, ('Potential', 'Electrons', 'Holes'))
+    mup = layered('mup_e', 'mu_bulk_h', fp, bp, vsp, ('Potential', 'Electrons', 'Holes'))
 else:
     mun = layered('mun_e', 'muLn', fn, bn, vsn, ('Potential', 'Electrons'))
     mup = layered('mup_e', 'muLp', fp, bp, vsp, ('Potential', 'Holes'))
