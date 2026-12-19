@@ -86,13 +86,15 @@ def resolve_models(models, consts, device):
     """Return (recombination, mobility, provenance) objects for the assembly.
 
     models: a physics.models.ModelSet (None -> ModelSet(): Masetti with named dopants, SRH with consts.tau or
-    DEVSIM's 1e-5 s, the INTERFACE.md defaults), or a tuple (recombination, mobility) of duck-typed objects with
+    DEVSIM's 1e-5 s, the INTERFACE.md defaults; in devsim_parity mode None -> constant mobility as DEVSIM), or a tuple (recombination, mobility) of duck-typed objects with
     ``rate(n, p, ni)`` and ``edge(Nd_e, Na_e)``. Models the 1D drift-diffusion assembly does not carry yet are
     refused (Klaassen, BGN, Fermi-Dirac); Canali field mobility is coupled in Newton (D7).
     """
     if models is None:
         from ..physics.models import ModelSet
-        models = ModelSet()
+        # devsim_parity mode means DEVSIM's simple_physics set: constant mobility (consts.mu_n/mu_p) and SRH with
+        # consts.tau; codata2022 takes the INTERFACE.md v1.0 default (Masetti, dopants named).
+        models = ModelSet(mobility="constant") if consts.mode == "devsim_parity" else ModelSet()
     if isinstance(models, tuple):
         rec, mob = models
         return rec, mob, {"mobility_model": type(mob).__name__, "recombination": repr(rec)}

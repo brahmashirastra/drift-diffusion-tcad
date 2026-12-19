@@ -46,3 +46,5 @@ Not mine: test_ct_mobility, test_masetti_*, test_mobility_*, test_srh_zero_at_eq
   -5.9, -9.0 % against one-sigma 8.2, 8.0, 11.5, 11.7, 23.3 %: all inside one sigma, as data-report F1 found with DEVSIM.
   Note: data-report's DEVSIM column is 0.9-2.3 % off my values and off the analytic current (DEVSIM run used ps = 2 um
   in the base and contact-edge currents); my mesh is converged (2e-7 and 1e-7 junction spacing give identical digits).
+- 10:20 models=None: codata2022 -> ModelSet() (Masetti, INTERFACE sec. 5 default); devsim_parity -> ModelSet(mobility=
+  "constant") so "parity mode" means DEVSIM's simple_physics set (d9's integration test relies on that). Merged main.
