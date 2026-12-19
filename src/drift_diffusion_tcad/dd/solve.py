@@ -86,15 +86,14 @@ def resolve_models(models, consts, device):
     """Return (recombination, mobility, provenance) objects for the assembly.
 
     models: a physics.models.ModelSet (None -> ModelSet(): Masetti with named dopants, SRH with consts.tau or
-    DEVSIM's 1e-5 s, the INTERFACE.md defaults), or a tuple (recombination, mobility) of duck-typed objects with
+    DEVSIM's 1e-5 s, the INTERFACE.md defaults; in devsim_parity mode None -> constant mobility as DEVSIM), or a tuple (recombination, mobility) of duck-typed objects with
     ``rate(n, p, ni)`` and ``edge(Nd_e, Na_e)``. Models the 1D drift-diffusion assembly does not carry yet are
     refused (Klaassen, BGN, Fermi-Dirac); Canali field mobility is coupled in Newton (D7).
     """
     if models is None:
-        # lead decision (INTERFACE sec. 5, 10:20): the devsim_parity constants set carries DEVSIM's simple physics
-        # (constant mobility 400/200, SRH tau 1e-5), so with no ModelSet a parity run uses exactly that; codata
-        # runs default to Masetti with named dopants (DEVICE-START-HERE sec. 4).
         from ..physics.models import ModelSet
+        # devsim_parity mode means DEVSIM's simple_physics set: constant mobility (consts.mu_n/mu_p) and SRH with
+        # consts.tau; codata2022 takes the INTERFACE.md v1.0 default (Masetti, dopants named).
         models = ModelSet(mobility="constant") if consts.mode == "devsim_parity" else ModelSet()
     if isinstance(models, tuple):
         rec, mob = models
@@ -123,10 +122,10 @@ def equilibrium_state(system, tol=1e-14, max_iter=200):
     g = system.g
     N = system.N
     u = np.arcsinh(system.C / (2.0 * ni))
-    u[system.fixed] = ufix[system.fixed]
-    fr = system.free
-    if not np.all(fr == np.arange(1, N - 1)):
-        raise RefusalError("1D drift-diffusion expects contacts on the first and last node only")
+    first, last = system.contact_nodes()
+    if first != 0 or last != N - 1 or len(system.device.contacts) != 2:
+        raise RefusalError("1D drift-diffusion expects two contacts, on the first and last node")
+    u[[0, -1]] = ufix[[0, -1]]
 
     def res(uu):
         F = np.zeros(N)
