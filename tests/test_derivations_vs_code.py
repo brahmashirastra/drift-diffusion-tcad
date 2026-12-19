@@ -206,3 +206,13 @@ def test_device_mobility_uses_total_doping():
     mu_n = mobility(ModelSet(mobility="masetti"), dev, c, "n")
     assert_rel(mu_p, dv.masetti(1.5e18, "boron"), 1e-12, "holes from total")
     assert_rel(mu_n, dv.masetti(1.5e18, "phosphorus"), 1e-12, "electrons from total (edge)")
+
+
+def test_derivation_mos_lf_matches_spec():
+    # SPEC test_lf_curve (5e-4 abs): exact semi-infinite Boltzmann LF curve vs the SPEC's numerical values
+    V = [-1.0, 0.0, 0.3, 0.6, 0.9, 1.3150, 1.5, 2.0, 3.0]
+    exp = [0.94660, 0.69884, 0.44823, 0.32881, 0.27157, 0.36624, 0.79279, 0.93948, 0.97315]
+    got = [c for c, _ in dv.mos_lf_exact(V)]
+    assert np.max(np.abs(np.array(got) - exp)) <= 1e-4          # measured 5.3e-5 (at V_T)
+    m = dv.mos_closed_forms()
+    assert abs(got[1] - m["CFB_over_Cox"]) <= 1e-5               # flat band C equals the closed form
