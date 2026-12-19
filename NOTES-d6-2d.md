@@ -42,6 +42,17 @@ schema-1.1 file arrays [n_y, n_x] directly.
   `d6_dd2d_scratch.json` (made by `benchmarks/devsim/d6_dd2d_devsim.py`, DEVSIM 2.13.0, 26 s), `d6_mos2d.json`
   (`benchmarks/devsim/d6_mos2d_devsim.py`, 6 s).
 
+- `tests/test_mms_dd2d.py`: 2D drift-diffusion manufactured solution (psi, n, p in x and y, SRH; SymPy sources):
+  order 1.95/1.96/1.97 uniform (N 32-128) and 2.001/2.000/2.000 on a nested sinh-graded family.
+- `tests/test_integration_2d.py` (SPEC integration rows for 2D files): writer -> reader -> `device2d_from_structure`
+  -> 2D Poisson vs DEVSIM extended precision on the same graded mesh (10137 nodes): **4.0e-15 V**, source charge
+  1.4e-15 rel (guide: 2.1e-14); real implant 2D file mask2d_B: dose round trip 1e-12 and sidecar check, also on a
+  refined mesh; 2D junction file: V_bi 0.77384 V (T2) and 2D = 1D chain (to_device1d + solve_equilibrium_1d) to
+  1e-12 V.
+- New `structure2d.device2d_from_structure(structure, mesh=None, contacts=..., gate=None, Qf=None)`: d9-handoff's
+  `Structure.to_device2d(**kw)` can simply `return device2d_from_structure(self, **kw)` (it currently raises
+  NotImplementedError and imports Device2D from the wrong module).
+
 ## SPEC / plan points with evidence (not blockers)
 0. **DEVSIM 2.13.0 contact-on-interface artefact (new finding).** When an ohmic contact lies on a
    continuous-potential Si/SiO2 interface (oxide covering the contact edge), DEVSIM does not tie the oxide-side node
