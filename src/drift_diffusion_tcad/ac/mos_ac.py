@@ -38,21 +38,29 @@ def device_from_capacitor(cap):
     N = cap.N
     Nd = np.where(si, st.N_sub if st.sub_type == "n" else 0.0, 0.0)
     Na = np.where(si, st.N_sub if st.sub_type == "p" else 0.0, 0.0)
-    if st.N_m or st.Dit is not None:
-        raise RefusalError("AC with mobile ions or interface traps is not in v1.1 (traps-report, next version)")
+    if st.N_m:
+        raise RefusalError("AC with mobile ions is not supported (they do not move at small-signal frequencies, but "
+                           "their dc charge needs the D5 sheet; next version)")
     return Device1D(cap.mesh, Nd, Na, [Contact("gate", 0, "gate", phi_ms=st.phi_ms), Contact("body", N - 1, "ohmic")],
                     Qf=st.Qf)
 
 
-def mos_ac_cv(stack, sweep, consts, freqs, *, mobility=None, lifetime=None, max_step=0.1, **mesh_opts):
+def mos_ac_cv(stack, sweep, consts, freqs, *, mobility=None, lifetime=None, max_step=0.1, trap_kw=None,
+              **mesh_opts):
     """Gate C and G per area over gate voltages ``sweep`` and frequencies ``freqs`` (Hz, f = 0 allowed: quasi-static).
 
     mobility (mu_n, mu_p) and lifetime (tau_n, tau_p) set the transition frequency only; the LF and HF limits do not
-    depend on them. Defaults: the constants set's values (devsim_parity) else the models default (d7)."""
+    depend on them. Defaults: the constants set's values (devsim_parity) else the models default (d7).
+    Interface traps: ``stack.Dit`` (a D5 TrapSpectrum) responds through its SRH rate equation; ``trap_kw`` sets
+    sigma_n, sigma_p, v_th (defaults in :class:`.small_signal.InterfaceTraps`)."""
     from ..mos.analytic import closed_forms
     from ..mos.quasi_static import MOSCapacitor1D
     cap = MOSCapacitor1D(stack, consts, **mesh_opts)
     dev = device_from_capacitor(cap)
+    traps = None
+    if stack.Dit is not None:
+        from .small_signal import InterfaceTraps
+        traps = InterfaceTraps.from_spectrum(cap.iif, stack.Dit, **(trap_kw or {}))
     VGs = np.atleast_1d(np.asarray(sweep, float))
     f = np.atleast_1d(np.asarray(freqs, float))
     C = np.zeros((VGs.size, f.size))
@@ -68,7 +76,8 @@ def mos_ac_cv(stack, sweep, consts, freqs, *, mobility=None, lifetime=None, max_
             cap.solve(vv)
         psi = cap.psi
         n, p = cap._carriers(psi)
-        m = linearize(dev, State1D(psi, n, p), consts, phi_n=0.0, phi_p=0.0, mobility=mobility, lifetime=lifetime)
+        m = linearize(dev, State1D(psi, n, p), consts, phi_n=0.0, phi_p=0.0, mobility=mobility, lifetime=lifetime,
+                      traps=traps)
         dQ = gate_charge_response(m, f)
         C[i] = dQ.real
         G[i] = -2 * np.pi * f * dQ.imag

@@ -89,6 +89,37 @@ except Exception:  # pragma: no cover - kernel not landed yet
     _bern_k, _dbern_k = _bern, _dbern
 
 
+# ----------------------------------------------------------------------------------------------- traps
+@dataclass
+class InterfaceTraps:
+    """Discrete interface-trap levels at one silicon node for the AC solve. E (eV from E_i), N (cm^-2 per level),
+    kind (+1 donor, -1 acceptor; the small-signal charge is -q N d f either way), capture cross sections (cm^2) and
+    thermal velocity (cm/s). Defaults: (100) steam oxide sigma_n 8.1e-16, sigma_p 4.3e-16, v_th 1e7 (traps-report,
+    sze_ng2007 p390 read in that run; not re-read here)."""
+    node: int
+    E: np.ndarray
+    N: np.ndarray
+    kind: np.ndarray = None
+    sigma_n: float = 8.1e-16
+    sigma_p: float = 4.3e-16
+    v_th: float = 1e7
+
+    def __post_init__(self):
+        self.E = np.atleast_1d(np.asarray(self.E, float))
+        self.N = np.atleast_1d(np.asarray(self.N, float))
+        if self.kind is None:
+            self.kind = np.where(self.E < 0, 1.0, -1.0)
+        if self.E.shape != self.N.shape or np.any(self.N < 0) or not np.all(np.isfinite(self.E)):
+            raise RefusalError("trap levels: E and N same length, N >= 0, finite")
+        if min(self.sigma_n, self.sigma_p, self.v_th) <= 0:
+            raise RefusalError("cross sections and v_th must be > 0")
+
+    @classmethod
+    def from_spectrum(cls, node, spec, **kw):
+        """From a D5 ``mos.oxide_charge.TrapSpectrum``."""
+        return cls(node, spec.E, spec.N, spec.kind, **kw)
+
+
 # ----------------------------------------------------------------------------------------------- results
 @dataclass
 class ACResult:
@@ -114,7 +145,7 @@ class SmallSignalModel:
     """
 
     def __init__(self, device, psi, phi_n, phi_p, consts: Constants, mu_n, mu_p, tau_n, tau_p, cumulative=("n", "p"),
-                 balance="prefix"):
+                 balance="prefix", traps=None):
         mesh = device.mesh
         N = mesh.n_nodes
         self.device, self.consts, self.N = device, consts, N
@@ -175,7 +206,9 @@ class SmallSignalModel:
         self.dir_car = dir_car
         nfree = sum(e - s + 1 for (s, e) in self._segments() if self._closed_entry(s))
         self.n_aux = nfree * len(self.cumulative) if balance == "prefix" else 0
-        nU = 3 * N + self.n_aux
+        self.traps = traps
+        self.n_trap = 0 if traps is None else int(np.size(traps.E))
+        nU = 3 * N + self.n_aux + self.n_trap
         self.nU = nU
         self._aux_next = 3 * N
 
@@ -281,10 +314,15 @@ class SmallSignalModel:
         Jpois = sps.csr_matrix((np.concatenate(vals), (np.concatenate(rows), np.concatenate(cols))), shape=(nU, nU))
 
         # ---------------- carrier rows ----------------
+        self._local_rows = {"n": [], "p": []}
         Jn_rows, Mn_rows = self._carrier_rows("n", +1.0, "n" in self.cumulative)
         Jp_rows, Mp_rows = self._carrier_rows("p", -1.0, "p" in self.cumulative)
         self.J = (Jpois + Jn_rows + Jp_rows).tocsr()
         self.M = (Mn_rows + Mp_rows).tocsr()
+        if self.n_trap:
+            Jt, Mt = self._trap_blocks()
+            self.J = (self.J + Jt).tocsr()
+            self.M = (self.M + Mt).tocsr()
 
     # ------------------------------------------------------------------------------------------
     def _segments(self):
@@ -347,13 +385,16 @@ class SmallSignalModel:
                 cJ.append(aux[:-1])
                 vJ.append(-np.ones(nodes.size - 1))
                 ri, kn = aux, nodes
+                self._local_rows[kind].append((ri, kn))
             elif cum:
                 put_edges(nodes, np.full(nodes.size, s - 1), -sgn)
                 ii, kk = np.tril_indices(len(nodes))
                 ri, kn = off + nodes[ii], nodes[kk]
+                self._local_rows[kind].append((ri, kn))
             else:
                 put_edges(nodes, nodes - 1, -sgn)
                 ri, kn = off + nodes, nodes
+                self._local_rows[kind].append((ri, kn))
             for col_off, cj, cm in ((0, lJ[0], lM[0]), (N, lJ[1], lM[1]), (2 * N, lJ[2], lM[2])):
                 rJ.append(ri)
                 cJ.append(col_off + kn)
@@ -368,6 +409,78 @@ class SmallSignalModel:
         Jr = sps.csr_matrix((cat(vJ), (cat(rJ).astype(int), cat(cJ).astype(int))), shape=(nU, nU))
         Mr = sps.csr_matrix((cat(vM), (cat(rM).astype(int), cat(cM).astype(int))), shape=(nU, nU))
         return Jr, Mr
+
+    def local_rows(self, kind, node):
+        """Row indices that carry node ``node``'s local terms in carrier ``kind``'s equations (one row for plain rows,
+        the prefix-sum row, or every running-balance row at or after the node in the dense form)."""
+        out = [ri[kn == node] for ri, kn in self._local_rows[kind]]
+        return np.concatenate(out) if out else np.zeros(0, int)
+
+    def _trap_blocks(self):
+        """Interface traps at one silicon node (SRH capture and emission, N&B ch. 5): unknowns d f_k appended last.
+        Rate: j w d f = c_n (1 - f) d n - c_p f d p - [c_n (n + n1) + c_p (p + p1)] d f, c = sigma v_th,
+        n1 = n_i e^{E/U_T}, p1 = n_i e^{-E/U_T} (E from E_i). Charge q N_k (1 - f) donor, -q N_k f acceptor, so
+        Poisson gets -q N_k d f_k either way. Capture terms d U_n = N [c_n (1 - f) d n - c_n (n + n1) d f] and
+        d U_p = N [c_p f d p + c_p (p + p1) d f] enter the electron and hole equations as local terms (minus sign)."""
+        t = self.traps
+        N, nU, Vt, q, ni = self.N, self.nU, self.Vt, self.consts.q, self.consts.ni
+        k = int(t.node)
+        if not (self.carrier[k] and not self.dir_car[k]):
+            raise RefusalError("interface traps must sit on a free silicon node")
+        E = np.atleast_1d(np.asarray(t.E, float))
+        Nt = np.atleast_1d(np.asarray(t.N, float))
+        cn, cp = t.sigma_n * t.v_th, t.sigma_p * t.v_th
+        n, p = self.n[k], self.p[k]
+        n1, p1 = ni * np.exp(E / Vt), ni * np.exp(-E / Vt)
+        A = cn * (n + n1) + cp * (p + p1)
+        f = (cn * n + cp * p1) / A                     # steady-state occupancy (= n/(n + n1) at equilibrium)
+        g = (cn * n1 + cp * p) / A                     # 1 - f, computed without cancellation
+        self.trap_f, self.trap_tau = f, 1.0 / A
+        it = 3 * N + self.n_aux + np.arange(E.size)
+        self.iT = it
+        rows, cols, vals = [], [], []
+
+        def add(r, c, v):
+            rows.append(np.atleast_1d(r))
+            cols.append(np.atleast_1d(c))
+            vals.append(np.atleast_1d(np.asarray(v, float)))
+
+        # trap rate rows
+        add(it, it, A)
+        add(it, np.full(E.size, self.iP[k]), -(cn * g * n + cp * f * p) / Vt)
+        add(it, np.full(E.size, self.iN[k]), cn * g * n)
+        add(it, np.full(E.size, self.iQ[k]), cp * f * p)
+        # Poisson
+        add(np.full(E.size, self.iP[k]), it, -q * Nt)
+        # carrier equations: - d U at the rows holding node k's local terms. Per level, the carrier that exchanges
+        # faster with the trap (larger c (n + n1) or c (p + p1)) has d U = (small d U of the other) +- j w N d f (the
+        # rate equation itself); its direct form is a difference of two huge, nearly equal terms (the trap follows it
+        # within ps) and loses ~1e-5 of the inversion capacitance in round-off.
+        Un = {"psi": Nt * cn * g * n / Vt, "fn": -Nt * cn * g * n, "fp": np.zeros(E.size), "df": -Nt * cn * (n + n1)}
+        Up = {"psi": -Nt * cp * f * p / Vt, "fn": np.zeros(E.size), "fp": Nt * cp * f * p, "df": Nt * cp * (p + p1)}
+        e_fast = cn * (n + n1) >= cp * (p + p1)
+        colmap = {"psi": self.iP[k], "fn": self.iN[k], "fp": self.iQ[k]}
+        mrows, mcols, mvals = [], [], []
+        for kind in ("n", "p"):
+            direct = Un if kind == "n" else Up
+            other = Up if kind == "n" else Un
+            sgn_m = 1.0 if kind == "n" else -1.0      # d U_n = d U_p + j w N d f ; d U_p = d U_n - j w N d f
+            use_other = e_fast if kind == "n" else ~e_fast
+            coef = {key: np.where(use_other, other[key], direct[key]) for key in direct}
+            mcoef = np.where(use_other, sgn_m * Nt, 0.0)
+            for r in self.local_rows(kind, k):
+                for key in ("psi", "fn", "fp"):
+                    add(r, colmap[key], -np.sum(coef[key]))
+                add(np.full(E.size, r), it, -coef["df"])
+                mrows.append(np.full(E.size, r))
+                mcols.append(it)
+                mvals.append(-mcoef)
+        J = sps.csr_matrix((np.concatenate(vals), (np.concatenate(rows).astype(int), np.concatenate(cols).astype(int))),
+                           shape=(nU, nU))
+        M = sps.csr_matrix((np.concatenate([np.ones(E.size)] + mvals),
+                            (np.concatenate([it] + mrows).astype(int), np.concatenate([it] + mcols).astype(int))),
+                           shape=(nU, nU))
+        return J, M
 
     # ------------------------------------------------------------------------------------------
     def dirichlet_rows(self):
@@ -410,29 +523,38 @@ class SmallSignalModel:
 
 
 def _default_transport(device, consts, models, mobility, lifetime):
+    """Mobility per edge and SRH lifetimes for the linearisation. Explicit ``mobility``/``lifetime`` win; else the
+    models set as the dc solver resolves it (dd.solve.resolve_models: None -> constant mobility in devsim_parity mode,
+    the INTERFACE default ModelSet (Masetti, named dopants) in codata2022). Paths the AC linearisation does not carry
+    (Auger, doping-dependent lifetime, field mobility, trap-assisted extras) are refused rather than dropped."""
     N = device.mesh.n_nodes
+    ms = models
+    if ms is None and (mobility is None or lifetime is None):
+        from ..physics.models import ModelSet
+        ms = ModelSet(mobility="constant") if consts.mode == "devsim_parity" else ModelSet()
     if mobility is not None:
         mu_n, mu_p = mobility
-    elif consts.mu_n is not None:
+    elif consts.mu_n is not None and getattr(ms, "mobility", "constant") == "constant":
         mu_n, mu_p = consts.mu_n, consts.mu_p
     else:
-        try:  # physics module (d7-models) when present
-            from ..physics import mobility as mob  # type: ignore
-            mn = np.asarray(mob.mobility(models, device, consts, "n"), float)
-            mp = np.asarray(mob.mobility(models, device, consts, "p"), float)
-            if mn.size == N:
-                mn, mp = 0.5 * (mn[:-1] + mn[1:]), 0.5 * (mp[:-1] + mp[1:])
-            mu_n, mu_p = mn, mp
-        except Exception as exc:  # pragma: no cover
-            raise RefusalError("no mobility given: pass mobility=(mu_n, mu_p) or a models set") from exc
+        if getattr(ms, "field_mobility", None) is not None:
+            raise RefusalError("field-dependent mobility is not linearised in the AC solve")
+        from ..dd.solve import resolve_models
+        _, mob, _ = resolve_models(ms, consts, device)
+        mu_n, mu_p = mob.edge(None, None)
+        mu_n, mu_p = np.asarray(mu_n, float), np.asarray(mu_p, float)
+        if mu_n.size == N:
+            mu_n, mu_p = 0.5 * (mu_n[:-1] + mu_n[1:]), 0.5 * (mu_p[:-1] + mu_p[1:])
     if lifetime is not None:
         tau_n, tau_p = lifetime
-    elif models is not None and getattr(models, "tau_n", None) is not None:
-        tau_n, tau_p = models.tau_n, models.tau_p
-    elif consts.tau_n is not None:
-        tau_n, tau_p = consts.tau_n, consts.tau_p
     else:
-        tau_n = tau_p = 1e-5   # DEVICE-START-HERE default lifetime for the AC stack (cv-report s1 row 6)
+        rec = tuple(getattr(ms, "recombination", ("srh",)) or ())
+        if getattr(ms, "auger", False) or getattr(ms, "has_auger", False) or any(r != "srh" for r in rec) \
+                or getattr(ms, "lifetime", "constant") != "constant":
+            raise RefusalError("the AC linearisation carries constant-lifetime SRH only; pass lifetime= or a ModelSet "
+                               "without Auger / doping-dependent lifetime")
+        tau_n = getattr(ms, "tau_n", None) or consts.tau_n or 1e-5
+        tau_p = getattr(ms, "tau_p", None) or consts.tau_p or 1e-5
     return mu_n, mu_p, tau_n, tau_p
 
 
@@ -442,7 +564,7 @@ def _state_of(state):
 
 
 def linearize(device, state, consts, models=None, *, mobility=None, lifetime=None, phi_n=None, phi_p=None,
-              cumulative=("n", "p"), balance="prefix"):
+              cumulative=("n", "p"), balance="prefix", traps=None):
     """Build the small-signal model at a dc state.
 
     state: State1D or a Result carrying ``.state``. phi_n, phi_p (V): quasi-Fermi levels; give them exactly when
@@ -457,7 +579,7 @@ def linearize(device, state, consts, models=None, *, mobility=None, lifetime=Non
             phi_p = np.where(carrier, st.psi + Vt * np.log(np.asarray(st.p) / ni), 0.0)
     mu_n, mu_p, tau_n, tau_p = _default_transport(device, consts, models, mobility, lifetime)
     return SmallSignalModel(device, st.psi, phi_n, phi_p, consts, mu_n, mu_p, tau_n, tau_p, cumulative=cumulative,
-                            balance=balance)
+                            balance=balance, traps=traps)
 
 
 def _check_freqs(freqs):
