@@ -9,17 +9,17 @@ density scaling). Sources are derived symbolically here (SymPy), independent of 
 Scaled units: constants with q = k = T = n_i = 1 so U_T = 1, eps = lambda^2, D = mu = 1, tau = 1.
 """
 import numpy as np
-import pytest
 import scipy.sparse as sps
 import scipy.sparse.linalg as spla
 import sympy as sp_
 from tolerance import ls_order
 
 from drift_diffusion_tcad.constants import Constants
-from drift_diffusion_tcad.dd import ConstantMobility, Recombination
-from drift_diffusion_tcad.dd.assemble1d import DDSystem1D
-from drift_diffusion_tcad.dd.newton import NewtonInfo, newton_solve
+from drift_diffusion_tcad.dd.newton import newton_solve
+from drift_diffusion_tcad.dd.solve import build_system
 from drift_diffusion_tcad.mesh.grid1d import Mesh1D
+from drift_diffusion_tcad.physics.mobility import constant
+from drift_diffusion_tcad.physics.recombination import srh
 from drift_diffusion_tcad.structure import Contact, Device1D
 
 LAM = 0.1
@@ -39,9 +39,28 @@ def _coupled_mms():
     return [sp_.lambdify(x, e, "numpy") for e in (psi, n, p, C, Spsi, Sn, Sp)]
 
 
-def _system(xn, C, rec=None):
+class _ScaledSRH:
+    """physics.recombination.srh in the scaled units (tau = 1, n1 = p1 = n_i = 1); None = off. ModelSet.check
+    refuses these unit constants (n_i bundle check), so the MMS runs pass duck-typed (rec, mob) objects."""
+
+    def __init__(self, on=True):
+        self.on = on
+
+    def rate(self, n, p, ni):
+        if not self.on:
+            z = np.zeros_like(n)
+            return z, z, z
+        return srh(n, p, UNIT, 1.0, 1.0)
+
+
+class _UnitMobility:
+    def edge(self, Nd_e, Na_e):
+        return constant(Nd_e + Na_e, UNIT, "n", 1.0), constant(Nd_e + Na_e, UNIT, "p", 1.0)
+
+
+def _system(xn, C, tau=1.0):
     dev = Device1D(Mesh1D(xn), np.maximum(C, 0), np.maximum(-C, 0), [Contact("a", 0), Contact("b", len(xn) - 1)])
-    return DDSystem1D(dev, UNIT, rec or Recombination(1.0, 1.0), ConstantMobility(1.0, 1.0))
+    return build_system(dev, UNIT, (_ScaledSRH(tau is not None), _UnitMobility()))[0]
 
 
 def test_mms_coupled_dd():
@@ -76,7 +95,7 @@ def _sg_case(A, var, N, solve_for="n"):
     Sn = sp_.diff(sp_.diff(n, x) - n * sp_.diff(psi, x), x)
     fpsi, fn, fS = (sp_.lambdify(x, e, "numpy") for e in (psi, n, Sn))
     xn = np.linspace(0, 1, N + 1)
-    s = _system(xn, np.zeros_like(xn), rec=Recombination(None, None))
+    s = _system(xn, np.zeros_like(xn), tau=None)
     psi_n = fpsi(xn) * np.ones_like(xn)
     n_ex = fn(xn) * np.ones_like(xn)
     p_any = np.ones_like(xn)

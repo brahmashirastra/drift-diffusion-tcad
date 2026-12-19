@@ -14,7 +14,7 @@ import pytest
 import scipy.sparse as sp
 
 from drift_diffusion_tcad.constants import get_constants
-from drift_diffusion_tcad.dd import ConstantMobility, Recombination, plan_diode
+from drift_diffusion_tcad.dd import constant_models, plan_diode
 from drift_diffusion_tcad.dd.contacts import contact_values
 from drift_diffusion_tcad.dd.solve import build_system, equilibrium_state, solve_bias_1d
 from drift_diffusion_tcad.kernels.equilibrate import ruiz, solve_equilibrated
@@ -28,7 +28,7 @@ C0 = 1e17
 @functools.lru_cache(maxsize=None)
 def _system(tau):
     dev = plan_diode(401, junction="node")
-    models = (Recombination(tau, tau), ConstantMobility(400.0, 200.0))
+    models = constant_models(tau)
     system, _ = build_system(dev, C, models)
     return dev, models, system
 

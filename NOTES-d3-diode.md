@@ -7,10 +7,11 @@
   or row-scaled residual norm), `dd/gummel.py`, `dd/stopping.py` (continuity residual / J0 <= 1e-12),
   `dd/current.py` (minority-flux terminal current), `dd/solve.py` (`solve_bias_1d`, `sweep`, `DDOptions`,
   bias continuation 0.1 V x1.5 / 2, min 1e-4 V), `dd/devices.py` (`plan_diode`).
-- Uses `kernels.bernoulli.bernoulli_pair` from main (falls back to `dd/bernoulli_local.py` only if import fails).
-- `dd/models_local.py`: stand-in `Recombination` (SRH + Auger) and `ConstantMobility`, same call shape the assembly
-  needs; `solve.resolve_models` also accepts `physics.models.ModelSet` (duck-typed) once d7-models lands.
-- Lead: please export `solve_bias = dd.solve_bias_1d` at top level (INTERFACE sec. 4).
+- Uses `kernels.bernoulli.bernoulli_pair` (local copy deleted, as asked 10:03).
+- Models: `physics.models.ModelSet` only (models=None -> ModelSet(): Masetti, SRH with consts/DEVSIM tau);
+  `dd.constant_models(tau, mu_n, mu_p)` builds the constant-mobility ModelSet the D3 reference diodes use.
+  `dd/models_local.py` deleted (10:12). A (rec, mob) tuple of duck-typed objects is still accepted (MMS tests use it,
+  because ModelSet.check refuses the scaled unit constants). Refused for now: field mobility, Klaassen, BGN, FD.
 
 ## SPEC rows passing (D3)
 test_dd_current_regression (all 8 biases, worst 1.29e-10 vs DEVSIM extended), test_short_base_srh_off,
