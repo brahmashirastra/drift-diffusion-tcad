@@ -15,6 +15,13 @@
   implant file matches the handoff run's DEVSIM numbers: V 0.865349, C_j 30.90 / 16.31 nF/cm^2, J(0.5 V)
   1.410448e-2 A/cm^2, all at quoted digits; current agrees to ~2e-8 on a near-DEVSIM mesh).
 
+- D9 tooling (10:10 UTC): `recipe.py` (device recipe YAML/JSON -> run -> result pair), `io/results.py`
+  (result `.h5` + `.json`, hash/version/units checks; the studio loader will read these), `cli.py` + `__main__.py`
+  (`python -m drift_diffusion_tcad run|inspect|figures`), `figures.py` (doping, bands, I-V with 59.5/119 mV/dec
+  guides + local slope, C_j and 1/C^2, C-V), `paperstyle.py` (identical copy of the process repos' file),
+  `examples/diode_B30k.yaml`. Tests `tests/test_recipe_cli.py` (runner gives J(0.5 V) 1.410448e-2 from the real
+  implant file; SPEC test_figures_reproducible; refusals).
+
 ## Decisions made on defaults (say if wrong)
 - Reader schema 1.2 = 1.1 + optional A1-A5 + `interface.h2_anneal` (Adé "yes default" Dec 18; traps-report P1).
 - Version rule: ch01 (refuse higher MINOR), not ch04's "warn" (verify list G2).
