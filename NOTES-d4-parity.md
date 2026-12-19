@@ -1,0 +1,39 @@
+# NOTES d4-parity (D4: DEVSIM parity B0-B3, reference harness)
+
+## Ready to merge (branch build/d4-parity, merged with main 8846f67)
+- `src/drift_diffusion_tcad/devsim_mesh.py`: DEVSIM 2.13.0's 1D mesher re-implemented from its source
+  (MeshUtil.cc getPoints/equidistance/variable, Mesh1d.cc SetLocationsAndTags; commit 3542497). `mesh_points(lines)`,
+  `devsim_diode_mesh("diode_1d"|"ssac")`, `devsim_cap_mesh()`, `devsim_step_doping`, `devsim_diode_device`.
+  Bitwise equal to DEVSIM on the B1 diode (465 nodes) and on 400 random line sets (`scripts/check_devsim_mesh.py`).
+- `scripts/make_devsim_fixtures.py` -> `tests/data/devsim/{b1_diode_f128,b1_diode_f64,b3_cap1d}.json` (with node
+  psi, n, p at every bias, DEVSIM's q int USRH, region parameters, devsim_info). Reproduces every published number
+  (1.2059244520e-07 ... 1.8155154839e-02 A/cm2; f64 top 4.4875293238e-04, 1.8155155173e-02; cap 3.451499999999999e-13).
+- `tests/golden.py`: reusable harness for everyone. `load_golden(name)` (units line, per-column/per-row units,
+  constants mode incl. per-row tables like g2_conv), `load_fixture(name, mode)`, `compare(table, column, actual,
+  unit=, mode=, tol="T1|T2|T6|T9a_current|T9a_potential|T9b|T10" or rtol/atol, key="V", at=[...], where={...})
+  -> Comparison(.check(), .summary())`; pint unit conversion, ModeMismatchError on a mode clash.
+  `tests/data/golden/` = copy of research/1219/golden/out (45 CSVs + meta + MANIFEST.md, 1.4 MB).
+- `tests/reference/dd1d_indep.py`: independent DD implementation of DEVSIM's equations (port of the D4 guide's
+  script) so B1/B2 rows are checked on two codes.
+- `benchmarks/devsim/README.md`: install recipe (DEVSIM_MATH_LIBS=liblapack.so.3:libblas.so.3), settings, pitfalls.
+
+## SPEC rows passing (D4), on both the reference and the package D3 solver
+test_b0_parameters, test_b1_equilibrium_potential, test_b1_current_float128, test_b1_current_float64_shipped,
+test_b1_zero_bias, test_b1_needs_identical_mesh, test_b2_decomposition (+ test_b2_vbi), test_b2_no_ideality_gate,
+test_b3_cap_charge, test_devsim_fixtures_regenerate (devsim marker). Plus test_parity_fixture_mode_refused,
+test_devsim_mesh.py (10), test_golden_harness.py (8).
+Measured (package solver, dd.solve_bias_1d on DEVSIM's nodes): J vs DEVSIM float128 -4.4e-15, -2.0e-15, -3.4e-15,
+-4.8e-16, +1.9e-15 relative at 0.1-0.5 V (gate 1e-9); J(0) = -1.4e-22 A/cm2 (gate 1e-20); psi max 1.1e-16 V
+(gate 1e-12). Reference code: -4.0e-15 ... -5.9e-15, J(0) -5.6e-23, psi 2.5e-16 V.
+
+## Findings / for lead
+- (negligible, no result moves) `constants.contact_densities` adds DEVSIM's 1e-10 cm^-3 to the minority density
+  too: 100.0000000001 vs DEVSIM's n_i^2/(1e18 + 1e-10) = 99.99999999999999 (simple_physics.py l.337-344 adds it to
+  celec/chole only). 1e-12 relative on the contact minority value; parity currents still 5e-15. If you want exact
+  DEVSIM form: add `contact_eps_density` to the majority before computing the minority. My test uses the T9a class.
+- SPEC wording: test_b3_cap_charge's package check is the box-method Laplace on DEVSIM's nodes inside the test
+  (the case is linear and charge-free); once D2/D5 expose a dielectric-only Poisson with two gate contacts it can call
+  that instead. Not a blocker.
+- DEVSIM's 1D mesher inserts one point at x_h - s_h when its geometric series lands within 1e-10 of a mesh line
+  (MeshUtil.cc l.55-60); that leaves a tiny cell before the last full one. Any agent regenerating a DEVSIM mesh
+  must use `devsim_mesh.mesh_points`, not a hand-written geometric series (4 of 245 random cases differ otherwise).

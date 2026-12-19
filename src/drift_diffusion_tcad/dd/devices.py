@@ -16,6 +16,16 @@ from ..mesh.grid1d import Mesh1D
 from ..structure import Contact, Device1D
 
 
+def constant_models(tau=1e-8, mu_n=400.0, mu_p=200.0, auger=False):
+    """ModelSet for the D3 reference diodes: constant mobility (DEVSIM's 400/200 by default) and SRH with
+    tau_n = tau_p = tau (s); tau None switches SRH off."""
+    from ..physics.models import ModelSet
+    if tau is None:
+        return ModelSet(mobility="constant", mu_n=mu_n, mu_p=mu_p, recombination=(), auger=auger)
+    return ModelSet(mobility="constant", mu_n=mu_n, mu_p=mu_p, recombination=("srh",), tau_n=tau, tau_p=tau,
+                    auger=auger)
+
+
 def sinh_nodes(length, n_nodes, k):
     s = np.linspace(-1.0, 1.0, int(n_nodes))
     x = np.sinh(k * s) / np.sinh(k) * (length / 2.0)

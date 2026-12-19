@@ -117,3 +117,42 @@ def test_remap_conservative_interface_name():
     xp = np.linspace(0, 1, 21)
     v = np.sin(xp) + 2
     assert np.array_equal(rm.remap_conservative(xp, v, xp), rm.remap_1d(v, xp, xp)[0])
+
+
+def test_refine_then_remap_1d_chain():
+    """The 1D producer -> device chain (mesh-report sec. 6, "refine then remap"): a phosphorus Gaussian (R_p 50 nm,
+    sigma 20 nm, 5e14 cm^-2) in 1e16 boron on a 1 nm producer grid; profile_mesh places device lines from the
+    total doping, remap_doping keeps both doses to 1e-12 and the junction within one local cell; the equilibrium
+    potential on the device mesh matches the producer-mesh one within 1 mV at the junction, peak and bulk."""
+    from drift_diffusion_tcad.constants import get_constants
+    from drift_diffusion_tcad.mesh import grid1d as g
+    from drift_diffusion_tcad.poisson import equilibrium1d as eq
+    from drift_diffusion_tcad.structure import Contact, Device1D
+
+    C = get_constants("codata2022")
+    xp = np.linspace(0.0, 1e-4, 1001)
+    nd = 5e14 / (np.sqrt(2 * np.pi) * 2e-6) * np.exp(-(xp - 5e-6) ** 2 / (2 * (2e-6) ** 2))
+    na = np.full_like(xp, 1e16)
+    m = g.profile_mesh(xp, nd, na, consts=C)
+    g.check_mesh_1d(m, 1.25)
+    assert m.n_nodes < 400                                   # graded: far fewer nodes than the producer's 1001
+    out = rm.remap_doping(xp, nd, na, m.x)
+    for k in ("donors", "acceptors"):
+        inf = out.provenance[k]
+        assert abs(inf["dose_new"] / inf["dose_old"] - 1) <= 1e-12
+    assert np.all(np.abs(out.provenance["junction"]["shift"]) <= out.provenance["junction"]["local_cell"])
+
+    def solve(x, d_, a_):
+        dev = Device1D(g.Mesh1D(x), d_, a_, [Contact("top", 0), Contact("bottom", len(x) - 1)])
+        return eq.solve_equilibrium_1d(dev, C)
+
+    rp = solve(xp, nd, na)
+    rd = solve(m.x, out.donors, out.acceptors)
+    xj = rm.junction_depths(xp, nd - na)[0]
+    psi_p = np.interp(xj, xp, rp.state.psi)
+    psi_d = np.interp(xj, m.x, rd.state.psi)
+    assert abs(psi_p - psi_d) < 1e-3
+    # the surface contact sees the cell-averaged doping of its (coarser) half cell, so its potential moves by about
+    # 2 mV; inside the device the two solutions agree to well under 1 mV at the peak and in the bulk
+    for xx in (5e-6, 5e-5):
+        assert abs(np.interp(xx, xp, rp.state.psi) - np.interp(xx, m.x, rd.state.psi)) < 1e-3

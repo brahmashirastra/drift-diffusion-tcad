@@ -19,7 +19,6 @@ from .assemble1d import DDSystem1D
 from .contacts import contact_values
 from .current import contact_currents, edge_currents
 from .gummel import gummel_sweeps
-from .models_local import ConstantMobility, Recombination
 from .newton import NewtonInfo, newton_solve
 from .stopping import stop_report
 
@@ -64,14 +63,17 @@ def _ModelSetMobility(models, consts, device):
 def resolve_models(models, consts, device):
     """Return (recombination, mobility, provenance) objects for the assembly.
 
-    models may be None (constant mobility: consts.mu_n/mu_p if set, else 400/200; SRH with consts.tau or 1e-5 s),
-    a tuple (Recombination-like, mobility-like) for tests, or a physics.models.ModelSet. With a ModelSet, models
-    the 1D drift-diffusion assembly does not carry yet are refused (quasi-Fermi driving force, BGN, Fermi-Dirac).
+    models: a physics.models.ModelSet (None -> ModelSet(): Masetti with named dopants, SRH with consts.tau or
+    DEVSIM's 1e-5 s, the INTERFACE.md defaults), or a tuple (recombination, mobility) of duck-typed objects with
+    ``rate(n, p, ni)`` and ``edge(Nd_e, Na_e)``. Klaassen (per node), Canali field mobility and band-gap narrowing
+    bundles are coupled in Newton (d7-models); the quasi-Fermi driving force and Fermi-Dirac are refused.
     """
     if models is None:
-        mob = ConstantMobility(consts.mu_n or 400.0, consts.mu_p or 200.0)
-        rec = Recombination(consts.tau_n or 1e-5, consts.tau_p or 1e-5)
-        return rec, mob, {"mobility_model": "constant", "recombination": f"srh tau {rec.tau_n:g}/{rec.tau_p:g}"}
+        # lead decision (INTERFACE sec. 5, 10:20): the devsim_parity constants set carries DEVSIM's simple physics
+        # (constant mobility 400/200, SRH tau 1e-5), so with no ModelSet a parity run uses exactly that; codata
+        # runs default to Masetti with named dopants (DEVICE-START-HERE sec. 4).
+        from ..physics.models import ModelSet
+        models = ModelSet(mobility="constant") if consts.mode == "devsim_parity" else ModelSet()
     if isinstance(models, tuple):
         rec, mob = models
         return rec, mob, {"mobility_model": type(mob).__name__, "recombination": repr(rec)}
@@ -92,7 +94,7 @@ def resolve_models(models, consts, device):
 # ------------------------------------------------------------------------------------------ equilibrium
 def equilibrium_state(system, tol=1e-14, max_iter=200):
     """Zero-bias Poisson with Boltzmann carriers (Newton on u, banded), returns full (u, n, p)."""
-    ufix, nfix, pfix = contact_values(system.device, system.consts, {}, system.ni)
+    ufix, _nfix, _pfix = contact_values(system.device, system.consts, {}, system.ni)
     ni = system.ni
     g = system.g
     N = system.N
