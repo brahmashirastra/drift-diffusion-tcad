@@ -96,6 +96,7 @@ class MOSCapacitor1D:
             self.sheet[k_m] += stack.N_m
         self.Cox = consts.eps_ox_abs / stack.t_ox
         self.minority_is_n = stack.sub_type == "p"
+        self.phi_ms, self.Dit, self.t_ox = stack.phi_ms, stack.Dit, stack.t_ox
         self.psi = None
         self.VG = None
         self.iterations = 0
@@ -103,7 +104,7 @@ class MOSCapacitor1D:
     # ---- residual and Jacobian on the interior unknowns (gate and body Dirichlet nodes eliminated) ----
     def gate_value(self, VG: float) -> float:
         """psi at the gate node: V_G - phi_ms + psi_bulk."""
-        return VG - self.stack.phi_ms + self.psib
+        return VG - self.phi_ms + self.psib
 
     def _carriers(self, psi):
         Vt, ni = self.c.Vt, self.c.ni
@@ -119,8 +120,8 @@ class MOSCapacitor1D:
         F = q * (p - n + self.C) * self.Vsi + q * self.sheet
         F[:-1] += flux
         F[1:] -= flux
-        if self.stack.Dit is not None:
-            F[self.iif] += trap_charge(psi[self.iif], self.stack.Dit, self.c)[0]
+        if self.Dit is not None:
+            F[self.iif] += trap_charge(psi[self.iif], self.Dit, self.c)[0]
         F[0] = psi[0] - self.gate_value(self.VG)
         F[-1] = psi[-1] - self.psib
         return F
@@ -135,8 +136,8 @@ class MOSCapacitor1D:
         maj, mino = (p, n) if self.minority_is_n else (n, p)
         d = maj + (mino if minority else 0.0)
         main = main - (q * d * self.Vsi / Vt)[1:-1]
-        if traps and self.stack.Dit is not None:
-            main[self.iif - 1] += trap_charge(psi[self.iif], self.stack.Dit, self.c)[1]
+        if traps and self.Dit is not None:
+            main[self.iif - 1] += trap_charge(psi[self.iif], self.Dit, self.c)[1]
         off = g[1:-1]
         return off, main, off, g[0]
 
@@ -238,10 +239,63 @@ class MOSCapacitor1D:
         q = self.c.q
         n, p = self._carriers(self.psi)
         Q = q * np.sum((p - n + self.C) * self.Vsi) + q * np.sum(self.sheet)
-        if self.stack.Dit is not None:
-            Q += trap_charge(self.psi[self.iif], self.stack.Dit, self.c)[0]
+        if self.Dit is not None:
+            Q += trap_charge(self.psi[self.iif], self.Dit, self.c)[0]
         body_flux = self.eps[-1] * (self.psi[-1] - self.psi[-2]) / self.h[-1]
         return float(self.Q_gate + Q - body_flux)
+
+
+def capacitor_from_device(device, consts: Constants, gate: str | None = None, Dit=None) -> MOSCapacitor1D:
+    """MOS capacitor on a structure.Device1D with any doping profile (e.g. from read_structure(...).to_device1d()):
+    mesh with SiO2 edges from the gate node to the interface node at x = 0, a gate contact on node 0 (phi_ms), an
+    ohmic body contact on the last node, Q_f = device.Qf (cm^-2) on the interface node, optional traps ``Dit``.
+    psi_bulk is the body contact's neutral potential U_T asinh(C/2n_i); the minority carrier is set by the body's
+    doping sign. Surface band bending psi_s is measured from that psi_bulk."""
+    from ..constants import contact_densities, contact_potential
+
+    mesh = device.mesh
+    gates = [c for c in device.contacts if c.kind == "gate"]
+    if gate is not None:
+        gates = [c for c in gates if c.name == gate]
+    if len(gates) != 1 or gates[0].node != 0:
+        raise RefusalError("MOS C-V needs exactly one gate contact, on node 0")
+    body = [c for c in device.contacts if c.kind == "ohmic"]
+    if len(body) != 1 or body[0].node != mesh.n_nodes - 1:
+        raise RefusalError("MOS C-V needs one ohmic body contact on the last node")
+    if gates[0].phi_ms is None:
+        raise RefusalError("gate contact needs phi_ms (V)")
+    ox = np.flatnonzero(mesh.material == "SiO2")
+    if ox.size == 0 or ox[0] != 0 or np.any(np.diff(ox) != 1):
+        raise RefusalError("the oxide must be one block of SiO2 edges starting at the gate node")
+    iif = int(ox[-1] + 1)
+    Cb = float(device.net[-1])
+    if Cb == 0.0:
+        raise RefusalError("body doping is zero: no majority carrier to define the bulk")
+    t_ox = float(mesh.x[iif] - mesh.x[0])
+    stack = MOSStack(t_ox=t_ox, N_sub=abs(Cb), sub_type="p" if Cb < 0 else "n", phi_ms=float(gates[0].phi_ms),
+                     Qf=float(device.Qf), Dit=Dit, t_body=float(mesh.x[-1] - mesh.x[iif]))
+    dev = MOSCapacitor1D(stack, consts, mesh=mesh, iif=iif)
+    dev.C = np.where(dev.Vsi > 0, device.net, 0.0)
+    dev.psib = float(contact_potential(Cb, consts))
+    n0, p0 = contact_densities(Cb, consts)
+    dev.n0, dev.p0 = float(n0), float(p0)
+    dev.device = device
+    return dev
+
+
+def mos_cv_device(device, sweep, consts: Constants, gate: str | None = None, Dit=None, hf_mode: str = "brews",
+                  max_step: float = 0.1) -> CVResult:
+    """Quasi-static C-V of a Device1D MOS structure (any doping profile); same outputs as ``mos_cv``."""
+    if hf_mode not in HF_MODES:
+        raise RefusalError(f"hf_mode must be one of {HF_MODES}")
+    dev = capacitor_from_device(device, consts, gate, Dit)
+    return _run_sweep(dev, sweep, consts, hf_mode, max_step, provenance_extra=getattr(device, "provenance", {}))
+
+
+def threshold_voltage_device(device, consts: Constants, gate: str | None = None, Dit=None, tol: float = 1e-12) -> float:
+    """V_G where psi_s = 2 phi_F of the body doping (sign mirrored for n-type body), Device1D version."""
+    dev = capacitor_from_device(device, consts, gate, Dit)
+    return _threshold(dev, consts, tol)
 
 
 def _sweep_order(VGs, start):
@@ -263,8 +317,20 @@ def mos_cv(stack: MOSStack, sweep, consts: Constants, options: dict | None = Non
         raise RefusalError(f"hf_mode must be one of {HF_MODES}")
     max_step = float(opts.pop("max_step", 0.1))
     dev = MOSCapacitor1D(stack, consts, **opts)
+    return _run_sweep(dev, sweep, consts, hf_mode, max_step)
+
+
+def _vfb_guess(dev) -> float:
+    """Flat-band estimate phi_ms - q (Q_f + mobile ions at their centroid)/C_ox (exact for uniform doping)."""
+    q = dev.c.q
+    x = dev.mesh.x
+    lever = (x - x[0]) / dev.t_ox
+    return dev.phi_ms - q * float(np.sum(dev.sheet * np.clip(lever, 0.0, 1.0))) / dev.Cox
+
+
+def _run_sweep(dev, sweep, consts, hf_mode, max_step, provenance_extra=None) -> CVResult:
     VGs = np.atleast_1d(np.asarray(sweep, float))
-    VFB = closed_forms(stack, consts)["V_FB"]
+    VFB = _vfb_guess(dev)
     up, down = _sweep_order(VGs, VFB)
     res = {k: np.zeros(len(VGs)) for k in ("C_lf", "brews", "frozen", "Q", "psi_s")}
     for order in (up, down):
@@ -284,8 +350,10 @@ def mos_cv(stack: MOSStack, sweep, consts: Constants, options: dict | None = Non
             res["psi_s"][i] = dev.psi_s
     prov = dict(consts.provenance())
     prov.update({"model": "equilibrium Poisson-Boltzmann MOS (D5)", "gate_bc": "psi = V_G - phi_ms + psi_bulk",
-                     "hf_mode": hf_mode, "nodes": dev.N, "h_si0": float(dev.h[dev.iif]), "Qf": stack.Qf,
-                     "Dit": None if stack.Dit is None else stack.Dit.label})
+                 "hf_mode": hf_mode, "nodes": dev.N, "h_si0": float(dev.h[dev.iif]), "Qf": float(dev.sheet[dev.iif]),
+                 "Dit": None if dev.Dit is None else dev.Dit.label})
+    if provenance_extra:
+        prov["structure"] = dict(provenance_extra)
     return CVResult(VGs, res["C_lf"], res[hf_mode], res["Q"], res["psi_s"], dev.Cox, hf_mode, prov,
                     extra={"C_hf_brews": res["brews"], "C_hf_frozen": res["frozen"]})
 
@@ -293,24 +361,31 @@ def mos_cv(stack: MOSStack, sweep, consts: Constants, options: dict | None = Non
 def threshold_voltage(stack: MOSStack, consts: Constants, tol: float = 1e-12, **mesh_opts) -> float:
     """Numerical V_T: the V_G where psi_s = 2 phi_F (sign mirrored for n-type), by Newton on V_G using the exact
     LF sensitivity d psi_s/d V_G."""
-    dev = MOSCapacitor1D(stack, consts, **mesh_opts)
-    cf = closed_forms(stack, consts)
-    s = 1.0 if stack.sub_type == "p" else -1.0
-    target = s * 2.0 * cf["phi_F"]
-    v = cf["V_FB"]
+    return _threshold(MOSCapacitor1D(stack, consts, **mesh_opts), consts, tol)
+
+
+def _threshold(dev, consts, tol) -> float:
+    s = 1.0 if dev.minority_is_n else -1.0
+    phiF = consts.Vt * math.log(abs(dev.C[-1]) / consts.ni)
+    target = s * 2.0 * phiF
+    v = _vfb_guess(dev)
     dev.solve(v)
-    vt0 = cf["V_T"]
+    # first guess: delta-depletion V_T for the body doping
+    q, es = consts.q, consts.eps_si_abs
+    vt0 = v + s * (2 * phiF + math.sqrt(2 * es * q * abs(dev.C[-1]) * 2 * phiF) / dev.Cox)
     for vv in np.linspace(v, vt0, math.ceil(abs(vt0 - v) / 0.1) + 1)[1:]:
         dev.solve(vv)
     v = vt0
     for _ in range(50):
         r = dev.psi_s - target
-        dps = dev.response("lf")[dev.iif]
-        dv = -r / dps
+        dv = -r / dev.response("lf")[dev.iif]
+        dv = float(np.clip(dv, -0.2, 0.2))
         v += dv
         dev.solve(v)
         if abs(dv) < tol:
             break
+    else:
+        raise ConvergenceError("threshold search did not converge")
     return float(v)
 
 
