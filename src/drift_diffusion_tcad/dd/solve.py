@@ -39,8 +39,24 @@ class DDOptions:
 
 
 # ------------------------------------------------------------------------------------------ models adapter
-def _PhysicsMobility(models, consts, device):
-    """physics.mobility.AssemblyMobility (all low-field models, Klaassen per node, Canali per edge field)."""
+class _ModelSetRecombination:
+    """physics.recombination.net_recombination behind the assembly's rate(n, p, ni) call (n_i from consts)."""
+
+    def __init__(self, models, consts, device):
+        from ..physics.recombination import net_recombination
+        self._f, self.models, self.consts, self.device = net_recombination, models, consts, device
+
+    def rate(self, n, p, ni):
+        return self._f(n, p, self.consts, self.models, device=self.device)
+
+    def __repr__(self):
+        m = self.models
+        return f"ModelSet recombination {tuple(m.recombination)} tau {m.tau_n}/{m.tau_p} auger {m.has_auger}"
+
+
+def _ModelSetMobility(models, consts, device):
+    """physics.mobility.AssemblyMobility (d7-models): every low-field model from edge-averaged total doping,
+    Klaassen per node (carrier_dependent, geometric-mean edge as DEVSIM), Canali on the edge field (field_on)."""
     from ..physics.mobility import AssemblyMobility
     return AssemblyMobility(models, consts, device)
 
@@ -49,8 +65,8 @@ def resolve_models(models, consts, device):
     """Return (recombination, mobility, provenance) objects for the assembly.
 
     models may be None (constant mobility: consts.mu_n/mu_p if set, else 400/200; SRH with consts.tau or 1e-5 s),
-    a tuple (Recombination-like, mobility-like), or a physics.models.ModelSet (duck-typed: mobility, tau_n, tau_p,
-    auger, recombination).
+    a tuple (Recombination-like, mobility-like) for tests, or a physics.models.ModelSet. With a ModelSet, models
+    the 1D drift-diffusion assembly does not carry yet are refused (quasi-Fermi driving force, BGN, Fermi-Dirac).
     """
     if models is None:
         mob = ConstantMobility(consts.mu_n or 400.0, consts.mu_p or 200.0)
@@ -59,34 +75,18 @@ def resolve_models(models, consts, device):
     if isinstance(models, tuple):
         rec, mob = models
         return rec, mob, {"mobility_model": type(mob).__name__, "recombination": repr(rec)}
-    # ModelSet
-    recs = tuple(getattr(models, "recombination", ("srh",)) or ())
-    tau_n = getattr(models, "tau_n", None)
-    tau_p = getattr(models, "tau_p", None)
-    Cn = Cp = 0.0
-    if getattr(models, "auger", False):
-        Cn, Cp = 2.8e-31, 9.9e-32  # Dziewior-Schmid 1977, registry dev.auger.Cn/.Cp (verified-image)
-    if "srh" not in recs:
-        tau_n = tau_p = None
-    rec = Recombination(tau_n if tau_n is not None else (None if "srh" not in recs else 1e-5),
-                        tau_p if tau_p is not None else (None if "srh" not in recs else 1e-5), C_n=Cn, C_p=Cp)
-    if models.mobility == "constant" and not _have_physics_mobility():
-        mob = ConstantMobility(consts.mu_n or 400.0, consts.mu_p or 200.0)
-    else:
-        mob = _PhysicsMobility(models, consts, device)
-    prov = models.provenance() if hasattr(models, "provenance") else {}
-    prov = dict(prov)
+    if getattr(models, "field_mobility", None) not in (None, "canali"):
+        raise RefusalError(f"field mobility {models.field_mobility!r} is not coupled in the 1D assembly (canali only)")
+    if getattr(models, "bgn", None) not in (None, "none") or getattr(models, "fermi_dirac", False):
+        raise RefusalError("band-gap narrowing / Fermi-Dirac are off in v1.0 drift-diffusion")
+    if hasattr(models, "check"):
+        models.check(consts)
+    rec = _ModelSetRecombination(models, consts, device)
+    mob = _ModelSetMobility(models, consts, device)
+    prov = dict(models.provenance()) if hasattr(models, "provenance") else {}
     prov.setdefault("mobility_model", models.mobility)
-    prov.setdefault("recombination", repr(rec))
+    prov["recombination"] = repr(rec)
     return rec, mob, prov
-
-
-def _have_physics_mobility() -> bool:
-    try:
-        from ..physics import mobility  # noqa: F401
-        return True
-    except Exception:
-        return False
 
 
 # ------------------------------------------------------------------------------------------ equilibrium

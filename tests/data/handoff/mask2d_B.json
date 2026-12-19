@@ -1,0 +1,85 @@
+{
+  "axes": {
+    "x": "lateral position, mask edge at x = 0, mask on x < 0 (lateral.py)",
+    "y": "depth from the current Si/SiO2 interface, y >= 0"
+  },
+  "background": {
+    "concentration_cm3": 1000000000000000.0,
+    "type": "p"
+  },
+  "checks": {
+    "dose_cm2": {
+      "boron": 1968523407120.8071
+    },
+    "dose_kind": "maximum over x of the depth integral",
+    "net_doping_rtol": 1e-12
+  },
+  "constants": {
+    "kB_eV_per_K": 8.617333262e-05,
+    "kelvin_offset": 273.15,
+    "mode": "exact"
+  },
+  "created_utc": "2026-12-19T09:55:01Z",
+  "dimension": 2,
+  "fields": [
+    {
+      "kind": "chemical",
+      "name": "boron"
+    },
+    {
+      "activation": "assumed_full",
+      "kind": "net",
+      "name": "net_doping",
+      "register": [
+        "C-11",
+        "C-31"
+      ]
+    }
+  ],
+  "kind": "structure",
+  "lateral": {
+    "dR_perp_um": 0.03839999999999999,
+    "geometry": "edge",
+    "lateral_parameter": "dR_perp",
+    "sigma_x_um": 0.027152900397563417,
+    "source": "gibbons1975",
+    "status": "verified in print"
+  },
+  "parameter_sets": {
+    "diffusivity": {
+      "name": "icf",
+      "source": "plummer2023icf Table 7.3 p.333"
+    },
+    "lateral": {
+      "name": "gibbons1975",
+      "status": "verified in print"
+    },
+    "mobility": {
+      "name": "caughey_thomas1967",
+      "source": "caughey1967 eq 1, Table I p.2192; clamped at 1e20 cm^-3"
+    },
+    "ted": {
+      "name": "icf",
+      "source": "plummer2023icf eqs 8.43, 8.47, section 8.9 example (p.406, p.408)"
+    }
+  },
+  "producer": {
+    "git_commit": "abd847eba292667e13494cf5812cfa069da66b51",
+    "package": "implant_diffusion",
+    "repo": "ion-implantation-ted-simulator",
+    "version": "0.0.2"
+  },
+  "schema_version": "1.1",
+  "ted": {
+    "model": "figure 8.47 box",
+    "supersaturation_source": "icf closed form, eq 8.43"
+  },
+  "units": {
+    "concentration": "cm^-3",
+    "supersaturation": "1",
+    "thickness": "um",
+    "x": "um",
+    "y": "um"
+  },
+  "warnings": []
+}
