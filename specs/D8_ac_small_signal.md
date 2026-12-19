@@ -159,14 +159,15 @@ T5 (sign). Reverse-biased diode: C > 0 and G >= -(error estimate).
 - DEVSIM's time terms are `time_node_model` NCharge = -q n, PCharge = +q p (`simple_physics.py` CreateECE/CreateHCE),
   i.e. the same M as section 2 up to DEVSIM's residual sign.
 
-## 8. C-16 verdict (proposed register text, not applied)
+## 8. C-16 verdict: CLOSED as a rounding effect (Adé, Dec 19 2026, 9:22 AM Phoenix)
 "C-16: reproduced, and explained as a numerical artefact. Raw-variable AC on a 20 um 1e18/1e18 diode in DEVSIM
 2.13.0 gives negative low-frequency conductance (-2.0e-3 S/cm^2 at 0 V with 0.1 nm contact cells, -3.2e-6 with
 10 nm), while C is mesh-independent to 6-7 digits and agrees with the depletion formula to 1.3e-5 on the 0.1 um
 diode. The sign and size follow the contact-edge rounding floor of the majority-carrier flux (same floor as C-18
 for DC), not a passivity failure of the formulation. Settles it: our code with the total-current extractor
 (guides/D8.md s3) shows G >= -error estimate on the same case. Quasi-Fermi variables are not needed for this."
-Status proposal: partly settled -> settled once T3 passes in our code. The blueprint's MOS strong-inversion
+Status: closed (Adé said yes, Dec 19). T3 passes in our code (tests/test_ac.py C-16 verdict test: G >= -error
+estimate at 1 Hz, 1 kHz, 1 MHz, 0 and -1 V; d4-parity's independent AC solver agrees, tests/test_ac_crosscheck.py). The blueprint's MOS strong-inversion
 "collapse" numbers (Vol II ch06) are a separate claim; they belong to the C-V run's MOS AC sweep.
 
 ## 9. Open questions, each with a default

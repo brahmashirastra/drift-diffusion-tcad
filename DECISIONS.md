@@ -27,3 +27,4 @@ change. Physics choices without a default go to /mnt/project-files/device-build/
 | DD-19 | BGN off in every v1.0 test; when on, only matched sets (Klaassen with 1.0e10, or Slotboom with its own n_i0) | referee fix 8; DEVICE-START-HERE sec. 4 |
 | DD-20 | Canali with the plain electric field (warning raised); quasi-Fermi driving force refused in Newton (lagged only) | D7 guide P1, P2 |
 | DD-21 | DEVSIM is never a runtime dependency; parity tests read stored JSON fixtures; tests/conftest sets DEVSIM_MATH_LIBS by default | brief; reviewer note |
+| DD-22 | C-16 (negative low-frequency AC conductance on the 20 um diode) closed as a rounding effect of contact-edge current extraction; the AC solve reads current from minority currents | Adé, Dec 19 ("both yes"); tests/test_ac.py C-16 verdict test, tests/test_ac_crosscheck.py, specs/D8 sec. 8 |
