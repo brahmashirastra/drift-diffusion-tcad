@@ -6,8 +6,7 @@ any difference is numerical. Fixtures: tests/data/devsim/b1_diode_f128.json (ext
 tests/data/golden/g3_b1_const*.csv, g4_cap1d.csv, g0_constants_B0.csv (research/1219/golden).
 
 Every B1/B2 test runs twice: on ``reference`` (tests/reference/dd1d_indep.py, an independent implementation of
-DEVSIM's equations) and on ``package`` (drift_diffusion_tcad.dd, the D3 solver). The package run skips only while
-the D3 solver is not on the branch; it never loosens a tolerance.
+DEVSIM's equations) and on ``package`` (drift_diffusion_tcad.dd, the D3 solver), with the same tolerances.
 
 Rows and tolerance classes:
   test_b0_parameters                T1 (V_t to 1e-15)
@@ -17,6 +16,7 @@ Rows and tolerance classes:
   test_b1_current_float128          T9a current (1e-9) vs 1.2059244520e-07 ... 1.8155154839e-02 A/cm^2
   test_b1_zero_bias                 |J(0)| <= 1e-20 A/cm^2
   test_b1_current_float64_shipped   T9b at 0.4, 0.5 V; sign at 0.1-0.3 V
+  test_b1_second_length_1um         T9a, informative (guide Q5): 1 um diode on DEVSIM's 4651 nodes
   test_b1_needs_identical_mesh      T8 (junction ps 10 nm moves J(0.5 V) by about 7.5e-5: a mesh change fails T9a)
   test_b2_vbi                       V_bi to 1e-9 V (D4-12)
   test_b2_decomposition             T2 on quoted digits (D4-13, D4-14), T6 sum, analytic 1e-3
@@ -70,17 +70,12 @@ def _reference_run(variant="diode_1d"):
 
 
 def _package_run(variant="diode_1d"):
-    """Run the package's D3 solver on the DEVSIM device; skip only if the solver is not on this branch."""
-    try:
-        from drift_diffusion_tcad import dd
-        solve = dd.solve_bias_1d
-    except (ImportError, AttributeError):
-        pytest.skip("D3 solver (dd.solve_bias_1d) not on this branch yet")
-    try:
-        from drift_diffusion_tcad.physics.models import ModelSet
-        models = ModelSet(mobility="constant", recombination=("srh",), tau_n=TAU, tau_p=TAU)
-    except (ImportError, AttributeError, TypeError):
-        models = None  # constant-mobility stand-in (INTERFACE sec. 3, d3-diode)
+    """Run the package's D3 solver (dd.solve_bias_1d, constant mobility, SRH tau 1e-8) on the DEVSIM device."""
+    from drift_diffusion_tcad import dd
+    from drift_diffusion_tcad.physics.models import ModelSet
+
+    solve = dd.solve_bias_1d
+    models = ModelSet(mobility="constant", recombination=("srh",), tau_n=TAU, tau_p=TAU)
     c = get_constants(MODE)
     dev = devsim_diode_device(variant)
     out, guess = [], None
@@ -105,8 +100,6 @@ def _cached(backend, variant):
 @pytest.fixture(scope="module", params=list(BACKENDS))
 def b1(request):
     """Sweep 0 ... 0.5 V on DEVSIM's 465-node list, per backend."""
-    if request.param == "package":
-        return _package_run("diode_1d")  # not cached: a skip must propagate
     return _cached(request.param, "diode_1d")
 
 
@@ -220,6 +213,37 @@ def test_b1_needs_identical_mesh(b1):
     assert abs(move) > 1e4 * 1e-9  # four decades outside T9a: the node list is part of the fixture
 
 
+@pytest.mark.medium
+def test_b1_second_length_1um():
+    """Informative second length (guide D4 sec. 9 Q5 default): the same diode at 1 um on DEVSIM's 4651 nodes vs
+    DEVSIM float128 (fixture b1_diode_1um_f128; harvest D4-05 1.1666520427e-07 ... 1.7046247774e-03), T9a."""
+    from drift_diffusion_tcad import dd
+    from drift_diffusion_tcad.devsim_mesh import devsim_step_doping, mesh_points
+    from drift_diffusion_tcad.mesh.grid1d import Mesh1D
+    from drift_diffusion_tcad.physics.models import ModelSet
+    from drift_diffusion_tcad.structure import Contact, Device1D
+
+    fx = load_fixture("b1_diode_1um_f128", MODE)
+    L = 1e-4
+    x = mesh_points([ln for ln in fx["mesh"]["lines"]])
+    assert x.size == fx["mesh"]["n_nodes"] == 4651 and fx["mesh"]["lines"][1][0] == L / 2
+    Nd, Na = devsim_step_doping(x, xj=L / 2)
+    dev = Device1D(Mesh1D(x), Nd, Na, contacts=[Contact("top", 0), Contact("bot", x.size - 1)])
+    c = get_constants(MODE)
+    models = ModelSet(mobility="constant", recombination=("srh",), tau_n=TAU, tau_p=TAU)
+    quoted = ["1.1666520427e-07", "9.6029145659e-07", "7.7791451179e-06", "8.2111823697e-05", "1.7046247774e-03"]
+    guess = None
+    for k, V in enumerate(fx["bias"]):
+        r = dd.solve_bias_1d(dev, {"top": V}, c, models=models, guess=guess)
+        guess = r
+        J = r.current["top"]
+        if V == 0.0:
+            assert abs(J) <= 1e-20
+            continue
+        assert_T9a_current(J, fx["current"][k]["top"])
+        assert_T2(fx["current"][k]["top"], quoted[k - 1])
+
+
 # ---------------------------------------------------------------------------------------------- B2
 def test_b2_vbi(b1):
     c = get_constants(MODE)
@@ -287,7 +311,7 @@ def test_b3_cap_charge():
 def test_devsim_fixtures_regenerate(tmp_path):
     subprocess.run([sys.executable, str(ROOT / "scripts" / "make_devsim_fixtures.py"), str(tmp_path)], check=True,
                    capture_output=True)
-    for name in ("b1_diode_f128", "b1_diode_f64", "b3_cap1d"):
+    for name in ("b1_diode_f128", "b1_diode_f64", "b1_diode_1um_f128", "b3_cap1d"):
         new = json.loads((tmp_path / f"{name}.json").read_text())
         old = load_fixture(name, MODE)
         assert new["devsim_info"]["version"] == old["devsim_info"]["version"] == "2.13.0"
@@ -296,7 +320,8 @@ def test_devsim_fixtures_regenerate(tmp_path):
                 for key in ("top", "bot"):
                     if abs(b[key]) > 1e-20:
                         assert isclose_digits(a[key], b[key], 10), (name, key, a[key], b[key])
-            assert np.max(np.abs(np.array(new["psi"]) - np.array(old["psi"]))) <= 1e-12
+            if old.get("psi"):
+                assert np.max(np.abs(np.array(new["psi"]) - np.array(old["psi"]))) <= 1e-12
         else:
             for key in ("contact1", "contact2"):
                 assert isclose_digits(new["charge"][key], old["charge"][key], 10)

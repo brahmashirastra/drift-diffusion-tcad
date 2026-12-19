@@ -9,6 +9,8 @@ diode_common.py; constants = simple_physics.py parity values):
   mesh lines 0 ps 1e-7, 0.5e-5 ps 1e-9, 1e-5 ps 1e-7 cm), extended precision (extended_solver/model/equation),
   DD tolerances abs 1e-6, rel 1e-25. Bias on "top" (p side) 0 to 0.5 V in 0.1 V steps.
 - ``b1_diode_f64``: same device, float64 with the shipped tolerances (abs 1e10, rel 1e-10).
+- ``b1_diode_1um_f128``: the same diode at 1 um (lines 0, 0.5e-4 ps 1e-9, 1e-4 cm; 4651 nodes), extended precision,
+  currents only (guide D4 sec. 9 Q5: informative second length; harvest D4-05).
 - ``b3_cap1d``: cap1d.py (1 cm, eps 3.9*8.85e-14 F/cm, contact1 1 V, contact2 0 V), contact charges.
 
 DEVSIM solves every device it holds together, so each case runs in its own process.
@@ -26,7 +28,6 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DIODE_LINES = ((0.0, 1e-7, "top"), (0.5e-5, 1e-9, ""), (1e-5, 1e-7, "bot"))
 SOURCE_DIODE = ("DEVSIM 2.13.0 examples/diode/diode_1d.py device (diode_common.py CreateMesh, SetNetDoping; "
                 "simple_physics.py parity constants; taun = taup = 1e-8 per diode_1d.py l.24-25), rebuilt by "
                 "scripts/make_devsim_fixtures.py")
@@ -34,7 +35,9 @@ SOURCE_CAP = "DEVSIM 2.13.0 examples/capacitance/cap1d.py, rebuilt by scripts/ma
 EQS = ("ElectronContinuityEquation", "HoleContinuityEquation")
 
 
-def run_diode(extended, abs_dd, rel_dd):
+def run_diode(extended, abs_dd, rel_dd, L=1e-5, nodes=True):
+    """L: device length (cm), junction at L/2, lines 0 ps 1e-7, L/2 ps 1e-9, L ps 1e-7. nodes=False stores no
+    per-bias node arrays (keeps the 1 um fixture small)."""
     import devsim as ds
     import devsim.python_packages.simple_physics as sp
 
@@ -42,7 +45,8 @@ def run_diode(extended, abs_dd, rel_dd):
     for name in ("extended_solver", "extended_model", "extended_equation"):
         ds.set_parameter(name=name, value=bool(extended))
     ds.create_1d_mesh(mesh=mesh)
-    for pos, ps, tag in DIODE_LINES:
+    lines = ((0.0, 1e-7, "top"), (L / 2, 1e-9, ""), (L, 1e-7, "bot"))
+    for pos, ps, tag in lines:
         ds.add_1d_mesh_line(mesh=mesh, pos=pos, ps=ps, tag=tag)
     ds.add_1d_contact(mesh=mesh, name="top", tag="top", material="metal")
     ds.add_1d_contact(mesh=mesh, name="bot", tag="bot", material="metal")
@@ -52,8 +56,8 @@ def run_diode(extended, abs_dd, rel_dd):
     sp.SetSiliconParameters(dev, reg, 300)
     ds.set_parameter(device=dev, region=reg, name="taun", value=1e-8)
     ds.set_parameter(device=dev, region=reg, name="taup", value=1e-8)
-    ds.node_model(device=dev, region=reg, name="Acceptors", equation="1.0e18*step(0.5e-5-x)")
-    ds.node_model(device=dev, region=reg, name="Donors", equation="1.0e18*step(x-0.5e-5)")
+    ds.node_model(device=dev, region=reg, name="Acceptors", equation=f"1.0e18*step({L / 2!r}-x)")
+    ds.node_model(device=dev, region=reg, name="Donors", equation=f"1.0e18*step(x-{L / 2!r})")
     ds.node_model(device=dev, region=reg, name="NetDoping", equation="Donors-Acceptors")
     sp.CreateSolution(dev, reg, "Potential")
     sp.CreateSiliconPotentialOnly(dev, reg)
@@ -90,9 +94,13 @@ def run_diode(extended, abs_dd, rel_dd):
         out["bias"].append(v)
         out["current"].append(cur)
         out["q_int_usrh"].append(q * sum(u * w for u, w in zip(usrh, vol)))
-        out["psi"].append(nv("Potential"))
-        out["n"].append(nv("Electrons"))
-        out["p"].append(nv("Holes"))
+        if nodes:
+            out["psi"].append(nv("Potential"))
+            out["n"].append(nv("Electrons"))
+            out["p"].append(nv("Holes"))
+    if not nodes:
+        for k in ("psi", "n", "p"):
+            del out[k]
     params = {name: ds.get_parameter(device=dev, region=reg, name=name)
               for name in ("ElectronCharge", "Permittivity", "n_i", "T", "kT", "V_t", "mu_n", "mu_p", "taun", "taup",
                            "n1", "p1")}
@@ -100,8 +108,8 @@ def run_diode(extended, abs_dd, rel_dd):
             "settings": {"extended": bool(extended), "dd_abs": abs_dd, "dd_rel": rel_dd, "poisson_abs": 1.0,
                          "poisson_rel": 1e-12, "bias_contact": "top"},
             "parameters": params,
-            "mesh": {"x_cm": x, "n_nodes": len(x), "lines": [list(ln[:2]) for ln in DIODE_LINES]},
-            "psi_eq": psi_eq, **out}
+            "mesh": {"x_cm": x if nodes else None, "n_nodes": len(x), "lines": [list(ln[:2]) for ln in lines]},
+            "psi_eq": psi_eq if nodes else None, **out}
 
 
 def run_cap():
@@ -151,6 +159,7 @@ def run_cap():
 def one(case, outdir):
     data = {"b1_diode_f128": lambda: run_diode(True, 1e-6, 1e-25),
             "b1_diode_f64": lambda: run_diode(False, 1e10, 1e-10),
+            "b1_diode_1um_f128": lambda: run_diode(True, 1e-6, 1e-25, L=1e-4, nodes=False),
             "b3_cap1d": run_cap}[case]()
     path = Path(outdir) / f"{case}.json"
     path.write_text(json.dumps(data, separators=(",", ":"), default=str))
@@ -167,5 +176,5 @@ if __name__ == "__main__":
     else:
         outdir = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "tests" / "data" / "devsim"
         outdir.mkdir(parents=True, exist_ok=True)
-        for case in ("b1_diode_f128", "b1_diode_f64", "b3_cap1d"):
+        for case in ("b1_diode_f128", "b1_diode_f64", "b1_diode_1um_f128", "b3_cap1d"):
             subprocess.run([sys.executable, __file__, "--case", case, str(outdir)], check=True)
