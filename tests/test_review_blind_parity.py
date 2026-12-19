@@ -4,7 +4,7 @@ Devices nobody built against: (A) p+ 1e18 / n 1e15 one-sided diode, [-1, 3] um, 
 (P / B, total doping on the edge), SRH tau 1e-7, 0.1-0.6 V; (B) p+ 1e18 / n 1e15 / n+ 1e19 back region beyond 2.5
 um, constant mobility 400/200, tau 3e-6, 0.1-0.7 V. Parity constants. DEVSIM run in extended precision: its two
 contact currents agree to 11 digits. Package vs DEVSIM measured 1e-14 relative at every bias (review round 5).
-Fixture: tests/data/devsim/review_blind.json, made by the reviewer's blind_devsim.py.
+Fixture: tests/data/devsim/review_blind.json, made by scripts/review_blind_devsim.py.
 """
 import json
 from pathlib import Path

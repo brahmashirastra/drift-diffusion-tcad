@@ -1,5 +1,5 @@
 {
-"source": "reviewer blind cases, work/reviewer-tools/blind_devsim.py (DEVSIM 2.13.0, extended precision, equation set of research/1219/golden/g3_dd1d.py)",
+"source": "reviewer blind cases, scripts/review_blind_devsim.py (DEVSIM 2.13.0, extended precision, equation set of research/1219/golden/g3_dd1d.py)",
 "constants_mode": "devsim_parity",
 "cases": {
 "A": {
