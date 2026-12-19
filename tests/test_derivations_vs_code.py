@@ -142,3 +142,67 @@ def test_derivation_lifetimes_match_spec():
     assert_T2(dv.srh_lifetime_doping(1e18, "n"), "2.785e-6")  # verify list E5
     assert_T2(dv.srh_lifetime_doping(1e18, "p"), "2.482e-7")
     assert_T2(dv.auger_lifetime(1e18, 2.8e-31), "3.571e-6")   # SPEC test_auger_coefficients
+
+
+# --- code vs derivation: D1 Bernoulli, D3/D7 models (added when physics/ and kernels/ landed on main) ---
+
+def test_bernoulli_code_vs_mpmath():
+    from drift_diffusion_tcad.kernels.bernoulli import bernoulli, bernoulli_deriv
+    xs = np.r_[-np.logspace(-12, np.log10(700), 401)[::-1], 0.0, np.logspace(-12, np.log10(700), 401),
+               [-37 - 1e-12, -37 + 1e-12, 37 - 1e-12, 37 + 1e-12, -0.02, 0.02]]
+    with np.errstate(all="raise"):
+        B = bernoulli(xs)
+        dB = bernoulli_deriv(xs)
+    refB = np.array([float(dv.bernoulli_mp(x)) for x in xs])
+    refd = np.array([float(dv.bernoulli_deriv_mp(x)) for x in xs])
+    nz = refB > 1e-300
+    assert_rel(B[nz], refB[nz], 1e-13, "B vs mpmath")        # SPEC test_bernoulli_vs_reference tolerance
+    m = np.abs(refd) > 1e-300
+    assert_rel(dB[m], refd[m], 1e-13, "B' vs mpmath")
+
+
+@pytest.mark.parametrize("N", [1e10, 1e14, 1e15, 1e16, 1e17, 1e18, 1e19, 1e20, 5.25e20, 1e21])
+def test_mobility_code_vs_derivation(N):
+    from drift_diffusion_tcad.physics import mobility as mob
+    assert_rel(mob.masetti(N, "n", "arsenic"), dv.masetti(N, "arsenic"), 1e-12, "Masetti As")
+    assert_rel(mob.masetti(N, "n", "phosphorus"), dv.masetti(N, "phosphorus"), 1e-12, "Masetti P")
+    assert_rel(mob.masetti(N, "p", "boron"), dv.masetti(N, "boron"), 1e-12, "Masetti B")
+    assert_rel(mob.caughey_thomas(N, "n"), dv.caughey_thomas(N, "n"), 1e-12, "CT n")
+    assert_rel(mob.caughey_thomas(N, "p"), dv.caughey_thomas(N, "p"), 1e-12, "CT p")
+
+
+@pytest.mark.parametrize("carrier", ["n", "p"])
+def test_canali_code_vs_derivation(carrier):
+    from drift_diffusion_tcad.physics import mobility as mob
+    b, vs = dv.canali_eq2(carrier)
+    beta_c, vs_c = mob.canali_parameters(carrier, 300.0, "eq2")
+    assert_rel([beta_c, vs_c], [b, vs], 1e-12, "Canali eq2 params")
+    mu = dv.masetti(1e17, "phosphorus" if carrier == "n" else "boron")
+    E = np.array([1e2, 1e3, 1e4, 3e4, 1e5, 1e6])
+    v_code = mob.drift_velocity(mu, E, carrier, 300.0, "eq2", E0=1e-30)   # E0 -> 0 for the plain law
+    v_ref = [dv.canali_velocity(mu, e, b, vs) for e in E]
+    assert_rel(v_code, v_ref, 1e-12, "Canali velocity")
+
+
+def test_lifetimes_code_vs_derivation():
+    from drift_diffusion_tcad.physics.recombination import lifetime_doping
+    for N in (1e14, 1e16, 1e18, 1e20):
+        assert_rel(lifetime_doping(N, "n"), dv.srh_lifetime_doping(N, "n"), 1e-14)
+        assert_rel(lifetime_doping(N, "p"), dv.srh_lifetime_doping(N, "p"), 1e-14)
+
+
+def test_device_mobility_uses_total_doping():
+    """Referee fix 6 at the device level: Device1D with compensated doping -> mobility() from N_D + N_A."""
+    from drift_diffusion_tcad.mesh.grid1d import Mesh1D
+    from drift_diffusion_tcad.physics.mobility import mobility
+    from drift_diffusion_tcad.physics.models import ModelSet
+    from drift_diffusion_tcad.structure import Contact, Device1D
+    m = Mesh1D(np.linspace(0, 1e-4, 5))
+    Nd = np.full(5, 5e17)
+    Na = np.full(5, 1e18)
+    dev = Device1D(m, Nd, Na, [Contact("a", 0), Contact("b", 4)], dopant_n="phosphorus", dopant_p="boron")
+    c = get_constants()
+    mu_p = mobility(ModelSet(mobility="masetti"), dev, c, "p", at="node")
+    mu_n = mobility(ModelSet(mobility="masetti"), dev, c, "n")
+    assert_rel(mu_p, dv.masetti(1.5e18, "boron"), 1e-12, "holes from total")
+    assert_rel(mu_n, dv.masetti(1.5e18, "phosphorus"), 1e-12, "electrons from total (edge)")

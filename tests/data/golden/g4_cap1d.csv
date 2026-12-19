@@ -1,0 +1,4 @@
+# units: Q C/cm^2 (printed by the script with 5 decimals, %1.5e)
+contact,Q_devsim_printed,Q_exact,rel_diff
+contact1,3.451500000000e-13,3.451500000000e-13,0.000000000000e+00
+contact2,-3.451500000000e-13,-3.451500000000e-13,0.000000000000e+00

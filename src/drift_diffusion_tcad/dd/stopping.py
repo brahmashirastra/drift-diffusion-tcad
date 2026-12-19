@@ -27,7 +27,7 @@ class StopReport:
 
 def stop_report(system, u, n, p) -> StopReport:
     ef = system.fluxes(u, n, p)
-    FP, FN, FH, R = system.node_residuals(u, n, p, ef)
+    FP, FN, FH, _R = system.node_residuals(u, n, p, ef)
     fr = system.free
     J0q = ef.largest_term(n, p)
     cont = max(np.abs(FN[fr]).max(), np.abs(FH[fr]).max()) / J0q if J0q > 0 else 0.0
