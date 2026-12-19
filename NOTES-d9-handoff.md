@@ -22,6 +22,11 @@
   `examples/diode_B30k.yaml`. Tests `tests/test_recipe_cli.py` (runner gives J(0.5 V) 1.410448e-2 from the real
   implant file; SPEC test_figures_reproducible; refusals).
 
+- 10:23 UTC: `scripts/make_figures.py` regenerates F10-F14 from the package with every caption number checked
+  (all PASS; report on stdout for V5 diffs), `tests/test_figures.py` (fast subset + slow full). `to_device2d` wired
+  to d6's Mesh2D/Device2D (2D file = 1D twin to 1e-10 V through the reader). Runner MOS C-V from the oxidation
+  file equals mos_cv (T6).
+
 ## Decisions made on defaults (say if wrong)
 - Reader schema 1.2 = 1.1 + optional A1-A5 + `interface.h2_anneal` (Adé "yes default" Dec 18; traps-report P1).
 - Version rule: ch01 (refuse higher MINOR), not ch04's "warn" (verify list G2).
@@ -29,7 +34,6 @@
   tolerance; a short silicon dose with no A3 entry is refused (SPEC D6-10). 2D: producer's max-over-x quantity.
 - Remap uses `mesh.remap.remap_conservative` when d2-poisson's module exists, else an identical local kernel.
 - Q_f: traps-report table when the sidecar has `interface`, else 1e10 (high 3e11). D_it reported in provenance only.
-- `to_device2d` raises NotImplementedError until d6-2d's Device2D is on main.
 
 ## Not done yet / next
-- Remove local remap fallback once d2 lands; wire to_device2d to d6-2d; CLI runner; paper-style figures; studio.
+- Studio (streamlit pages + AppTest); top-level read_structure could pass thermal_history (lead).
