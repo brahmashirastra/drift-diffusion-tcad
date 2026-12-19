@@ -142,6 +142,8 @@ class DDSystem1D:
         self.index = -np.ones(self.N, int)
         self.index[self.free] = np.arange(self.free.size)
         self.M = 3 * self.free.size
+        # interleaved [u, n, p] per node with nearest-neighbour coupling: |row - col| <= 5 (banded LU in Newton)
+        self.bandwidth = (5, 5)
         # optional node-lumped volume sources (S_psi, S_n, S_p), full-length, per unit volume; used by the MMS tests:
         # Poisson row -= V S_psi, electron row -= V S_n, hole row += V S_p (MMS sign conventions, tests/scripts)
         self.source = None
@@ -276,7 +278,8 @@ class DDSystem1D:
         return FP, FN, FH, R
 
     def residual(self, u, n, p, jac=True):
-        """Residual F (length M) on free nodes and, if jac, the sparse Jacobian dF/d(u, n, p) (CSC)."""
+        """Residual F (length M) on free nodes and, if jac, the sparse Jacobian dF/d(u, n, p) (CSC); with
+        jac="coo" the Jacobian comes as (rows, cols, vals) with duplicates to be summed (banded Newton path)."""
         ef = self.fluxes(u, n, p)
         FP, FN, FH, _ = self.node_residuals(u, n, p, ef)
         fr = self.free
@@ -292,14 +295,24 @@ class DDSystem1D:
         N = self.N
         idx = self.index
         rows, cols, vals = [], [], []
+        # the sparsity pattern is fixed for a system: compute the (rows, cols, mask) of each add() call once
+        pat = getattr(self, "_pattern", None)
+        build = pat is None
+        if build:
+            pat = []
+        ncall = [0]
 
         def add(eq, var, i, j, v):
-            ii = idx[i]
-            jj = idx[j]
-            m = (ii >= 0) & (jj >= 0)
-            rows.append(3 * ii[m] + eq)
-            cols.append(3 * jj[m] + var)
-            vals.append(np.broadcast_to(v, i.shape)[m])
+            if build:
+                ii = idx[i]
+                jj = idx[j]
+                m = (ii >= 0) & (jj >= 0)
+                pat.append((3 * ii[m] + eq, 3 * jj[m] + var, m, i.shape))
+            r_, c_, m, shp = pat[ncall[0]]
+            ncall[0] += 1
+            rows.append(r_)
+            cols.append(c_)
+            vals.append(np.broadcast_to(v, shp)[m])
 
         I = np.arange(N - 1)
         J = I + 1
@@ -352,12 +365,21 @@ class DDSystem1D:
                 add(1, 1, k, k, -prm.vn)
             if prm.vp is not None:
                 add(2, 2, k, k, prm.vp)
-        Jm = sp.csc_matrix((np.concatenate(vals), (np.concatenate(rows), np.concatenate(cols))),
-                           shape=(self.M, self.M))
-        if self.robin:
-            keep = (~self.identity_rows).astype(float)
-            Jm = (sp.diags(keep) @ Jm + sp.diags(self._identity_scale())).tocsc()
-        return F, Jm
+        if build:
+            self._pattern = pat
+        rr = np.concatenate(rows)
+        cc = np.concatenate(cols)
+        vv = np.concatenate(vals)
+        if self.robin:   # identity rows: drop the bulk entries, put the row weight on the diagonal
+            keep = ~self.identity_rows[rr]
+            w = self._identity_scale()
+            k = np.flatnonzero(w)
+            rr = np.r_[rr[keep], k]
+            cc = np.r_[cc[keep], k]
+            vv = np.r_[vv[keep], w[k]]
+        if jac == "coo":
+            return F, (rr, cc, vv)
+        return F, sp.csc_matrix((vv, (rr, cc)), shape=(self.M, self.M))
 
     def _identity_scale(self):
         """Row weights of the identity rows (well scaled against the bulk rows: g for psi, vol-free 1 for densities

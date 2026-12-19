@@ -73,3 +73,6 @@ Not mine: test_ct_mobility, test_masetti_*, test_mobility_*, test_srh_zero_at_eq
   tests/test_symmetry_edge.py = SPEC D3c test_symmetry_edge: n+ n n+ with generation 1e20 cm^-3/s, full vs half
   with the centre as an insulating edge: psi 4e-15 V, n and p 1e-15 relative. (An n+ p n+ mirror would leave the
   p region floating under generation, a much harder and different problem, so the n+ n n+ form is used.)
+- 10:55 Speed: 1D Newton solves the scaled system by banded LU (solve_banded, partial pivoting, |row-col| <= 5) and
+  the Jacobian sparsity pattern is cached per system. Plan-diode sweep of 80 biases 2.04 s -> 0.88 s; full suite
+  71 s -> 52 s; every regression and DEVSIM test unchanged (same scaling, answers equal to rounding).
