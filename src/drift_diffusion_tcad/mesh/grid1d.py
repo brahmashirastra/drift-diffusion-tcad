@@ -429,3 +429,24 @@ def check_mesh_1d(mesh: Mesh1D, r_max: float | None = 1.25, forced=(), min_ratio
             raise RefusalError(f"forced line {f:g} is not a node")
     return dict(volume_sum_rel_err=float(vsum_err), max_growth=float(ratio.max()), n_nodes=mesh.n_nodes,
                 h_min=float(h.min()), h_max=float(h.max()))
+
+
+def profile_mesh(x_src, donors_src, acceptors_src, forced=(), beta: float = 0.25, h_max: float | None = None,
+                 r_max: float = 1.25, consts=None, material: str = "Si") -> Mesh1D:
+    """Device mesh for a tabulated producer profile (implant/oxidation export), the "refine first" half of
+    "refine then remap" (mesh-report sec. 6): the doping rule runs on the producer's total doping N_D + N_A,
+    interpolated log-linearly between the producer's nodes, over the producer's span. Remap onto it afterwards with
+    ``mesh.remap.remap_doping`` (dose to 1e-12, junction-depth check)."""
+    xs = np.asarray(x_src, float)
+    tot = np.asarray(donors_src, float) + np.asarray(acceptors_src, float)
+    if xs.ndim != 1 or xs.size < 2 or np.any(np.diff(xs) <= 0):
+        raise RefusalError("producer nodes must be strictly increasing")
+    if tot.shape != xs.shape or np.any(tot < 0) or not np.all(np.isfinite(tot)):
+        raise RefusalError("producer doping must be finite, non-negative, one value per node")
+    logn = np.log(np.maximum(tot, 1.0))
+
+    def total(s):
+        return np.exp(np.interp(s, xs, logn))
+
+    return graded_mesh(float(xs[0]), float(xs[-1]), total, forced=forced, beta=beta, h_max=h_max, r_max=r_max,
+                       consts=consts, material=material)
