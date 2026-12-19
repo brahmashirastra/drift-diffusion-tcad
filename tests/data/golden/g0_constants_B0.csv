@@ -1,0 +1,15 @@
+# units: SI-cm units as named; expected = ch04 Table dd-consts devsim_parity column
+quantity,devsim_value,plan_expected,match
+q_C,1.600000000000e-19,1.600000000000e-19,exact
+k_J_per_K,1.380650300000e-23,1.380650300000e-23,exact
+eps_0_F_per_cm,8.850000000000e-14,8.850000000000e-14,exact
+eps_si_rel,1.110000000000e+01,1.110000000000e+01,exact
+eps_ox_rel,3.900000000000e+00,3.900000000000e+00,exact
+n_i_cm-3,1.000000000000e+10,1.000000000000e+10,exact
+mu_n_cm2_per_Vs,400,4.000000000000e+02,exact
+mu_p_cm2_per_Vs,200,2.000000000000e+02,exact
+region Permittivity F/cm,9.823500000000e-13,9.823500000000e-13,exact
+region V_t at 300 K (V),2.588719312500e-02,2.588719312500e-02,exact
+region taun s,1.000000000000e-05,1.000000000000e-05,exact
+region taup s,1.000000000000e-05,1.000000000000e-05,exact
+region n1 = p1,1.000000000000e+10,1.000000000000e+10,exact
