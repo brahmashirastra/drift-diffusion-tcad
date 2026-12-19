@@ -231,6 +231,53 @@ def auger_lifetime(N, C):
     return float(1 / (mp.mpf(C) * mp.mpf(N) ** 2))
 
 
+# ---------------------------------------------------------------- exact quasi-static LF C-V (D5)
+def mos_lf_exact(VG_list, N_sub=1e17, sub_type="p", t_ox=10e-7, phi_ms=0.0, Qf=0.0, mode="codata2022", T=300):
+    """Exact low-frequency C/C_ox of an ideal 1D MOS capacitor on a uniform, semi-infinite substrate, Boltzmann
+    statistics (Sze-Ng sec. 4.3.1, eq. for F(psi_s, n0/p0)); fixed sheet charge Qf (cm^-2) at the interface.
+    Returns list of (C_LF/C_ox, psi_s). psi_s = band bending, positive toward inversion of a p substrate.
+    For an n substrate the problem is mirrored (V_G -> -V_G, phi_ms -> -phi_ms, Qf -> -Qf)."""
+    c = cset(mode)
+    Vt = c["k"] * mp.mpf(T) / c["q"]
+    q, ni = c["q"], c["ni"]
+    es, eo = c["eps_si"] * c["eps0"], c["eps_ox"] * c["eps0"]
+    N = mp.mpf(N_sub)
+    maj = (N + mp.sqrt(N * N + 4 * ni * ni)) / 2
+    mino = ni * ni / maj
+    Cox = eo / mp.mpf(t_ox)
+    sgn = 1 if sub_type == "p" else -1
+
+    def Qs(ps):  # semiconductor charge per area (C/cm^2), majority = holes in the mirrored frame
+        b = ps / Vt
+        F2 = (mp.exp(-b) + b - 1) + (mino / maj) * (mp.exp(b) - b - 1)
+        F = mp.sqrt(F2) if F2 > 0 else mp.mpf(0)
+        return -mp.sign(ps) * mp.sqrt(2 * q * maj * es * Vt) * F
+
+    VFB = mp.mpf(phi_ms) - q * mp.mpf(Qf) / Cox  # physical frame (any substrate type)
+    out = []
+    for VG in VG_list:
+        Vm = sgn * (mp.mpf(VG) - VFB)  # mirrored gate voltage above flat band
+
+        def f(ps):
+            return ps - Qs(ps) / Cox - Vm
+        lo, hi = mp.mpf(-2), mp.mpf(2)  # f is increasing in psi_s; plain bisection to 1e-40 V
+        for _ in range(200):
+            mid = (lo + hi) / 2
+            if f(mid) > 0:
+                hi = mid
+            else:
+                lo = mid
+        ps = (lo + hi) / 2
+        if abs(ps) < mp.mpf(10) ** -30:
+            Cs = es / mp.sqrt(es * Vt / (q * maj))  # flat band: eps / L_D (majority)
+            Cs = Cs * mp.sqrt((1 + mino / maj) / 1)
+        else:
+            Cs = -mp.diff(Qs, ps)
+        C = 1 / (1 / Cox + 1 / Cs)
+        out.append((float(C / Cox), float(ps)))
+    return out
+
+
 if __name__ == "__main__":  # quick print for REVIEW.md evidence
     print("Vt codata", thermal_voltage(), "parity", thermal_voltage("devsim_parity"))
     print("B identity", bernoulli_identity_symbolic())

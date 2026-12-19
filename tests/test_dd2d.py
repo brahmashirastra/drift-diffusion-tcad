@@ -103,10 +103,10 @@ def test_dd2d_kirchhoff():
 
 
 def gated_device():
-    """n+ source/drain strips under a gate on 5 nm oxide over p 1e17 (a small MOSFET-like structure)."""
+    """n+ source/drain strips, gate on 5 nm oxide (x in [0.15, 0.85] um, none over the contacts) on p 1e17 (MOSFET-like)."""
     xs = np.linspace(0, 1 * UM, 41)
     ys = np.r_[np.linspace(-5e-7, 0, 4)[:-1], np.linspace(0, 0.5 * UM, 26)]
-    m = Mesh2D(xs, ys).set_material("SiO2", yhi=0.0)
+    m = Mesh2D(xs, ys).set_material(None, yhi=0.0).set_material("SiO2", yhi=0.0, xlo=0.15 * UM, xhi=0.85 * UM)
     X, Y = np.meshgrid(xs, ys, indexing="ij")
     ND = np.where((Y >= 0) & ((X <= 0.25 * UM) | (X >= 0.75 * UM)), 1e19 * np.exp(-(Y / 0.05e-4) ** 2), 0.0)
     NA = np.where(Y >= 0, 1e17, 0.0)
@@ -176,3 +176,27 @@ def test_dd2d_refusals():
         solve_bias_2d(dev, {"nope": 0.1}, CODATA)
     with pytest.raises(RefusalError):
         solve_bias_2d(dev, {"anode": float("nan")}, CODATA)
+
+
+@pytest.mark.medium
+def test_dd2d_mos_devsim_parity():
+    """Gated device with oxide (Q_f 0) against DEVSIM 2.13.0 extended precision (benchmarks/devsim/d6_mos2d_devsim.py):
+    gate charge 1e-12 relative at every bias; drain and source currents at V_G 1.5 V, V_D 0.1 and 0.5 V within 1e-9
+    (T9a; measured 1e-13); node psi 1e-12 V at V_D 0.5 V."""
+    d = json.loads((DATA / "d6_mos2d.json").read_text())
+    c = get_constants("devsim_parity")
+    g0 = gated_device()
+    dev = Device2D(g0.mesh, g0.Nd, g0.Na, g0.contacts, Qf=0.0)
+    assert np.max(np.abs(dev.mesh.x - d["x_lines_cm"])) <= 1e-18 and np.max(np.abs(dev.mesh.y - d["y_lines_cm"])) <= 1e-18
+    g = None
+    for row in d["rows"]:
+        g = solve_bias_2d(dev, {"gate": row["Vg"], "drain": row["Vd"]}, c, guess=g)
+        assert abs(g.contact_charge["gate"] / row["Q_gate"] - 1) <= 1e-12
+        if row["Vd"] > 0:
+            assert_T9a_current(g.current["drain"], row["drain"])
+            assert_T9a_current(g.current["source"], row["source"])
+        if row["psi_si"]:
+            P = np.array(row["psi_si"])
+            i = np.array([np.argmin(np.abs(dev.mesh.x - v)) for v in P[:, 0]])
+            j = np.array([np.argmin(np.abs(dev.mesh.y - v)) for v in P[:, 1]])
+            assert np.max(np.abs(g.psi[i, j] - P[:, 2])) <= 1e-12
