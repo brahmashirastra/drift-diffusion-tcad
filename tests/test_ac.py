@@ -448,3 +448,78 @@ def test_junction_capacitance_helper():
     C, G = junction_capacitance(dev, c, fx["bias"])
     assert_rel(C, fx["C_F_cm2"], 1e-4, "junction_capacitance")
     assert np.all(np.diff(G) > 0)
+
+
+
+# ------------------------------------------------------------------------------------------------ interface traps
+def _trap_case(VG, spec, **trap_kw):
+    from drift_diffusion_tcad.ac.small_signal import InterfaceTraps
+    from drift_diffusion_tcad.constants import get_constants
+    from drift_diffusion_tcad.mos.analytic import MOSStack
+    from drift_diffusion_tcad.mos.quasi_static import MOSCapacitor1D
+    from drift_diffusion_tcad.structure import State1D
+    c = get_constants("codata2022")
+    cap = MOSCapacitor1D(MOSStack(Dit=spec), c)
+    cap.solve(0.0)
+    for vv in np.linspace(0.0, VG, 15)[1:]:
+        cap.solve(vv)
+    n, p = cap._carriers(cap.psi)
+    si = cap.Vsi > 0
+    dev = Device1D(cap.mesh, 0.0, np.where(si, 1e17, 0.0), [Contact("gate", 0, "gate"), Contact("body", cap.N - 1)])
+    st = State1D(cap.psi, n, p)
+    tr = InterfaceTraps.from_spectrum(cap.iif, spec, **trap_kw)
+    mt = linearize(dev, st, c, phi_n=0.0, phi_p=0.0, mobility=MU, lifetime=TAU, traps=tr)
+    m0 = linearize(dev, st, c, phi_n=0.0, phi_p=0.0, mobility=MU, lifetime=TAU)
+    return c, cap, tr, mt, m0, p[cap.iif]
+
+
+@pytest.mark.parametrize("VG", [0.3, 0.6])
+def test_trap_single_level_conductance(VG):
+    """Single-level interface trap in depletion (p 1e17 F12 stack, one level at E_i - 0.10 eV, 1e10 cm^-2):
+    the trap branch Y_it = Y_s - Y_s(no traps), Y_s = 1/(1/Y - 1/(j w C_ox)), follows Nicollian & Brews eq. (5.7a,b):
+    G_P/w = C_T w tau/(1 + (w tau)^2), C_P - C_D = C_T/(1 + (w tau)^2), C_T = q N_T f0 (1 - f0)/U_T,
+    tau = (1 - f0)/(c_p p_s) for majority holes (N&B p183 writes the n-type form f0/(c_n n_s); nicollian1982 p195-196
+    page images read in the d8-cv run). Within 1 % for w tau 0.1 ... 10 (measured 8e-4 G, 1.7e-3 C at 0.6 V)."""
+    from drift_diffusion_tcad.mos.oxide_charge import TrapSpectrum
+    spec = TrapSpectrum([-0.10], [1e10], [1.0])
+    c, cap, tr, mt, m0, ps = _trap_case(VG, spec)
+    f0 = mt.trap_f[0]
+    CT = c.q * 1e10 * f0 * (1 - f0) / c.Vt
+    tau = (1 - f0) / (tr.sigma_p * tr.v_th * ps)
+    assert_rel(mt.trap_tau[0], tau, 1e-2, "tau")
+    wt = np.array([0.1, 0.3, 1.0, 3.0, 10.0])
+    w = wt / tau
+    f = w / (2 * math.pi)
+    Y = 1j * w * gate_charge_response(mt, f)
+    Y0 = 1j * w * gate_charge_response(m0, f)
+    Yit = 1 / (1 / Y - 1 / (1j * w * cap.Cox)) - 1 / (1 / Y0 - 1 / (1j * w * cap.Cox))
+    assert_rel(Yit.real / w, CT * wt / (1 + wt ** 2), 1e-2, "G_P/w")
+    assert_rel(Yit.imag / w, CT / (1 + wt ** 2), 1e-2, "C_P - C_D")
+
+
+@pytest.mark.parametrize("VG", [0.3, 0.6, 1.0, 1.5, 2.0])
+def test_trap_limits_match_d5(VG):
+    """With interface traps (D5 TrapSpectrum, uniform 1e11 cm^-2 eV^-1 over the gap, 20 levels), the AC at f = 0 equals
+    D5's quasi-static C_lf with traps following (1e-8; measured 5e-12 after computing the fast carrier's capture term
+    through the rate equation), and with slow traps (sigma 1e-22 cm^2, so every level is frozen at 10 MHz) the AC at
+    10 MHz equals D5's Brews HF with traps frozen (1e-6), in depletion and inversion. With the default cross sections
+    the band-edge levels still respond at 10 MHz (tau down to 1e-11 s), which is physics, not a test failure."""
+    from drift_diffusion_tcad.mos.oxide_charge import dit_const
+    spec = dit_const(1e11, n_levels=20)
+    c, cap, tr, mt, m0, ps = _trap_case(VG, spec)
+    assert_rel(gate_charge_response(mt, [0.0])[0].real, cap.capacitance("lf"), 1e-8, "LF with traps")
+    c, cap, tr, mt, m0, ps = _trap_case(VG, spec, sigma_n=1e-22, sigma_p=1e-22)
+    assert np.min(mt.trap_tau) * 2 * math.pi * 1e7 > 100
+    assert_rel(gate_charge_response(mt, [1e7])[0].real, cap.capacitance("brews"), 1e-6, "HF traps frozen")
+
+
+def test_mos_ac_cv_with_dit():
+    """mos_ac_cv on a stack with D_it (uniform 1e11 cm^-2 eV^-1): f = 0 equals D5 mos_cv C_lf (traps follow) to 1e-8."""
+    from drift_diffusion_tcad.ac.mos_ac import mos_ac_cv
+    from drift_diffusion_tcad.constants import get_constants
+    from drift_diffusion_tcad.mos.analytic import MOSStack
+    from drift_diffusion_tcad.mos.oxide_charge import dit_const
+    from drift_diffusion_tcad.mos.quasi_static import mos_cv
+    c, st = get_constants("codata2022"), MOSStack(Dit=dit_const(1e11, n_levels=20))
+    V = [-0.5, 0.3, 0.8, 1.5]
+    assert_rel(mos_ac_cv(st, V, c, [0.0], mobility=MU, lifetime=TAU).C[:, 0], mos_cv(st, V, c).C_lf, 1e-8, "Dit LF")

@@ -14,6 +14,12 @@
   `solve_bias_1d` to 1e-16 V on the ssac diode; kept so the AC module is testable alone (production dc is D3).
 - `ac/mos_ac.py`: `mos_ac_cv(stack, sweep, consts, freqs)` = full AC at D5's equilibrium states (C and G vs V_G, f).
 - `junction_capacitance(device, consts, V)` (INTERFACE name), in small_signal.py.
+- Interface traps in the AC solve (`InterfaceTraps`, `linearize(..., traps=)`; `mos_ac_cv` takes `stack.Dit`): trap
+  occupancy per level as extra unknowns with its SRH rate equation (capture cross sections default to the traps-report
+  (100) values). Single level in depletion follows Nicollian & Brews eq. 5.7a,b (nicollian1982 p195-196 read) to
+  8e-4 (G_P/w) and 1.7e-3 (C_P); with a uniform D_it the f = 0 AC equals D5's quasi-static C_lf with traps to 5e-12,
+  and slow traps at 10 MHz equal D5's Brews with traps frozen to 1e-6. The fast carrier's capture term is computed
+  through the rate equation (its direct form cancels two huge terms and cost 1e-5 in inversion).
 - `tests/test_ac.py` (25 tests), `tests/ac_cases.py` (devices), fixtures `tests/data/devsim/ac_ssac_diode.json`,
   `ac_mos.json` (script `scripts/make_ac_fixtures.py`), `tests/data/berman_kerr_fig4_27.csv`.
 
@@ -60,4 +66,4 @@ the gate on the j w terms of the continuity rows): long-base p+-n diode at 0.6 V
   test_ac.py (`test_berman_kerr_ac`, `test_berman_kerr_blind_doping`, marker measured).
 
 ## Not done / next version
-- Traps and Dit in AC (traps-report), 2D AC and three-terminal reciprocity, Schottky contacts in AC (refused).
+- Border traps, conductance-method fits to measured data (N&G 1967 not digitised), 2D AC and three-terminal reciprocity, Schottky contacts in AC (refused).

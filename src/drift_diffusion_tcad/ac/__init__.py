@@ -7,6 +7,7 @@
 from .mos_ac import MOSACResult, mos_ac_cv  # noqa: F401
 from .small_signal import (  # noqa: F401
     ACResult,
+    InterfaceTraps,
     SmallSignalModel,
     ac_solve,
     admittance,
