@@ -3,10 +3,11 @@ import numpy as np
 import streamlit as st
 
 from drift_diffusion_tcad import paperstyle as ps
-from drift_diffusion_tcad.studio.loader import caption, fig_ax, need_result
+from drift_diffusion_tcad.studio.loader import caption, explain, fig_ax, need_result
 
 st.title("C-V")
-arrays, side = need_result(st)
+explain(st, "Capacitance of a MOS capacitor against gate voltage, divided by the oxide capacitance. Left: holes pile up at the surface (accumulation, C = C_ox). Middle: the surface empties (depletion, C drops). Right: electrons form an inversion layer; at low frequency (LF) they follow the signal and C climbs back, at high frequency (HF) they cannot.")
+arrays, side = need_result(st, kind="mos")
 st.caption(caption(side))
 cvs = (side.get("summary") or {}).get("cv") or {}
 st.caption(f"HF definition: {cvs.get('hf_mode', '?')} | Q_f: {(side.get('device') or {}).get('Qf_cm2')} cm^-2 "

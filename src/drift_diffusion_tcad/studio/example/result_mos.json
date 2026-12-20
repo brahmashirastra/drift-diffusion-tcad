@@ -1,0 +1,156 @@
+{
+  "constants": {
+    "T": 300.0,
+    "constants_mode": "codata2022",
+    "eps_si": 11.7,
+    "ni": 10000000000.0,
+    "ni_source": "mat.ni.300K.lock = 1.0e10 cm^-3 (C-19 lock; backed by mat.ni.300K.sproul1991)"
+  },
+  "device": {
+    "Qf_cm2": 10000000000.0,
+    "Qf_rule": "fallback",
+    "contacts": [
+      {
+        "kind": "gate",
+        "name": "gate",
+        "node": 0
+      },
+      {
+        "kind": "ohmic",
+        "name": "substrate",
+        "node": 240
+      }
+    ],
+    "dopant_n": "phosphorus",
+    "dopant_p": "boron",
+    "junction_depths_cm": [],
+    "n_nodes": 241,
+    "remap": {
+      "acceptors_dose_cm2": [
+        200000000000.00006,
+        200000000000.00006
+      ],
+      "acceptors_dose_rel_change": 0.0,
+      "donors_dose_cm2": [
+        0.0,
+        0.0
+      ],
+      "donors_dose_rel_change": 0.0,
+      "extended_beyond_file_cm": 0.0,
+      "remap": "dual-cell overlap",
+      "shorter_than_file_cm": 0.0
+    },
+    "t_ox_cm": 4.743757431740587e-06
+  },
+  "kind": "device_result",
+  "producer": {
+    "package": "drift_diffusion_tcad",
+    "version": "0.1.0.dev0"
+  },
+  "recipe": {
+    "analyses": {
+      "cv": {
+        "start": -3.0,
+        "step": 0.05,
+        "stop": 3.0
+      }
+    },
+    "name": "mos_ox",
+    "output": "result_mos",
+    "recipe_version": "1.0",
+    "structure": "ox_structure"
+  },
+  "recipe_file": {
+    "name": "recipe_mos_ox.json",
+    "sha256": "88dcda998923effc83a218f36451933f13c456a73b65bc2cb93e0e987a434781"
+  },
+  "schema_version": "1.0",
+  "solver": {
+    "Dit": null,
+    "Qf": 10000000000.0,
+    "T": 300.0,
+    "constants_mode": "codata2022",
+    "eps_si": 11.7,
+    "gate_bc": "psi = V_G - phi_ms + psi_bulk",
+    "h_si0": 1e-09,
+    "hf_mode": "brews",
+    "model": "equilibrium Poisson-Boltzmann MOS (D5)",
+    "ni": 10000000000.0,
+    "ni_source": "mat.ni.300K.lock = 1.0e10 cm^-3 (C-19 lock; backed by mat.ni.300K.sproul1991)",
+    "nodes": 441
+  },
+  "structure": {
+    "activation": "assumed_full",
+    "background": null,
+    "dimension": 1,
+    "dose_kind": null,
+    "file_warnings": [
+      "uniform substrate doping: the oxidation repo models no segregation, OED or implant redistribution"
+    ],
+    "parameter_sets": {
+      "diffusivity.boron": {
+        "name": "icf",
+        "source": "plummer2023icf Table 7.2 (PDF p.321): D0 = 1.0 cm^2/s, Ea = 3.5 eV",
+        "status": "named set"
+      },
+      "oxidation.dg.dry": {
+        "name": "icf",
+        "source": "plummer2023icf Table 6-1 (dry O2), eq 6.20 orientation factors",
+        "status": "named set"
+      },
+      "oxidation.dg.wet": {
+        "name": "icf",
+        "source": "plummer2023icf Table 6-1 (H2O), eq 6.20 orientation factors",
+        "status": "named set"
+      },
+      "oxidation.thin": {
+        "name": "icf_massoud",
+        "source": "massoud1985b_part1 Table I C2 and L2 on plummer2023icf Table 6-1 B, B/A (cross-source pairing, legacy regression)",
+        "status": "cross-source"
+      },
+      "oxidation.thin_form": {
+        "name": "c2",
+        "source": "massoud1985b_part1 eq 9 without the C1 term (p.2689); ICF eqs 6.15-6.16 form",
+        "status": "named set"
+      }
+    },
+    "process_constants": {
+      "kB_eV_per_K": 8.617333262e-05,
+      "kelvin_offset": 273.15,
+      "mode": "exact"
+    },
+    "producer": {
+      "git_commit": "773898ed5b9e",
+      "package": "oxidation_kinetics",
+      "repo": "deal-grove-thermal-oxidation",
+      "version": "0.0.2"
+    },
+    "reader": "drift_diffusion_tcad 0.1.0.dev0",
+    "reader_schema": "1.2",
+    "recipe": {
+      "name": "example_dry_1000C_export",
+      "recipe_version": "1.1",
+      "sha256": "b2a510d536c0f3f4f454288921ba72624a1f018a65eeea523ffec01bcd2dbe53"
+    },
+    "sidecar_sha256": "aa69e9c61adfcb608094240ebdcbaad59ce25168aafe7928e47b3f044882d81f",
+    "structure_file": "ox_structure.h5",
+    "structure_schema": "1.0",
+    "structure_sha256": "ea98b8a9b092f0d1e55f6d5759d229b861f3ef57e6dff53f544e81fefabe8bf7"
+  },
+  "summary": {
+    "cv": {
+      "C_ox_F_cm2": 7.279320873843608e-08,
+      "V_FB_V": -0.022009974031465145,
+      "V_T_V": 0.7663628872547413,
+      "hf_mode": "brews",
+      "points": 121
+    }
+  },
+  "units": {
+    "/cv/C_hf": "F/cm^2",
+    "/cv/C_lf": "F/cm^2",
+    "/cv/V": "V",
+    "/cv/psi_s": "V"
+  },
+  "warnings": []
+}

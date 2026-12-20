@@ -1,0 +1,33 @@
+{
+  "recipe_version": "1.0",
+  "name": "diode_B30k",
+  "structure": "diode_B30k",
+  "constants": "devsim_parity",
+  "device": {
+    "mesh": {
+      "kind": "graded",
+      "fine_nm": 2,
+      "fine_depth_um": 0.6,
+      "depth_um": 2.0,
+      "n_deep": 300
+    }
+  },
+  "analyses": {
+    "equilibrium": true,
+    "iv": {
+      "contact": "top",
+      "start": 0.0,
+      "stop": 0.6,
+      "step": 0.025
+    },
+    "cj": {
+      "V": [
+        0.0,
+        -1.0,
+        -2.0
+      ],
+      "dV": 0.01
+    }
+  },
+  "output": "result_diode"
+}

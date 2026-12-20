@@ -37,6 +37,24 @@ def _sig(v):
     return float(f"{v:.6g}")
 
 
+class Check:
+    """One caption number: computed value vs quoted value with a tolerance (relative unless absolute=True).
+
+    Used by scripts/make_figures.py so every number a figure's caption states is recomputed on each run."""
+
+    def __init__(self, name, value, quoted, tol, absolute=False, source=""):
+        self.name, self.value, self.quoted, self.tol, self.absolute, self.source = (name, float(value), float(quoted),
+                                                                                   float(tol), absolute, source)
+        err = abs(self.value - self.quoted)
+        self.err = err if absolute else err / abs(self.quoted)
+        self.ok = self.err <= self.tol
+
+    def line(self):
+        kind = "abs" if self.absolute else "rel"
+        return (f"  check {self.name}: {self.value:.10g} vs {self.quoted:.10g} ({kind} err {self.err:.3g} <= "
+                f"{self.tol:g}) {'PASS' if self.ok else 'FAIL'}  [{self.source}]")
+
+
 def curve_report(ax) -> list:
     """Point count, x and y extent and the sum of y per line, to six significant digits."""
     out = []

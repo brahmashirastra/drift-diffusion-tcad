@@ -5,11 +5,12 @@ import streamlit as st
 from drift_diffusion_tcad import paperstyle as ps
 from drift_diffusion_tcad.constants import get_constants
 from drift_diffusion_tcad.physics.mobility import caughey_thomas, drift_velocity, masetti
-from drift_diffusion_tcad.studio.loader import fig_ax
+from drift_diffusion_tcad.studio.loader import explain, fig_ax
 
 mode = st.session_state.get("constants_mode", "codata2022")
 c = get_constants(mode)
 st.title("Mobility explorer")
+explain(st, "How fast carriers move per volt per cm. More dopant atoms scatter carriers, so mobility falls with doping (low-field tab); at high fields the speed saturates near 1e7 cm/s (high-field tab). Computed directly from the model formulas.")
 st.caption(f"constants mode: {c.mode} | n_i source: {c.sources.get('ni', '')} | parameter sets: Masetti 1983 "
            "Table I (C-07), Caughey-Thomas 1967 Table I; Canali 1975 eq. 2 and Table I (C-40d); 300 K")
 low, high = st.tabs(["low field", "high field (Canali)"])

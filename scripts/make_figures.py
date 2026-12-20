@@ -13,6 +13,9 @@ significant digits, so V5 diffs numbers, not pixels (fonts rasterise differently
   F12  MOS C-V, LF and HF (mos.quasi_static, D5): drawn when the module is present, else listed as skipped
   F13  diode ideality from the drift-diffusion solver (dd.sweep): SRH off and tau 1e-8 s, 4 um plan diode
   F14  low-field mobility vs doping: Masetti (P, As, B) and Caughey-Thomas (physics.mobility)
+  F15-F24  the README gallery (scripts/figures_gallery.py): junction at forward bias, DEVSIM agreement, MOS vs
+           measured data and vs frequency, mobility vs measured data and at high field, junction capacitance, 2D map
+           vs DEVSIM, process file to device, mesh convergence
 
 Run from a checkout:  python scripts/make_figures.py [--outdir DIR] [--report FILE] [--only F10,F14]
 Exit status 1 when any caption check fails. Set PAPERSTYLE_USETEX=1 to typeset with LaTeX.
@@ -36,23 +39,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from drift_diffusion_tcad import paperstyle as ps
-from drift_diffusion_tcad.figures import curve_report
-
-
-class Check:
-    """One caption number: computed value vs quoted value with a tolerance (relative unless absolute=True)."""
-
-    def __init__(self, name, value, quoted, tol, absolute=False, source=""):
-        self.name, self.value, self.quoted, self.tol, self.absolute, self.source = (name, float(value), float(quoted),
-                                                                                   float(tol), absolute, source)
-        err = abs(self.value - self.quoted)
-        self.err = err if absolute else err / abs(self.quoted)
-        self.ok = self.err <= self.tol
-
-    def line(self):
-        kind = "abs" if self.absolute else "rel"
-        return (f"  check {self.name}: {self.value:.10g} vs {self.quoted:.10g} ({kind} err {self.err:.3g} <= "
-                f"{self.tol:g}) {'PASS' if self.ok else 'FAIL'}  [{self.source}]")
+from drift_diffusion_tcad.figures import Check, curve_report
 
 
 # ------------------------------------------------------------------------------------------------- F10
@@ -161,7 +148,7 @@ def f11():
     b.set_xlim(-0.4, 0.2)
     b.set_xlabel(r"$x$ ($\mu$m)")
     b.set_ylabel(r"$|E|$ (V/cm)")
-    b.legend(frameon=False, loc="upper right", fontsize=7)
+    b.legend(frameon=False, loc="center right", fontsize=7)
     ps.panel_label(b, "b")
     checks = [Check("V_bi (V)", Vb, 0.77384, 0.5e-5, absolute=True, source="ch04 sec:dd-pn, appB (T2)"),
               Check("potential drop (V)", psi[-1] - psi[0], 0.77384, 0.5e-5, absolute=True,
@@ -285,6 +272,10 @@ def f14():
 
 FIGS = {"F10_bernoulli": f10, "F11_pn_equilibrium": f11, "F12_mos_cv": f12, "F13_ideality": f13,
         "F14_mobility": f14}
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from figures_gallery import GALLERY
+
+FIGS.update(GALLERY)
 
 
 def make(outdir, only=None, usetex=None):
@@ -314,7 +305,7 @@ def make(outdir, only=None, usetex=None):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[1].strip().split("\n")[0])
-    ap.add_argument("--outdir", default=os.path.join(_ROOT, "figures", "out"))
+    ap.add_argument("--outdir", default=os.path.join(_ROOT, "docs", "figures"))
     ap.add_argument("--report")
     ap.add_argument("--only", help="comma list, e.g. F10,F14")
     a = ap.parse_args(argv)

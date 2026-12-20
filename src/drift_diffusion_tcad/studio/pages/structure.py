@@ -3,14 +3,17 @@ import numpy as np
 import streamlit as st
 
 from drift_diffusion_tcad import paperstyle as ps
-from drift_diffusion_tcad.studio.loader import fig_ax, load_structure, structure_path
+from drift_diffusion_tcad.studio.loader import EXAMPLE_TEXT, explain, fig_ax, load_structure, need_structure
 
 st.title("Structure browser")
-p = structure_path(st)
+explain(st, "The doping profile the device is built from, as handed over by a process simulator (implant or oxidation repo). Where the donor and acceptor curves cross is the p-n junction.")
+p, is_example = need_structure(st)
 if not p:
     st.caption("constants mode: not applicable (process file) | n_i source: not used")
     st.info("No structure file: pass --structure STEM or set DDTCAD_STRUCTURE.")
     st.stop()
+if is_example:
+    st.info(f"Showing the bundled example structure: {EXAMPLE_TEXT['diode'].split(', DEVSIM')[0]}. Open your own with --structure STEM or DDTCAD_STRUCTURE.")
 s = load_structure(st, p)
 pc = (s.provenance.get("process_constants") or {}).get("mode", "?")
 st.caption(f"constants mode: not applicable (process file; process constants {pc}) | n_i source: not used | "

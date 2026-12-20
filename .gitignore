@@ -4,3 +4,4 @@ __pycache__/
 build/
 *.pyc
 examples/out/
+example_out/

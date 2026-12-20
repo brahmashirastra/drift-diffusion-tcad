@@ -1,9 +1,10 @@
 """Convergence: Newton iterations and the stopping-gate values stored with every bias point."""
 import streamlit as st
 
-from drift_diffusion_tcad.studio.loader import caption, need_result
+from drift_diffusion_tcad.studio.loader import caption, explain, need_result
 
 st.title("Convergence")
+explain(st, "How hard the solver worked at each bias point: the number of Newton iterations and the leftover error when it stopped. Small, steady numbers mean every point is converged.")
 arrays, side = need_result(st)
 st.caption(caption(side))
 sv = side.get("solver") or {}

@@ -1,5 +1,7 @@
 """Studio data layer: read result / structure files (cached on path and modification time) and format the provenance
-caption. Imports no solver entry point (a test greps studio/ for the solver prefix)."""
+caption. Imports no solver entry point (a test greps studio/ for the solver prefix; the Playground page is the one
+declared exception). With no file given, pages open the bundled example results in studio/example/ (made by
+studio/example/make_example.py with the package's own recipe runner)."""
 from __future__ import annotations
 
 import os
@@ -9,6 +11,14 @@ import numpy as np
 
 RESULT_ENV = "DDTCAD_RESULT"
 STRUCTURE_ENV = "DDTCAD_STRUCTURE"
+EXAMPLE_DIR = Path(__file__).parent / "example"
+EXAMPLES = {"diode": EXAMPLE_DIR / "result_diode", "mos": EXAMPLE_DIR / "result_mos"}
+EXAMPLE_STRUCTURE = EXAMPLE_DIR / "diode_B30k"
+EXAMPLE_TEXT = {
+    "diode": "p+/n diode made from the implant repo's handoff file (boron 30 keV, 1e14 cm^-2 into n-type 1e16, "
+             "annealed), DEVSIM-parity physics",
+    "mos": "MOS capacitor made from the oxidation repo's handoff file (grown oxide on a uniform boron substrate)",
+}
 
 
 def _mtime(path) -> float:
@@ -62,14 +72,48 @@ def models_line(side: dict) -> str:
             f"dopants: {sv.get('dopant_n', '?')}, {sv.get('dopant_p', '?')}")
 
 
-def need_result(st):
-    """Return (arrays, sidecar) or stop the page with a message naming how to give a result file."""
+def example_banner(st, kind: str) -> None:
+    st.info(f"Showing the bundled example: {EXAMPLE_TEXT[kind]}. To open your own run: "
+            f"`python -m drift_diffusion_tcad studio RESULT` (or set {RESULT_ENV}). "
+            "To change the device live, use the Playground page.")
+
+
+def need_result(st, kind: str = "diode"):
+    """Return (arrays, sidecar). With no result file given, fall back to the bundled example of ``kind`` ("diode"
+    or "mos") and say so on the page; stop with a message only if the example files are missing too."""
     p = result_path(st)
     if not p:
-        st.caption("constants mode: none loaded | n_i source: none loaded")
-        st.info(f"No result file: run `python -m drift_diffusion_tcad studio RESULT` or set {RESULT_ENV}.")
-        st.stop()
+        ex = EXAMPLES[kind]
+        if not (ex.with_suffix(".h5").exists() and ex.with_suffix(".json").exists()):
+            st.caption("constants mode: none loaded | n_i source: none loaded")
+            st.info(f"No result file: run `python -m drift_diffusion_tcad studio RESULT` or set {RESULT_ENV}.")
+            st.stop()
+        example_banner(st, kind)
+        p = ex
     return load_result(st, p)
+
+
+def need_structure(st):
+    """Structure stem from session state / environment, else the bundled example structure (None if missing)."""
+    p = structure_path(st)
+    if p:
+        return p, False
+    if EXAMPLE_STRUCTURE.with_suffix(".h5").exists():
+        return EXAMPLE_STRUCTURE, True
+    return None, False
+
+
+def explain(st, text: str) -> None:
+    """One or two plain sentences under the title: what the page shows."""
+    st.markdown(f"<div style='font-size:1.02rem;opacity:0.85;margin-bottom:0.4rem'>{text}</div>",
+                unsafe_allow_html=True)
+
+
+def show(st, fig) -> None:
+    """st.pyplot, then close the figure so long sessions do not pile up open matplotlib figures."""
+    import matplotlib.pyplot as plt
+    st.pyplot(fig)
+    plt.close(fig)
 
 
 def fig_ax(**kw):

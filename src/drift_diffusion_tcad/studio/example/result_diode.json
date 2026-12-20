@@ -1,0 +1,212 @@
+{
+  "constants": {
+    "T": 300.0,
+    "constants_mode": "devsim_parity",
+    "eps_si": 11.1,
+    "ni": 10000000000.0,
+    "ni_source": "DEVSIM 2.13.0 simple_physics.py lines 34-44 (source-read)"
+  },
+  "device": {
+    "Qf_cm2": 0.0,
+    "Qf_rule": "no gate",
+    "contacts": [
+      {
+        "kind": "ohmic",
+        "name": "top",
+        "node": 0
+      },
+      {
+        "kind": "ohmic",
+        "name": "bottom",
+        "node": 599
+      }
+    ],
+    "dopant_n": "phosphorus",
+    "dopant_p": "boron",
+    "junction_depths_cm": [
+      3.8352801916535686e-05
+    ],
+    "n_nodes": 600,
+    "remap": {
+      "acceptors_dose_cm2": [
+        99086657482387.33,
+        99086657482387.31
+      ],
+      "acceptors_dose_rel_change": 1.1102230246251565e-16,
+      "donors_dose_cm2": [
+        2000000000000.0002,
+        2000000000000.0
+      ],
+      "donors_dose_rel_change": 1.1102230246251565e-16,
+      "extended_beyond_file_cm": 0.0,
+      "remap": "dual-cell overlap",
+      "shorter_than_file_cm": 0.0
+    },
+    "t_ox_cm": 0.0
+  },
+  "kind": "device_result",
+  "producer": {
+    "package": "drift_diffusion_tcad",
+    "version": "0.1.0.dev0"
+  },
+  "recipe": {
+    "analyses": {
+      "cj": {
+        "V": [
+          0.0,
+          -1.0,
+          -2.0
+        ],
+        "dV": 0.01
+      },
+      "equilibrium": true,
+      "iv": {
+        "contact": "top",
+        "start": 0.0,
+        "step": 0.025,
+        "stop": 0.6
+      }
+    },
+    "constants": "devsim_parity",
+    "device": {
+      "mesh": {
+        "depth_um": 2.0,
+        "fine_depth_um": 0.6,
+        "fine_nm": 2,
+        "kind": "graded",
+        "n_deep": 300
+      }
+    },
+    "name": "diode_B30k",
+    "output": "result_diode",
+    "recipe_version": "1.0",
+    "structure": "diode_B30k"
+  },
+  "recipe_file": {
+    "name": "recipe_diode_B30k.json",
+    "sha256": "5d7b9bd58129ef5787a9b183c54962ae5e8af94b744f6f8cff02f483852d16f6"
+  },
+  "schema_version": "1.0",
+  "solver": {
+    "J0": 21797825.330957927,
+    "T": 300.0,
+    "arora_variant": "selberherr",
+    "auger": false,
+    "auger_Cn": 2.8e-31,
+    "auger_Cp": 9.9e-32,
+    "bgn": null,
+    "canali_set": "eq2",
+    "constants_mode": "devsim_parity",
+    "dopant_n": "phosphorus",
+    "dopant_p": "boron",
+    "driving_force": "efield",
+    "eps_si": 11.1,
+    "fermi_dirac": false,
+    "field_E0": 1.0,
+    "field_mobility": null,
+    "git_hash": "",
+    "klaassen_set": "species",
+    "lifetime": "constant",
+    "lifetime_set": "selberherr3",
+    "mobility": "constant",
+    "mobility_model": "constant",
+    "mu_n": null,
+    "mu_p": null,
+    "ni": 10000000000.0,
+    "ni_source": "DEVSIM 2.13.0 simple_physics.py lines 34-44 (source-read)",
+    "package_version": "0.1.0.dev0",
+    "radiative": false,
+    "recombination": "ModelSet recombination ('srh',) tau None/None auger False",
+    "stop_continuity_over_J0": 7.650603961578033e-16,
+    "stop_poisson_rel": 2.3205825843951865e-15,
+    "structure_schema": "",
+    "tau_n": null,
+    "tau_p": null
+  },
+  "structure": {
+    "activation": "assumed_full",
+    "background": {
+      "concentration_cm3": 1e+16,
+      "type": "n"
+    },
+    "dimension": 1,
+    "dose_kind": "trapezoid integral over the mesh",
+    "file_warnings": [
+      "no oxide given: /layers/oxide_thickness and /layers/x_original_surface are 0; the implant repo computes no oxide thickness (oxidation supplies it)"
+    ],
+    "parameter_sets": {
+      "diffusivity": {
+        "name": "icf",
+        "source": "plummer2023icf Table 7.3 p.333"
+      },
+      "mobility": {
+        "name": "caughey_thomas1967",
+        "source": "caughey1967 eq 1, Table I p.2192; clamped at 1e20 cm^-3"
+      },
+      "ted": {
+        "name": "icf",
+        "source": "plummer2023icf eqs 8.43, 8.47, section 8.9 example (p.406, p.408)"
+      }
+    },
+    "process_constants": {
+      "kB_eV_per_K": 8.617333262e-05,
+      "kelvin_offset": 273.15,
+      "mode": "exact"
+    },
+    "producer": {
+      "git_commit": "abd847eba292667e13494cf5812cfa069da66b51",
+      "package": "implant_diffusion",
+      "repo": "ion-implantation-ted-simulator",
+      "version": "0.0.2"
+    },
+    "reader": "drift_diffusion_tcad 0.1.0.dev0",
+    "reader_schema": "1.2",
+    "recipe": null,
+    "sidecar_sha256": "3e5d60ae1c6baad21e2cdccf5d3aafc987779deb8340800e19b3ee541e6affb6",
+    "structure_file": "diode_B30k.h5",
+    "structure_schema": "1.0",
+    "structure_sha256": "5cf0d3c320827670c58ff82d0464ae2aef65b46a4ba21f73aaeba408adb8d740",
+    "ted": {
+      "model": "figure 8.47 box",
+      "supersaturation_source": "icf closed form, eq 8.43"
+    }
+  },
+  "summary": {
+    "cj": {
+      "C_F_cm2": {
+        "-1.0": 2.031456624553907e-08,
+        "-2.0": 1.6289166845055696e-08,
+        "0.0": 3.086179590773968e-08
+      },
+      "x_cut_cm": 3.8352801916535686e-05
+    },
+    "iv": {
+      "J_last_A_cm2": 0.6490015469823238,
+      "V_last": 0.6,
+      "contact": "top"
+    },
+    "potential_drop_V": 0.8653487689005941
+  },
+  "units": {
+    "/cj/C": "F/cm^2",
+    "/cj/V": "V",
+    "/equilibrium/Na": "cm^-3",
+    "/equilibrium/Nd": "cm^-3",
+    "/equilibrium/n": "cm^-3",
+    "/equilibrium/p": "cm^-3",
+    "/equilibrium/psi": "V",
+    "/equilibrium/x": "cm",
+    "/iv/J": "A/cm^2",
+    "/iv/V": "V",
+    "/iv/history/iterations": "1",
+    "/iv/history/stop_continuity_over_J0": "1",
+    "/iv/history/stop_poisson_rel": "1",
+    "/iv/states/n": "cm^-3",
+    "/iv/states/p": "cm^-3",
+    "/iv/states/psi": "V",
+    "/iv/states/x": "cm"
+  },
+  "warnings": [
+    "the writer was given no oxide: oxide thickness 0; a MOS device cannot be built from this file"
+  ]
+}

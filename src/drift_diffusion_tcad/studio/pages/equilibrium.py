@@ -3,9 +3,10 @@ import numpy as np
 import streamlit as st
 
 from drift_diffusion_tcad import paperstyle as ps
-from drift_diffusion_tcad.studio.loader import caption, fig_ax, models_line, need_result
+from drift_diffusion_tcad.studio.loader import caption, explain, fig_ax, models_line, need_result
 
 st.title("Equilibrium")
+explain(st, "The device with no voltage applied. The Fermi level is flat; the bands bend across the junction by the built-in potential, and that bend is where the electric field and the fixed charge of the depletion region sit.")
 arrays, side = need_result(st)
 st.caption(caption(side))
 st.caption(models_line(side))

@@ -5,9 +5,10 @@ import numpy as np
 import streamlit as st
 
 from drift_diffusion_tcad import paperstyle as ps
-from drift_diffusion_tcad.studio.loader import caption, fig_ax, models_line, need_result
+from drift_diffusion_tcad.studio.loader import caption, explain, fig_ax, models_line, need_result
 
 st.title("Bias sweep")
+explain(st, "Forward-bias current of a stored run. On a log scale an ideal diode is a straight line rising one decade every 59.5 mV (dashed); recombination in the junction bends it toward 119 mV per decade. Move the slider to see the band diagram at that voltage: the gap between the electron and hole quasi-Fermi levels is the applied voltage.")
 arrays, side = need_result(st)
 st.caption(caption(side))
 st.caption(models_line(side))

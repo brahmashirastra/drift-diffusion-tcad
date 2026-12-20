@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below, and cite the physics sources listed in the README."
+title: "drift-diffusion-tcad: 1D and 2D silicon device simulation (Scharfetter-Gummel drift-diffusion, MOS C-V, AC small-signal) with DEVSIM parity"
+type: software
+authors:
+  - name: "drift-diffusion-tcad contributors"
+version: "0.1.0.dev0"
+date-released: "2026-12-19"
+license: MIT
+keywords:
+  - drift-diffusion
+  - device simulation
+  - Scharfetter-Gummel
+  - MOS capacitor
+  - silicon
+  - TCAD
+references:
+  - type: book
+    title: "Physics of Semiconductor Devices"
+    authors:
+      - name: "S. M. Sze, Y. Li and K. K. Ng"
+    edition: "4th"
+  - type: software
+    title: "DEVSIM"
+    version: "2.13.0"
+    url: "https://devsim.org"

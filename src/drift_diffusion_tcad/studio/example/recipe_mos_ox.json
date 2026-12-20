@@ -1,0 +1,13 @@
+{
+  "recipe_version": "1.0",
+  "name": "mos_ox",
+  "structure": "ox_structure",
+  "analyses": {
+    "cv": {
+      "start": -3.0,
+      "stop": 3.0,
+      "step": 0.05
+    }
+  },
+  "output": "result_mos"
+}
