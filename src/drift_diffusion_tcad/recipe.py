@@ -18,7 +18,7 @@ Recipe keys (recipe_version 1.0; unknown keys are refused, so a typo never silen
                                           #     depth_um, n_deep}
     gate: auto | true | false             # auto: gate when the file has an oxide
     phi_ms_V: 0.0
-    Qf_cm2: default | high | <number>     # default: from the sidecar interface block, else 1e10 (Adé, Dec 18)
+    Qf_cm2: default | high | <number>     # default: from the sidecar interface block, else 1e10 (DD-17)
     contacts: [top, bottom]               # names (two ohmic) or [gate, substrate] (MOS); optional
   models: {mobility: constant, recombination: [srh], tau_n: 1e-5, tau_p: 1e-5}   # physics.models.ModelSet kwargs
   analyses:

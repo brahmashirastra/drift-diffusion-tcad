@@ -1,4 +1,4 @@
-"""Package vs every DEVSIM 1D drift-diffusion golden table, at every mesh level (writes benchmarks/devsim/PARITY.md).
+"""Package vs every DEVSIM 1D drift-diffusion golden table, at every mesh level (writes validation/devsim/PARITY.md).
 
 For each group of research/1219/golden/out/g3_meta.json (B1 diode, B4 Masetti/Canali diodes and bars, Auger, the D3
 1e16/1e17 diode in both constants modes and three lifetimes, Caughey-Thomas, Masetti) this builds DEVSIM's exact node
@@ -7,7 +7,7 @@ grading fixed at M = 135; uniform 1 um bars), runs drift_diffusion_tcad.dd.sweep
 terminal current with the golden column I_top_mesh<m> (DEVSIM extended precision, same nodes: class T9a, 1e-9) and the
 finest level with I_extrapolated (class T10, 1e-4). Also the B5 AC capacitance (g8_ssac_C) when ac_solve exists.
 
-Run: python3 scripts/devsim_parity_report.py [--quick] [--out benchmarks/devsim/PARITY.md]
+Run: python3 scripts/devsim_parity_report.py [--quick] [--out validation/devsim/PARITY.md]
 --quick runs only the coarsest mesh of each group. No DEVSIM needed (reads tests/data/golden).
 """
 from __future__ import annotations
@@ -135,7 +135,7 @@ def ac_group(quick):
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--quick", action="store_true")
-    ap.add_argument("--out", default=str(ROOT / "benchmarks" / "devsim" / "PARITY.md"))
+    ap.add_argument("--out", default=str(ROOT / "validation" / "devsim" / "PARITY.md"))
     a = ap.parse_args(argv)
     groups = load_golden("g3_b1_const").meta["groups"]
     lines = ["# Package vs DEVSIM golden tables (regenerate: `python3 scripts/devsim_parity_report.py`)", "",

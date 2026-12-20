@@ -1,54 +1,25 @@
 # Silicon device simulation: drift-diffusion, MOS C-V and AC (`drift-diffusion-tcad`)
 
-This Python package simulates silicon devices: p-n diodes, MOS capacitors and 2D structures. It solves the same
-equations a commercial device simulator does (Poisson's equation for the potential and the drift-diffusion equations
-for electrons and holes) with the box method and Scharfetter-Gummel fluxes, and reports band diagrams, carrier
-densities, current-voltage curves, capacitance-voltage curves and small-signal admittance. On the same mesh it
-agrees with the open-source simulator [DEVSIM](https://devsim.org) to about 1e-12, a thousand times tighter than its
-own test gate. It is the device part of a three-repository suite: it reads the structure files that the
-[oxidation](https://github.com/brahmashirastra/deal-grove-thermal-oxidation) and
-[implant](https://github.com/brahmashirastra/ion-implantation-ted-simulator) repositories write.
+Python package for silicon devices: p-n diodes, MOS capacitors and 2D structures. It solves Poisson's equation and the
+electron and hole drift-diffusion equations with the box method, Scharfetter-Gummel fluxes and a damped Newton
+iteration, and returns band diagrams, carrier densities, I-V and C-V curves and small-signal admittance. Each model is
+a named set from one source; inputs outside a source's range are refused, not extrapolated. On the same mesh the
+results agree with DEVSIM 2.13 to about $`10^{-12}`$, and they are compared with measured mobility (Sproul and Green
+1991) and C-V (Berman and Kerr 1974). The package is the device stage of a three-repository suite: it reads the
+structure files the oxidation and implant repositories write.
 
-![A p-n diode swept from reverse to forward bias](docs/figures/demo_diode_bias.gif)
+<p align="center"><img src="docs/figures/demo_diode_bias.gif" width="100%" alt="A p-n diode swept from reverse to forward bias"></p>
 
-The 1e16/1e17 cm⁻³ diode swept from −1 V to +0.65 V. Left: the band edges and the two quasi-Fermi levels, which split
-by exactly the applied bias. Middle: electron and hole densities; in forward bias minority carriers flood across the
-junction. Right: where the bias point sits on the current-voltage curve (constant mobility, SRH lifetime 1e-8 s).
+The $`10^{16}/10^{17}\ \mathrm{cm^{-3}}`$ diode swept from −1 V to +0.65 V: band edges and quasi-Fermi levels, which
+split by the applied bias; electron and hole densities; the bias point on the I-V curve. Constant mobility, SRH
+lifetime $`10^{-8}`$ s.
 
-## How the pieces fit
+**Live demo:** [brahmashirastra.github.io/drift-diffusion-tcad](https://brahmashirastra.github.io/drift-diffusion-tcad/)
+(published by `.github/workflows/pages.yml` when GitHub Pages is on). Pyodide runs this package in the page; each
+panel calls one function of `drift_diffusion_tcad.interactive`.
 
-```mermaid
-flowchart LR
-    OX["Oxidation repo<br/>oxide thickness, thermal history"] -->|thermal_history.json| IMP
-    IMP["Implant repo<br/>dopant profiles, anneal, TED"] -->|structure.h5 + JSON| DEV
-    OX -->|structure.h5 + JSON| DEV
-    subgraph DEV["This repo: device simulation"]
-        R[read and check the file] --> M[mesh + remap doping<br/>dose kept]
-        M --> P[Poisson: equilibrium]
-        P --> D[drift-diffusion: bias]
-        P --> C[MOS C-V]
-        D --> A[AC small-signal]
-    end
-    DEV --> OUT["band diagrams, I-V, C-V,<br/>capacitance, 2D maps"]
-```
-
-The three repositories never import each other. They exchange files that carry units, a schema version and the
-parameter sets used, and the reader here refuses a file it cannot trust (wrong schema, dose lost on the remap,
-missing units).
-
-## What it does, at a glance
-
-| capability | figures | checked against |
-|---|---|---|
-| 1D equilibrium: bands, field, depletion | [F11](#equilibrium) | closed-form V_bi, Gauss's law, DEVSIM |
-| 1D drift-diffusion: I-V, ideality, current split | [F13, F15, F16](#drift-diffusion-in-1d) | DEVSIM on its own nodes (1e-14) |
-| agreement with DEVSIM, all 20 golden tables | [F17](#how-well-it-matches-devsim) | DEVSIM 2.13, extended precision |
-| mobility: Masetti, Caughey-Thomas, Klaassen, Canali | [F14, F20](#mobility) | Sproul and Green 1991 measured data |
-| MOS capacitor: LF and HF C-V, V_T | [F12, F18](#mos-capacitor) | Berman and Kerr 1974 measured C-V |
-| AC small-signal: C and G against frequency | [F19, F21](#ac-small-signal) | quasi-static limits, DEVSIM |
-| 2D equilibrium Poisson (and 2D drift-diffusion) | [F22](#2d) | DEVSIM on the same 12 960 nodes |
-| process files in, devices out | [F23](#from-a-process-file-to-a-device) | DEVSIM runs on the same files |
-| numerics: second-order accurate, exact kernels | [F10, F24](#numerics) | manufactured solutions, 110-digit reference |
+**Suite:** [oxidation](https://github.com/brahmashirastra/deal-grove-thermal-oxidation) ·
+[implant](https://github.com/brahmashirastra/ion-implantation-ted-simulator) · device (this repository).
 
 ## Install
 
@@ -56,10 +27,10 @@ missing units).
 pip install git+https://github.com/brahmashirastra/drift-diffusion-tcad
 ```
 
-This installs the library with numpy and scipy. Figures need `matplotlib` (`[plot]`), the visual studio needs
-`streamlit` (`[studio]`) and reading process files needs `h5py` (`[io]`). From a checkout,
-`pip install -e ".[dev,studio]"` installs everything, pytest included. Python 3.10 to 3.13. DEVSIM is never needed to
-run the package; it was only used to make the comparison data, which is stored in `tests/data/`.
+Python 3.10-3.13; installs numpy and scipy. Extras: `[plot]` (matplotlib), `[io]` (h5py, to read structure files),
+`[studio]` (Streamlit viewer), `[interactive]` (matplotlib, ipywidgets, for `examples/notebooks/`). From a checkout,
+`pip install -e ".[dev]"` adds pytest, ruff and the rest the tests need. DEVSIM is not needed: its results are stored
+in `tests/data/devsim/`.
 
 ## Quick start
 
@@ -106,249 +77,323 @@ C_ox = 0.3453 uF/cm^2, V_T = 1.3151 V
 LF minimum 0.244 C_ox, HF in inversion 0.219 C_ox
 ```
 
-Inputs that make no physical sense, and models used outside the range their source covers, are refused rather than
-extrapolated:
+(The minimum on this 0.1 V grid; Figure 6 resolves it at 0.2424 $`C_{ox}`$.) A model used outside its source's range
+raises `RefusalError`:
 
-```text
-RefusalError: masetti is a 300 K fit; T = 400.0 K refused (use mobility='klaassen' for temperature sweeps; ...)
-RefusalError: bias on 'anode' not finite
-RefusalError: temperature 2000.0 K outside (0, 1687.0) K
+```python
+from drift_diffusion_tcad.errors import RefusalError
+from drift_diffusion_tcad.physics.models import ModelSet
+
+for call in (lambda: ddt.get_constants("codata2022", T=2000.0),
+             lambda: sweep(dev, "anode", [float("nan")], c),
+             lambda: sweep(dev, "anode", [0.3], ddt.get_constants("codata2022", T=400.0),
+                           models=ModelSet(mobility="masetti"))):
+    try:
+        call()
+    except RefusalError as e:
+        print("refused:", e)
 ```
 
-Units inside the solver are cm, V, s, cm⁻³, cm²/(V s), A/cm² in 1D and A/cm in 2D. The potential ψ is measured from
-the intrinsic level. Every result carries its provenance: constants mode, n_i source, models and stopping figures.
+```text
+refused: temperature 2000.0 K outside (0, 1687.0) K
+refused: bias on 'anode' is not finite
+refused: masetti is a 300 K fit; T = 400.0 K refused (choose 'klaassen')
+```
 
-## See it, try it
+Units: cm, V, s; densities in $`\mathrm{cm^{-3}}`$, current density in $`\mathrm{A/cm^2}`$ (1D) and A/cm (2D). The
+potential $`\psi`$ is measured from the intrinsic level. Every result records its constants mode, $`n_i`$ source,
+models and stopping figures.
 
-- **Live playground.** `streamlit run src/drift_diffusion_tcad/studio/app.py` opens the studio on its Playground
-  page. Move the sliders for doping, bias, oxide thickness or gate voltage and the solver reruns, redrawing the band
-  diagram, carriers, field, currents and the point on the I-V or C-V curve. Other pages browse stored results and
-  structure files (a bundled example opens when no file is given), explore the mobility models and show solver
-  convergence. `python -m drift_diffusion_tcad studio RESULT` opens it on your own result.
-- **Worked examples.** [`examples/`](examples/) has five short scripts, each printing its key numbers and saving one
-  figure: a p-n diode, a MOS capacitor, AC capacitance with the Mott-Schottky plot, a process file turned into a
-  device, and a 2D potential map. Each runs in a few seconds.
-- **Animations.** Three GIFs in this README (the diode above, the MOS gate sweep and the 2D gate sweep below), made by
-  `scripts/make_demos.py`.
-- **Recipes and command line.** `python -m drift_diffusion_tcad run examples/diode_B30k.yaml` runs a whole device
-  recipe from a process file and writes a result file (here `examples/out/`; `--figures` also draws it); `inspect` checks a structure file; `figures` draws a result.
+Also: five worked scripts in [`examples/`](examples/) (diode, MOS capacitor, AC capacitance, process file to device,
+2D potential); `python -m drift_diffusion_tcad run examples/diode_B30k.yaml` runs a device recipe from a process file;
+`streamlit run src/drift_diffusion_tcad/studio/app.py` opens a viewer with a live playground.
 
-## Models and figures
+## Models
 
-`scripts/make_figures.py` draws every figure below from the package's own functions and the stored DEVSIM and
-measured data; no curve is typed in. Each figure's caption numbers are recomputed and checked on every run (the
-script exits with an error if one fails), and `tests/test_figures.py` regenerates them. Each figure also has a PDF in
-[`docs/figures/pdf/`](docs/figures/pdf/). F10 to F14 are the figures the suite's plan (Vol I, chapter 4) asks for;
-F15 to F24 were added to show the rest of the package.
+[`docs/models.md`](docs/models.md) gives the equations, numerics, validation and limits of each module;
+[`docs/parameter_sets.md`](docs/parameter_sets.md) lists every named set with source and range.
+`scripts/make_figures.py` draws every figure (PNG, and PDF in `docs/figures/pdf/`) and recomputes and checks each
+caption number on every run; `scripts/make_demos.py` draws the GIFs.
+
+### Equations
+
+```math
+\nabla\cdot(\varepsilon\nabla\psi) = -q\,(p - n + N_D^+ - N_A^-), \qquad
+\nabla\cdot\mathbf J_n = qR, \qquad \nabla\cdot\mathbf J_p = -qR
+```
+
+```math
+\mathbf J_n = q\mu_n\,(n\mathbf E + U_T\nabla n), \qquad \mathbf J_p = q\mu_p\,(p\mathbf E - U_T\nabla p), \qquad U_T = kT/q
+```
+
+Boltzmann statistics; $`R = R_\mathrm{SRH} + R_\mathrm{Auger} + R_\mathrm{rad}`$. On each mesh edge the current is the
+Scharfetter-Gummel flux (Scharfetter and Gummel 1969), with the Bernoulli function $`B(x) = x/(e^x - 1)`$:
+
+```math
+J_{n,i+1/2} = \frac{q\,\mu_n U_T}{h}\left[n_{i+1}\,B\!\left(\frac{\psi_{i+1} - \psi_i}{U_T}\right) - n_i\,B\!\left(\frac{\psi_i - \psi_{i+1}}{U_T}\right)\right]
+```
+
+The unknowns $`\psi, n, p`$ are scaled (Markowich) and solved together by Newton's method with Armijo or Bank-Rose
+damping and bias continuation.
+
+| kind | sets | default |
+|---|---|---|
+| constants | `codata2022` (CODATA 2022, $`\varepsilon_{Si}`$ 11.7), `devsim_parity` (DEVSIM's constants, $`\varepsilon_{Si}`$ 11.1); never mixed | `codata2022` |
+| low-field mobility | `constant`, `caughey_thomas` (300 K), `masetti` (300 K), `arora`, `klaassen` | `masetti` |
+| field mobility | `none`, `canali` (sets `eq2`, `tableI`) | `none` |
+| recombination | SRH (constant or `selberherr1/2/3/5` doping-dependent lifetimes), Auger, radiative | SRH |
+| band-gap narrowing | `none`, `klaassen`, `slotboom` (each needs its own $`n_i`$) | `none` |
+| contacts | ohmic, Schottky (thermionic emission), MOS gate, circuit | ohmic |
 
 ### Equilibrium
 
-![p-n junction at equilibrium](docs/figures/F11_pn_equilibrium.png)
+<p align="center"><img src="docs/figures/F11_pn_equilibrium.png" width="100%" alt="p-n junction at equilibrium"></p>
 
-**F11.** An abrupt p-n junction, N_A 1e16 on the left and N_D 1e17 cm⁻³ on the right, at zero bias
-(`poisson.equilibrium1d`, 1201 graded nodes, CODATA 2022 constants). (a) Band edges, the intrinsic level and the flat
-Fermi level. (b) The field from the solver and two depletion-approximation triangles: the plain one at V_bi, and the
-one corrected by 2kT/q for the majority-carrier tails, which the solution follows. The potential drop equals
-V_bi = 0.77384 V to the printed digits, and the peak field from Gauss's law, 45 322 V/cm, is within 1e-4 of the plan's
-45 319.5 V/cm. [PDF](docs/figures/pdf/F11_pn_equilibrium.pdf)
+**Figure 1.** Abrupt p-n junction, $`N_A = 10^{16}`$, $`N_D = 10^{17}\ \mathrm{cm^{-3}}`$, zero bias
+(`poisson.equilibrium1d`, 1201 graded nodes, `codata2022`). (a) Band edges, intrinsic level and the flat Fermi level.
+(b) Field from the solver and two depletion-approximation triangles: the plain one at $`V_{bi}`$, and the one
+corrected by $`2kT/q`$ for the majority-carrier tails, which the solution follows. The potential drop equals
+$`V_{bi} = 0.77384`$ V to the printed digits; the peak field from Gauss's law, 45 322 V/cm, is within $`10^{-4}`$ of the
+plan's 45 319.5 V/cm. [PDF](docs/figures/pdf/F11_pn_equilibrium.pdf)
 
 ### Drift-diffusion in 1D
 
-![Junction at forward bias](docs/figures/F15_junction_forward_bias.png)
+<p align="center"><img src="docs/figures/F15_junction_forward_bias.png" width="100%" alt="Junction at forward bias"></p>
 
-**F15.** The same diode at 0.6 V forward bias (`dd.sweep`, constant mobility 400/200 cm²/V s, SRH lifetime 1e-8 s).
-(a) The quasi-Fermi levels E_Fn and E_Fp separate by exactly 0.6 V across the device. (b) Electron and hole densities
-against the net doping: minority carriers are injected on both sides. (c) The field, much lower than at zero bias.
-(d) Electron and hole currents along the device; each changes as carriers recombine, but their sum is constant to
-4e-9 (continuity). The shaded band is the depletion region. [PDF](docs/figures/pdf/F15_junction_forward_bias.pdf)
+**Figure 2.** The same diode at 0.6 V (`dd.sweep`, constant mobility 400/200 $`\mathrm{cm^2/V\,s}`$, SRH
+$`\tau = 10^{-8}`$ s). (a) Quasi-Fermi levels, split by exactly 0.6 V. (b) Electron and hole densities against the net
+doping: minority carriers injected on both sides. (c) Field. (d) Electron and hole currents; their sum is constant to
+$`4\times10^{-9}`$ (continuity). Shaded: depletion region. [PDF](docs/figures/pdf/F15_junction_forward_bias.pdf)
 
-![Diode ideality](docs/figures/F13_ideality.png)
+<p align="center"><img src="docs/figures/F13_ideality.png" width="100%" alt="Diode ideality"></p>
 
-**F13.** Current-voltage curves of the 4 µm plan diode without recombination and with SRH at τ = 1e-8 s (a), and the
-local slope dV/d log₁₀ J (b) against the ideal 59.5 mV/decade (n = 1) and 119 mV/decade (n = 2) lines. Without SRH
-the slope stays within 0.6 % of 59.5 mV/decade from 0.2 to 0.5 V; with SRH it peaks at 109.1 mV/decade where
-recombination in the depletion region dominates. [PDF](docs/figures/pdf/F13_ideality.pdf)
-
-![Diode vs DEVSIM](docs/figures/F16_diode_vs_devsim.png)
-
-**F16.** DEVSIM's own diode example (`diode_1d.py`) and its 1 µm version, solved by this package on DEVSIM's exact
-node lists (465 and 4651 nodes) with DEVSIM's constants. (a) Current: lines from this package, circles from DEVSIM
-2.13 in extended precision (stored in `tests/data/devsim/`). (b) The relative difference at each bias, 5e-15 and
-4e-14 at worst: a few units of double-precision rounding, far below the 1e-9 test gate.
-[PDF](docs/figures/pdf/F16_diode_vs_devsim.pdf)
-
-### How well it matches DEVSIM
-
-![Agreement with DEVSIM](docs/figures/F17_devsim_agreement.png)
-
-**F17.** The worst relative difference from DEVSIM over every bias from 0 to 0.5 V, for all 20 extended-precision
-golden tables (`scripts/devsim_parity_report.py`; table in [`benchmarks/devsim/PARITY.md`](benchmarks/devsim/PARITY.md)):
-DEVSIM's diode and uniform n- and p-type bars with constant, Masetti and Canali field-dependent mobility, Auger
-recombination, and the plan diode in both constants modes at three lifetimes, plus the AC junction capacitance. All
-sit near 4e-13, the rounding level of a Newton solve; the worst is 1.1e-12. On finer meshes (in PARITY.md) the
-current also matches DEVSIM's Richardson-extrapolated value to 1.5e-5 or better.
-[PDF](docs/figures/pdf/F17_devsim_agreement.pdf)
+**Figure 3.** I-V of the 4 µm plan diode without recombination and with SRH at $`\tau = 10^{-8}`$ s (a), and the local
+slope $`dV/d\log_{10}J`$ (b) against 59.5 mV/decade ($`n = 1`$) and 119 mV/decade ($`n = 2`$). Without SRH the slope
+stays within 0.6 % of 59.5 mV/decade over 0.2-0.5 V; with SRH it peaks at 109.1 mV/decade where depletion-region
+recombination dominates. [PDF](docs/figures/pdf/F13_ideality.pdf)
 
 ### Mobility
 
-![Low-field mobility](docs/figures/F14_mobility.png)
+<p align="center"><img src="docs/figures/F14_mobility.png" width="71%" alt="Low-field mobility"></p>
 
-**F14.** Low-field mobility at 300 K against total doping: Masetti, Severi and Solmi 1983 for electrons in phosphorus-
-and arsenic-doped silicon and holes in boron-doped silicon, and Caughey and Thomas 1967 (`physics.mobility`).
+**Figure 4.** Low-field mobility at 300 K against total doping (`physics.mobility`): Masetti, Severi and Solmi 1983 for
+electrons in P- and As-doped and holes in B-doped silicon, and Caughey and Thomas 1967.
 [PDF](docs/figures/pdf/F14_mobility.pdf)
 
-![Mobility vs measured data and at high field](docs/figures/F20_mobility_measured_and_field.png)
+<p align="center"><img src="docs/figures/F20_mobility_measured_and_field.png" width="100%" alt="Mobility against measured data and at high field"></p>
 
-**F20.** (a) Klaassen's model (lines) against Sproul and Green's measured minority-electron mobility (points, with
-their printed uncertainties; Table I of the 1991 paper) at five temperatures from 275 to 375 K: χ²/N = 0.16, every
-point within 2σ. Masetti is a 300 K fit and is refused at other temperatures. (b) Drift velocity against field with
-Canali's model: electrons saturate near 1e7 cm/s and holes near 8e6 cm/s, where the dotted lines (v = μE) would keep
-rising. [PDF](docs/figures/pdf/F20_mobility_measured_and_field.pdf)
+**Figure 5.** (a) Klaassen's model (set `species`, lines) against Sproul and Green's measured minority-electron
+mobility (1991 Table I, points with printed uncertainties) at 275-375 K: $`\chi^2/N = 0.16`$. Masetti is a 300 K fit
+and is refused elsewhere. (b) Drift velocity against field, Canali `eq2` at 300 K: electrons saturate near
+$`10^7`$ cm/s, holes near $`8\times10^6`$ cm/s; dotted: $`v = \mu E`$.
+[PDF](docs/figures/pdf/F20_mobility_measured_and_field.pdf)
 
 ### MOS capacitor
 
-![MOS gate sweep](docs/figures/demo_mos_gate.gif)
+<p align="center"><img src="docs/figures/demo_mos_gate.gif" width="100%" alt="MOS gate sweep"></p>
 
-A 10 nm oxide on p-type 1e17 silicon with the gate swept from −2 V to +3 V: the bands bend through accumulation,
-depletion and inversion (left), the surface fills first with holes and then with electrons (middle), and the point
-moves along the low-frequency C-V curve (right).
+A 10 nm oxide on p-type $`10^{17}`$ silicon, gate swept from −2 V to +3 V: bands through accumulation, depletion and
+inversion; surface holes, then electrons; the point on the low-frequency C-V curve.
 
-![MOS C-V](docs/figures/F12_mos_cv.png)
+<p align="center"><img src="docs/figures/F12_mos_cv.png" width="49%" alt="MOS C-V"></p>
 
-**F12.** Quasi-static C-V of that capacitor (`mos.quasi_static`): low frequency, where minority carriers follow the
-signal, and high frequency by Brews' rule. C_ox = 0.3453 µF/cm², V_T = 1.3150 V (closed form and numerical), and the
-low-frequency minimum is 0.2424 C_ox at 1.174 V. [PDF](docs/figures/pdf/F12_mos_cv.pdf)
+**Figure 6.** Quasi-static C-V of that capacitor (`mos.quasi_static`): low frequency, and high frequency by Brews' rule.
+$`C_{ox} = 0.3453\ \mu\mathrm{F/cm^2}`$, $`V_T = 1.3150`$ V (closed form and numerical); low-frequency minimum
+0.2424 $`C_{ox}`$ at 1.174 V. [PDF](docs/figures/pdf/F12_mos_cv.pdf)
 
-![MOS vs measured data and charge](docs/figures/F18_mos_measured_and_charge.png)
+<p align="center"><img src="docs/figures/F18_mos_measured_and_charge.png" width="100%" alt="MOS against measured data and charge"></p>
 
-**F18.** (a) Berman and Kerr's measured high-frequency C-V of an n-type gate (100 kHz, 521 µm diameter, as reprinted
-in Nicollian and Brews 1982, figure 4.27) against this package, with two stated calibrations only: the oxide
-thickness from the one accumulation point (532.7 Å) and one rigid flat-band shift. Every point is within 0.5 % of
-C_ox. (b) Electron (thick) and hole (thin) densities near the surface of the 10 nm, 1e17 capacitor in accumulation,
-depletion and inversion. (c) The matching band edges against the body Fermi level.
-[PDF](docs/figures/pdf/F18_mos_measured_and_charge.pdf)
+**Figure 7.** (a) Berman and Kerr's measured high-frequency C-V (n-type, 100 kHz, 521 µm gate; Nicollian and Brews
+1982, Fig. 4.27) against this package with two stated calibrations: $`t_{ox}`$ from the accumulation point (532.7 Å)
+and one rigid flat-band shift (−0.353 V). Every point within 0.5 % of $`C_{ox}`$. (b) Electron (thick) and hole (thin)
+densities near the surface of the 10 nm, $`10^{17}`$ capacitor in accumulation, depletion and inversion. (c) Band edges
+against the body Fermi level. [PDF](docs/figures/pdf/F18_mos_measured_and_charge.pdf)
 
 ### AC small-signal
 
-![C-V against frequency](docs/figures/F19_mos_cv_frequency.png)
+The AC solve linearises the DC state and solves $`(\mathbf J + i\omega\mathbf M)\,\delta\mathbf u = \mathbf b`$ for the
+admittance $`Y = G + i\omega C`$.
 
-**F19.** The same MOS capacitor from the full AC small-signal solve (`ac.mos_ac.mos_ac_cv`, lifetime 1e-6 s) at six
-frequencies. In inversion the capacitance falls from the low-frequency value to the high-frequency value between
-about 1e-3 and 1e-1 Hz, as generation of minority carriers stops keeping up with the signal. The slowest curve equals
-the quasi-static low-frequency limit to 2e-8 C_ox and the fastest equals Brews' high-frequency curve to 2e-6 C_ox.
+<p align="center"><img src="docs/figures/F19_mos_cv_frequency.png" width="71%" alt="C-V against frequency"></p>
+
+**Figure 8.** The MOS capacitor from the full AC solve (`ac.mos_ac.mos_ac_cv`, $`\tau = 10^{-6}`$ s) at six
+frequencies. In inversion the capacitance falls from the low- to the high-frequency value between about $`10^{-3}`$ and
+$`10^{-1}`$ Hz, where minority-carrier generation stops following the signal. Slowest curve against the quasi-static
+limit: $`2\times10^{-8}\ C_{ox}`$; fastest against Brews' rule: $`2\times10^{-6}\ C_{ox}`$.
 [PDF](docs/figures/pdf/F19_mos_cv_frequency.pdf)
 
-![Junction capacitance](docs/figures/F21_junction_capacitance.png)
+<p align="center"><img src="docs/figures/F21_junction_capacitance.png" width="100%" alt="Junction capacitance"></p>
 
-**F21.** (a) Small-signal capacitance of the plan diode at 1 Hz (`ac.small_signal.junction_capacitance`): depletion
-capacitance in reverse bias, and the rise from stored minority carriers (diffusion capacitance) in forward bias.
-(b) 1/C² against bias is a straight line (Mott-Schottky); its slope gives back the doping, 9.090e15 cm⁻³ against the
-exact N_A N_D/(N_A + N_D) = 9.091e15 (0.01 %). [PDF](docs/figures/pdf/F21_junction_capacitance.pdf)
+**Figure 9.** (a) Small-signal capacitance of the plan diode at 1 Hz (`ac.small_signal.junction_capacitance`):
+depletion capacitance in reverse bias, diffusion capacitance in forward bias. (b) $`1/C^2`$ against bias (Mott-Schottky):
+the slope gives $`9.090\times10^{15}\ \mathrm{cm^{-3}}`$ against the exact $`N_A N_D/(N_A + N_D) = 9.091\times10^{15}`$
+(0.01 %). [PDF](docs/figures/pdf/F21_junction_capacitance.pdf)
 
 ### 2D
 
-![2D gate sweep](docs/figures/demo_2d_gate.gif)
+<p align="center"><img src="docs/figures/demo_2d_gate.gif" width="100%" alt="2D gate sweep"></p>
 
-The implant repository's 2D file `mask2d_B` (boron implanted through a mask edge at x = 0 into p-type silicon, under a
-47 nm gate oxide), with the gate swept from 0 to 1.5 V. Left: the potential map; the lines are boron at 1e16 and
-1e17 cm⁻³. Right: surface band bending along x. The lightly doped masked side reaches inversion (2φ_F) first while the
-implanted opening holds back, with a gradual change across the mask edge that a 1D simulation cannot show.
+The implant repository's 2D file `mask2d_B` (boron through a mask edge at $`x = 0`$ into p-type silicon, 47 nm gate
+oxide), gate swept from 0 to 1.5 V: potential map with boron contours at $`10^{16}`$ and $`10^{17}\ \mathrm{cm^{-3}}`$,
+and surface band bending along $`x`$. The masked side reaches inversion ($`2\varphi_F`$) first; the change across the
+mask edge is gradual, which a 1D simulation cannot show.
 
-![2D potential vs DEVSIM](docs/figures/F22_2d_potential_vs_devsim.png)
+<p align="center"><img src="docs/figures/F22_2d_potential_vs_devsim.png" width="100%" alt="2D potential against DEVSIM"></p>
 
-**F22.** (a) Equilibrium potential of an n⁺ region (arsenic at 1e15 cm⁻², implanted through a mask edge) in p-type
-1e16 silicon (`poisson.equilibrium2d`, 81 × 160 nodes); the black line is the junction and the white lines are
-equipotentials. (b) The difference from DEVSIM 2.13 on the same 12 960 nodes and the same remapped doping: 1.9e-14 V
-at worst, rounding level everywhere. [PDF](docs/figures/pdf/F22_2d_potential_vs_devsim.pdf)
+**Figure 10.** (a) Equilibrium potential of an n⁺ region (arsenic, $`10^{15}\ \mathrm{cm^{-2}}`$ through a mask edge) in
+p-type $`10^{16}`$ silicon (`poisson.equilibrium2d`, 81 × 160 nodes); black: junction; white: equipotentials.
+(b) Difference from DEVSIM 2.13 on the same 12 960 nodes and remapped doping: $`2.1\times10^{-14}`$ V at worst.
+[PDF](docs/figures/pdf/F22_2d_potential_vs_devsim.pdf)
 
 ### From a process file to a device
 
-![Process file to device](docs/figures/F23_process_file_to_device.png)
+`io.read_structure` reads `structure.h5` and its JSON sidecar (schema 1.2), checks units, version and hashes, and
+refuses a newer minor version. Doping is remapped onto the device mesh with the dose conserved: a warning above 1 %
+change, a refusal above 10 %.
 
-**F23.** The implant repository's file `diode_B30k` (boron at 30 keV into n-type 1e16 silicon) read with
-`read_structure`, checked, and turned into a device. (a) Boron and donors from the file, and the net doping after the
-dose-conserving remap onto the device mesh. (b) Bands at zero bias. (c) Forward I-V; the circle is DEVSIM's current at
-0.5 V on the same file. The junction depth (383.5 nm), the built-in potential drop (0.865349 V) and J(0.5 V) match the
-DEVSIM run. [PDF](docs/figures/pdf/F23_process_file_to_device.pdf)
+<p align="center"><img src="docs/figures/F23_process_file_to_device.png" width="100%" alt="Process file to device"></p>
+
+**Figure 11.** The implant repository's file `diode_B30k` (boron 30 keV into n-type $`10^{16}`$ silicon) read,
+checked and turned into a device (`devsim_parity` constants, constant mobility, SRH). (a) Boron and donors from the
+file and the net doping after the remap. (b) Bands at zero bias. (c) Forward I-V; circle: DEVSIM's current at 0.5 V on
+the same file. Junction depth 383.5 nm, built-in drop 0.865349 V and $`J`$(0.5 V) match the DEVSIM run.
+[PDF](docs/figures/pdf/F23_process_file_to_device.pdf)
 
 ### Numerics
 
-![Kernel accuracy](docs/figures/F10_bernoulli.png)
+<p align="center"><img src="docs/figures/F10_bernoulli.png" width="100%" alt="Bernoulli kernel accuracy"></p>
 
-**F10.** The Bernoulli function B(x) = x/(eˣ − 1) at the heart of the Scharfetter-Gummel flux, and its derivative,
-against a 110-digit reference for |x| from 1e-12 to 1e4: worst relative error 2.2e-16 for B and 8.4e-15 for B′, with
-no overflow or division by zero anywhere. [PDF](docs/figures/pdf/F10_bernoulli.pdf)
+**Figure 12.** The Bernoulli function and its derivative against a 110-digit reference (mpmath). (a) $`B(x)`$ and
+$`\lvert B'(x)\rvert`$ over $`-40 \le x \le 40`$. (b, c) Relative error for $`10^{-12} \le \lvert x\rvert \le 10^4`$:
+worst $`2.2\times10^{-16}`$ for $`B`$, $`8.4\times10^{-15}`$ for $`B'`$; points with zero error are drawn in the band
+marked "exact (0)". No overflow or division by zero on the grid. [PDF](docs/figures/pdf/F10_bernoulli.pdf)
 
-![Mesh convergence](docs/figures/F24_mesh_convergence.png)
+<p align="center"><img src="docs/figures/F24_mesh_convergence.png" width="71%" alt="Mesh convergence"></p>
 
-**F24.** Error against cell size for manufactured solutions: an exact potential (and exact densities) is chosen, the
-matching source terms are added, and the solver has to recover it. Poisson alone and the coupled drift-diffusion
-system (ψ, n, p) all converge at order 2.00, as the box method should.
+**Figure 13.** Error against cell size for manufactured solutions (an exact $`\psi, n, p`$ is chosen and the matching
+source terms added): Poisson and the coupled system converge at order 2.00, as the box method should.
 [PDF](docs/figures/pdf/F24_mesh_convergence.pdf)
 
-## Limits
+## Comparison with DEVSIM and measurements
 
-- Physics: drift-diffusion with SRH, Auger and radiative recombination, doping- and field-dependent mobility and
-  band-gap narrowing. Not modelled: impact ionization, tunnelling, time-domain (transient) simulation, lattice heating
-  and quantum confinement.
-- 1D drift-diffusion is the main path; 2D has equilibrium Poisson and drift-diffusion on rectangular meshes.
-- Canali's field-dependent mobility driven by the plain electric field lowers the current in built-in junction fields
-  where carriers are not hot (7 to 13 % on a diode); the package warns when this combination is used.
-- Masetti's mobility is a 300 K fit and is refused at other temperatures; use Klaassen for temperature sweeps.
-- The measured-data comparisons (F18, F20) are reported, not release gates, until the open choices in
-  `DECISIONS.md` are settled.
+Measured data validate; DEVSIM is parity with one other simulator. DEVSIM 2.13 results (extended precision) are stored
+in `tests/data/devsim/`; scripts and the full table are in [`validation/devsim/`](validation/devsim/)
+([`PARITY.md`](validation/devsim/PARITY.md)); the measured comparisons are listed in
+[`validation/measured/`](validation/measured/README.md). Measured comparisons are reported, not release gates
+(tolerance class T11, [`LIMITATIONS.md`](LIMITATIONS.md)).
+
+| comparison | kind | result |
+|---|---|---|
+| DEVSIM 2.13, 20 golden 1D groups, same nodes | code | worst relative current difference $`9.4\times10^{-13}`$ (gate $`10^{-9}`$) |
+| DEVSIM 2.13, 2D equilibrium, 12 960 nodes | code | worst $`\lvert\Delta\psi\rvert = 2.1\times10^{-14}`$ V |
+| DEVSIM 2.13, process file `diode_B30k` | code | $`x_j`$, built-in drop and $`J`$(0.5 V) to $`10^{-6}`$ relative |
+| Sproul and Green 1991, minority-electron mobility, 275-375 K | measurement | Klaassen $`\chi^2/N = 0.16`$ |
+| Sproul and Green 1991, five 300 K diodes | measurement | base current within 2 combined $`\sigma`$ at every cell |
+| Berman and Kerr 1974, HF C-V | measurement | every point within 0.5 % of $`C_{ox}`$ (two stated calibrations) |
+
+<p align="center"><img src="docs/figures/F16_diode_vs_devsim.png" width="100%" alt="Diode against DEVSIM"></p>
+
+**Figure 14.** DEVSIM's diode example (`diode_1d.py`, 0.1 µm, 465 nodes) and a 1 µm version (4651 nodes), solved on
+DEVSIM's node lists with DEVSIM's constants. (a) Current: lines from this package, circles from DEVSIM. (b) Relative
+difference at each bias: $`5\times10^{-15}`$ and $`4\times10^{-14}`$ at worst, double-precision rounding; the
+$`10^{-17}`$ point marks a difference below that. [PDF](docs/figures/pdf/F16_diode_vs_devsim.pdf)
+
+<p align="center"><img src="docs/figures/F17_devsim_agreement.png" width="100%" alt="Agreement with DEVSIM"></p>
+
+**Figure 15.** Worst relative difference from DEVSIM over 0-0.5 V on the coarsest mesh of each of the 20
+extended-precision golden groups and the AC junction capacitance (`scripts/devsim_parity_report.py`): DEVSIM's diode
+and uniform bars with constant, Masetti and Canali mobility, Auger, and the plan diode in both constants modes at three
+lifetimes. Worst $`9.4\times10^{-13}`$, the rounding level of a Newton solve. `PARITY.md` adds every mesh level
+(worst $`1.1\times10^{-12}`$, AC capacitance) and the finest-mesh current against DEVSIM's Richardson-extrapolated
+value. [PDF](docs/figures/pdf/F17_devsim_agreement.pdf)
+
+## Scope, refusals and limits
+
+In scope: 1D drift-diffusion (main path), 2D equilibrium Poisson and drift-diffusion on tensor meshes, MOS C-V
+(quasi-static and AC), 1D small-signal AC. Not modelled: impact ionisation, tunnelling, transient simulation, lattice
+heating, quantum confinement, Fermi-Dirac statistics in the Newton solve.
+
+Refused (`RefusalError`):
+
+- temperature outside $`0 < T < 1687`$ K; non-finite or out-of-range bias (100 V limit);
+- `masetti` and `caughey_thomas` away from 300 K; Canali `tableI` away from 300, 370 and 430 K;
+- a band-gap-narrowing set with another set's $`n_i`$, or with Fermi-Dirac statistics; the quasi-Fermi driving force in
+  the Newton solve;
+- a structure file with a newer minor schema version, missing units or a hash mismatch; a doping remap that loses
+  more than 10 % of a dose.
+
+Warned: Canali field mobility driven by the plain electric field lowers the current by 7-13 % in built-in fields where
+carriers are not hot (DD-20). [`LIMITATIONS.md`](LIMITATIONS.md) lists every limit; [`DISPUTES.md`](DISPUTES.md) the
+open source conflicts.
 
 ## Repository layout
 
 ```text
-src/drift_diffusion_tcad/   the package
-    constants.py, materials.py, scaling.py   constants modes (CODATA 2022, DEVSIM parity), materials
+src/drift_diffusion_tcad/       the library
+    constants.py, materials.py, scaling.py   constants modes, materials, Markowich scaling
     kernels/                                  Bernoulli function, Newton, damping, Jacobian checks
     mesh/                                     1D and 2D meshes, dose-conserving remap
-    poisson/                                  1D and 2D equilibrium Poisson
-    dd/                                       1D and 2D drift-diffusion, contacts, currents
+    poisson/  dd/                             equilibrium Poisson; 1D and 2D drift-diffusion
     physics/                                  mobility, recombination, band-gap narrowing, contacts
-    mos/                                      MOS closed forms, quasi-static C-V, oxide charge, traps
-    ac/                                       AC small-signal: admittance, junction capacitance, MOS AC
+    mos/  ac/                                 MOS closed forms, quasi-static C-V, traps; AC small-signal
     io/                                       structure-file reader, result files
-    studio/                                   Streamlit studio, Playground page, bundled example
-examples/                   worked examples and a device recipe
-scripts/                    make_figures.py, make_demos.py, DEVSIM fixture makers, parity report
-docs/figures/               figures (PNG; PDF in pdf/) and demo GIFs
-docs/build-notes/           per-agent notes from the build
-specs/                      one specification per milestone (D0-D9)
-benchmarks/devsim/          DEVSIM comparison scripts and PARITY.md
-tests/                      tests, stored DEVSIM and measured data, independent reference solvers
+    interactive.py                            plot functions for the notebook and the live page
+    paperstyle.py                             figure settings, identical in the three repositories
+    studio/                                   Streamlit viewer and playground
+examples/                       worked scripts, a device recipe; notebooks/
+scripts/make_figures.py         every figure in docs/figures/ with its caption checks
+scripts/make_demos.py           the three GIFs
+scripts/make_site.py            panels of the live page (site/panels.json)
+site/                           live page, published by .github/workflows/pages.yml
+validation/devsim/              DEVSIM comparison scripts and PARITY.md
+validation/measured/            the measured-data comparisons
+docs/                           models.md, parameter_sets.md, guide_mesh_poisson.md, figures/, build-notes/
+tests/                          pytest suite; stored DEVSIM and measured data; independent reference solvers
+specs/                          one spec per milestone (D0-D9)
 ```
 
 ## Testing
 
 ```bash
-python3 -m pytest -q            # about 3 minutes; DEVSIM-marked tests run only where devsim is installed
-python3 scripts/make_figures.py # redraw every figure and recheck its caption numbers
-python3 scripts/make_demos.py   # redraw the GIFs
+pip install -e ".[dev]"
+ruff check .
+pytest -q                            # about 3 minutes
+python scripts/make_figures.py       # every figure; exits 1 if a caption number fails its check
 ```
 
-The tests cover every row of the milestone specs (119), the agreement with DEVSIM (from stored fixtures, so DEVSIM is
-not needed), manufactured-solution convergence, the measured-data comparisons, the figures, the examples, the GIFs and
-the studio. Expected values come from printed sources, closed forms, DEVSIM or the independent reference solvers in
-`tests/reference/`, never from this code's own output. No automatic CI runs on GitHub.
+The tests cover every row of the milestone specs, the DEVSIM parity (from stored fixtures), manufactured-solution
+convergence, the measured comparisons (`pytest -m measured`), the figures, examples, GIFs, notebook, plot functions
+and the studio. Expected values come from printed sources, closed forms, DEVSIM or the independent reference solvers
+in `tests/reference/`, never from this code's own output. CI runs ruff and pytest on Python 3.10-3.13, redraws every
+figure with its caption checks, and redraws the GIFs.
 
-## Decisions, specs and the suite
+## Provenance, decisions and the suite
 
-[`DECISIONS.md`](DECISIONS.md) records every choice a source left open, with its evidence. [`specs/`](specs/) holds the
-milestone specs the code implements; the plan they come from lives in the suite's planning repository (Vol I,
-chapter 4). [`docs/build-notes/`](docs/build-notes/) keeps the notes from the parallel build.
+[`PROVENANCE.md`](PROVENANCE.md): value, source and status word of every constant and model parameter (a hand-written
+table; no checker rebuilds it yet). [`DECISIONS.md`](DECISIONS.md): every choice a source left open.
+[`specs/`](specs/): the milestone specs the code implements. [`CHANGELOG.md`](CHANGELOG.md): versions (v0.0N =
+package 0.0.N).
 
-Cite this package with [`CITATION.cff`](CITATION.cff), and cite the physics sources below. The licence is MIT
+```mermaid
+flowchart LR
+    OX["Oxidation<br/>oxide growth, OED"] -->|thermal_history.json| IMP["Implant<br/>profiles, anneal, TED"]
+    OX -->|structure.h5 + JSON| DEV["Device (this repository)<br/>Poisson, drift-diffusion, C-V"]
+    IMP -->|structure.h5 + JSON| DEV
+```
+
+The repositories never import each other. This package reads `structure.h5` and its JSON sidecar from the oxidation
+and implant repositories (grid, each dopant, net doping, oxide, sets used, warnings) and refuses a file it cannot
+trust.
+
+Cite with [`CITATION.cff`](CITATION.cff) and cite the physics sources below and in `PROVENANCE.md`. Licence: MIT
 ([`LICENSE`](LICENSE)).
 
 ## References
 
 1. S. M. Sze, Y. Li and K. K. Ng, *Physics of Semiconductor Devices*, 4th edition (2021).
 2. D. L. Scharfetter and H. K. Gummel, "Large-signal analysis of a silicon Read diode oscillator," *IEEE Trans.
-   Electron Devices* **16** (1969) 64-77. The exponentially fitted flux.
-3. DEVSIM 2.13.0, <https://devsim.org>. The reference simulator for every parity test.
+   Electron Devices* **16** (1969) 64-77.
+3. DEVSIM 2.13.0, <https://devsim.org>. Reference simulator for every parity test.
 4. G. Masetti, M. Severi and S. Solmi, "Modeling of carrier mobility against carrier concentration in arsenic-,
    phosphorus-, and boron-doped silicon," *IEEE Trans. Electron Devices* **30** (1983) 764-769.
 5. D. M. Caughey and R. E. Thomas, "Carrier mobilities in silicon empirically related to doping and field,"
@@ -357,8 +402,8 @@ Cite this package with [`CITATION.cff`](CITATION.cff), and cite the physics sour
    **35** (1992).
 7. C. Canali, G. Majni, R. Minder and G. Ottaviani, "Electron and hole drift velocity measurements in silicon and
    their empirical relation to electric field and temperature," *IEEE Trans. Electron Devices* **22** (1975).
-8. A. B. Sproul and M. A. Green, *J. Appl. Phys.* **70** (1991) 846, DOI 10.1063/1.349645. Measured data in F20.
+8. A. B. Sproul and M. A. Green, *J. Appl. Phys.* **70** (1991) 846, DOI 10.1063/1.349645.
 9. E. H. Nicollian and J. R. Brews, *MOS (Metal Oxide Semiconductor) Physics and Technology* (1982). Brews'
-   high-frequency rule; figure 4.27 reprints Berman and Kerr's 1974 measured C-V (F18).
-10. J. D. Plummer and P. B. Griffin, *Integrated Circuit Fabrication: Science and Technology*. The process physics
-    behind the structure files this package reads.
+   high-frequency rule; Fig. 4.27 reprints Berman and Kerr's 1974 measured C-V.
+10. J. D. Plummer and P. B. Griffin, *Integrated Circuit Fabrication: Science and Technology*. Process physics behind
+    the structure files this package reads.

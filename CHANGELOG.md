@@ -1,23 +1,43 @@
 # Changelog
 
-## Unreleased (2026-12-20, presentation pass; no physics or number changes)
-- README rewritten in the style of the oxidation and implant repositories, with a figure gallery and demo GIFs.
-- Figures F15-F24 (scripts/figures_gallery.py, drawn by scripts/make_figures.py) and three GIFs (scripts/make_demos.py),
-  committed in docs/figures/ (PNG) and docs/figures/pdf/; every caption number is recomputed and checked on each run.
-- Studio: a live Playground page (diode and MOS capacitor solved as sliders move), a bundled example result so every
-  page opens with no file, plain-language notes on each page.
-- examples/: five short runnable worked examples (diode, MOS, AC capacitance, process file to device, 2D map).
-- scripts/devsim_parity_report.py and benchmarks/devsim/PARITY.md (from the build's parity branch; were not on main).
-- Build notes moved from the top level to docs/build-notes/; LICENSE (MIT) and CITATION.cff as in the sibling repos.
+All notable changes to this project, in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) layout. Versions are
+v0.00, v0.01, v0.02 ...; v0.0N is package version 0.0.N. The structure-file schema version (1.2) is separate and is
+stored in the file.
 
-## 0.1.0.dev0 (2026-12-19, overnight build; not released)
-- D0 constants modes, materials registry, Markowich scaling.
-- D1 kernels: Bernoulli, Taylor Jacobian checker, Ruiz equilibration, armijo and Bank-Rose damping, Newton driver.
-- D2 1D meshes (sinh, graded, junction, refine, jitter), conservative remap, 1D equilibrium Poisson with oxide and gate.
-- D3 coupled 1D drift-diffusion (Scharfetter-Gummel, scaled Newton, Gummel start, bias continuation, minority-flux
-  terminal current).
-- D4 DEVSIM parity: DEVSIM node sets, JSON fixtures, B0-B4 parity tests.
-- D5 MOS closed forms and quasi-static C-V (in progress at the time of writing; see STATUS.md).
-- D6 2D mesh, 2D equilibrium Poisson, 2D remap, structure-file reader (schema 1.2).
-- D7 Masetti, Caughey-Thomas, Klaassen, Arora mobility; SRH, Auger, radiative; BGN sets; Canali field mobility.
-- Per-milestone state at the stop: /mnt/project-files/device-build/STATUS.md.
+## [Unreleased]
+
+## [v0.00] - 2026-12-20
+
+First release (package 0.0.0). Built 2026-12-19 and 2026-12-20 from specs D0-D9; the DEVSIM parity gates and the figure
+caption checks pass.
+
+### Added
+- Constants and scaling (D0): two frozen modes, `codata2022` (default) and `devsim_parity`, never mixed; materials registry;
+  Markowich scaling. $`n_i = 10^{10}\ \mathrm{cm^{-3}}`$ in both modes.
+- Kernels (D1): five-branch Bernoulli function, Jacobian checker, Ruiz equilibration, Armijo and Bank-Rose damping, Newton driver.
+- Meshes and Poisson (D2, D6): 1D meshes (sinh, graded, junction, refine), 2D tensor meshes, dose-conserving remap in 1D and 2D;
+  equilibrium Poisson in 1D (with oxide and gate) and 2D.
+- Drift-diffusion (D3): coupled 1D solver (Scharfetter-Gummel, scaled Newton, Gummel start, bias continuation, minority-flux
+  terminal current); 2D solver on tensor meshes.
+- DEVSIM parity (D4): DEVSIM node sets, stored JSON fixtures, parity report over 20 golden 1D groups and all mesh levels
+  (`validation/devsim/PARITY.md`). DEVSIM is not a runtime dependency.
+- MOS capacitor (D5): closed forms, quasi-static low-frequency C-V, high-frequency C-V by Brews' fixed-inversion-charge rule,
+  oxide-charge defaults from the process recipe.
+- Models (D7): Masetti, Caughey-Thomas, Klaassen and Arora mobility; Canali field dependence; SRH, Auger, radiative
+  recombination; band-gap narrowing sets `klaassen` and `slotboom` (matched $`n_i`$ required); ohmic, Schottky and circuit contacts.
+- AC small-signal (D8): frequency-domain solve on the DC state; junction and MOS capacitance; the negative low-frequency
+  conductance of the 20 µm diode (C-16) closed as a rounding effect (DD-22).
+- Structure files (D6): reader for the implant and oxidation handoff (schema 1.2), 1D and 2D; refuses newer minor versions.
+- Studio (D9): Streamlit viewer with a live Playground page and a bundled example result.
+- CLI (`python -m drift_diffusion_tcad`) and recipe files (YAML or JSON).
+- Figures F10-F24 and three demo GIFs (`scripts/make_figures.py`, `scripts/make_demos.py`); every caption number is recomputed
+  and checked on each run.
+- Five worked examples in `examples/`; build notes in `docs/build-notes/`.
+- Live page (`site/`, Pyodide), `src/drift_diffusion_tcad/interactive.py` (five plot functions with numeric
+  readouts), notebook `examples/notebooks/explore_device.ipynb`. The page code is shared with the oxidation and
+  implant repositories: typed inputs beside each slider, Reset, Copy link and PNG per panel.
+- `docs/models.md`, `docs/parameter_sets.md`, `PROVENANCE.md`, `LIMITATIONS.md`, `DISPUTES.md`; CI and Pages workflows.
+
+### Changed
+- `benchmarks/devsim/` moved to `validation/devsim/`; `docs/D2_mesh_poisson.md` renamed `docs/guide_mesh_poisson.md`.
+- Axis labels, F10 and several other figures redrawn in the suite style; GIFs rendered at 1000 px width. No computed number changed.

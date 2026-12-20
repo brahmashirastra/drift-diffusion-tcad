@@ -5,7 +5,7 @@ Implementation under test: ModelSet(bgn='klaassen') gives n_ie per node (physics
 n = n_ie e^u, p = n_ie e^-u; ohmic contacts neutral with their node's n_ie; SRH with n1 = p1 = n_ie; SG fluxes with
 u + theta (electrons) and u - theta (holes), theta = ln(n_ie/n_i) (symmetric split).
 
-Reference: DEVSIM 2.13.0 with the same physics written as model strings (benchmarks/devsim/b4_mobility.py with
+Reference: DEVSIM 2.13.0 with the same physics written as model strings (validation/devsim/b4_mobility.py with
 BGN=klaassen: node model n_i = n_ie overriding the parameter in intrinsic densities, SRH and contacts; custom vdiff and
 Bernoulli edge models for each carrier). Fixtures: 0.1 um diodes on DEVSIM's 465 nodes, Masetti mobility, tau 1e-8,
 devsim_parity constants, extended precision: 1e18/1e18 (theta uniform: tests n_ie in contacts, SRH, equilibrium) and

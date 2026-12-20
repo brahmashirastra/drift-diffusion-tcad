@@ -1,4 +1,4 @@
-# DEVSIM parity benchmarks (D4, phases B0-B3)
+# DEVSIM parity (D4, phases B0-B3)
 
 Reference simulator: DEVSIM 2.13.0 (pip wheel `devsim==2.13.0`; source commit 3542497a7a6045f5a12c26f29f577c3b5bf1708f,
 Apache-2.0). DEVSIM is never a runtime dependency of this package; it is only used to (re)generate fixtures and in

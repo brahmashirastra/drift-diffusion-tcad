@@ -1,5 +1,5 @@
 """Heavily doped measured diodes as the band-gap narrowing test (v1.1; data-report F3; tolerance class T11, marker
-``measured``: failing rows are reported, not release-blocking, until Adé decides).
+``measured``: failing rows are reported, not release-blocking, until the maintainer decides).
 
 Data (tests/data/measured/): Neugroschel & Lindholm 1979, NASA NTRS 19800011329 (no DOI), Table 2.4 (PDF p32: area,
 emitter doping 3e19-2.1e20, junction depth 0.15-0.32 um, base 2e17, diffusion length L_n 62-76 um) and Tables 2.5a-d

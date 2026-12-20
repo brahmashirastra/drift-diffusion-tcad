@@ -1,9 +1,11 @@
 """
 scripts/make_demos.py
 
-Writes three animated demos into docs/figures/ as GIFs (matplotlib's PillowWriter), in the figure style of
-scripts/make_figures.py, as the oxidation and implant repositories do. Every frame is computed by the package; a
-small label in each frame gives the bias. The README captions name the devices and models.
+Writes three animated demos into docs/figures/ as GIFs, in the figure style of scripts/make_figures.py, as the
+oxidation and implant repositories do. Frames are 1000 px wide (DOUBLE width at 143 dpi), 80 ms each, with one
+256-colour palette fitted to the whole animation (each file is under 2.5 MB; the script checks the width and size).
+Every frame is computed by the package; a small label in each frame gives the bias. The README captions name the
+devices and models.
 
   demo_diode_bias.gif   the 1e16/1e17 plan diode swept from -1 V to +0.65 V (dd.sweep, constant mobility 400/200,
                         SRH tau 1e-8 s): band edges and the two quasi-Fermi levels splitting by the applied bias, the
@@ -34,29 +36,64 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.animation import FuncAnimation, PillowWriter
+from PIL import Image
 
 from drift_diffusion_tcad import paperstyle as ps
 
 OUT = ROOT / "docs" / "figures"
-DPI = 100            # GIFs stay under about 1 MB
-FPS = 10
+WIDTH_PX = 1000      # suite rule: 1000 px wide frames
+DPI = 143            # DOUBLE (7 in) at 143 dpi is 1000 px
+FRAME_MS = 80        # suite rule: 80 ms per frame
+MAX_BYTES = 2_500_000
 HOLD = 10            # frames the last picture is held before the loop restarts
 EG = 1.12            # textbook band gap, only to draw E_c and E_v
 P = ps.PALETTE
 
 
+def _figsize(height_in):
+    """Figure size whose canvas is exactly WIDTH_PX wide at DPI."""
+    return ((WIDTH_PX + 0.01) / DPI, height_in)
+
+
 def _write(fig, update, n_frames, path):
+    """Render every frame, fit one 256-colour palette to the whole animation and write the GIF."""
     frames = list(range(n_frames)) + [n_frames - 1] * min(HOLD, n_frames)
-    anim = FuncAnimation(fig, update, frames=frames, blit=False)
-    anim.save(path, writer=PillowWriter(fps=FPS), dpi=DPI)
+    rgb = []
+    for i in frames:
+        update(i)
+        fig.canvas.draw()
+        rgb.append(np.asarray(fig.canvas.buffer_rgba())[..., :3].copy())
     plt.close(fig)
-    print(f"saved {path.name} ({path.stat().st_size / 1e3:.0f} kB, {n_frames} frames)")
+    assert rgb[0].shape[1] == WIDTH_PX, f"{path.name}: frame is {rgb[0].shape[1]} px wide, not {WIDTH_PX}"
+    # one palette from a mosaic of evenly spaced frames, so colours that only appear late are not lost
+    pick = sorted({int(k) for k in np.linspace(0, n_frames - 1, min(n_frames, 8))})
+    mosaic = Image.fromarray(np.concatenate([rgb[k] for k in pick], axis=0))
+    pal = mosaic.quantize(colors=256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    colours = np.array(pal.getpalette()[:768], dtype=int).reshape(-1, 3)
+    for ref in ((255, 255, 255), (0, 0, 0)):          # median cut averages white and black into their neighbours
+        k = int(np.argmin(np.abs(colours - ref).sum(axis=1)))
+        if np.abs(colours[k] - ref).max() <= 12:
+            colours[k] = ref
+    flat_palette = colours.astype(np.uint8).ravel().tolist()
+
+    def indexed(frame):
+        """Nearest palette colour per pixel (exact search over the frame's distinct colours)."""
+        uniq, inv = np.unique(frame.reshape(-1, 3), axis=0, return_inverse=True)
+        d = ((uniq[:, None, :].astype(int) - colours[None, :, :]) ** 2).sum(axis=2)
+        out = Image.fromarray(d.argmin(axis=1).astype(np.uint8)[inv.reshape(-1)].reshape(frame.shape[:2]), mode="P")
+        out.putpalette(flat_palette)
+        return out
+
+    imgs = [indexed(f) for f in rgb]
+    imgs[0].save(path, save_all=True, append_images=imgs[1:], duration=FRAME_MS, loop=0, optimize=True, disposal=1)
+    size = path.stat().st_size
+    assert size < MAX_BYTES, f"{path.name} is {size / 1e6:.2f} MB, over the 2.5 MB limit"
+    print(f"saved {path.name} ({size / 1e3:.0f} kB, {len(imgs)} frames, {WIDTH_PX} px wide, {FRAME_MS} ms)")
     return path
 
 
-def _label(ax, text):
-    return ax.text(0.03, 0.95, text, transform=ax.transAxes, ha="left", va="top", fontsize=8,
+def _label(ax, text, x=0.03):
+    return ax.text(x, 0.95, text, transform=ax.transAxes, ha="left", va="top", fontsize=8,
                    bbox={"facecolor": "white", "edgecolor": "none", "pad": 1.5})
 
 
@@ -76,23 +113,23 @@ def demo_diode_bias(outdir, n_frames=40):
     J = np.array([r.current["anode"] for r in res])
     x = dev.mesh.x * 1e4
 
-    fig, (a, b, cc) = plt.subplots(1, 3, figsize=(ps.DOUBLE, 2.5), layout="constrained",
+    fig, (a, b, cc) = plt.subplots(1, 3, figsize=_figsize(2.5), dpi=DPI, layout="constrained",
                                    gridspec_kw={"width_ratios": [1.2, 1.2, 1]})
     l_ec, = a.plot([], [], color=P[0], label="$E_c$, $E_v$")
     l_ev, = a.plot([], [], color=P[0])
     l_fn, = a.plot([], [], color=P[1], ls=ps.DASHES[1], label="$E_{Fn}$")
     l_fp, = a.plot([], [], color=P[2], ls=ps.DASHES[2], label="$E_{Fp}$")
-    a.set(xlim=(-1, 1), ylim=(-1.9, 1.3), xlabel=r"$x$ ($\mu$m)", ylabel="energy (eV)")
+    a.set(xlim=(-1, 1), ylim=(-1.9, 2.0), xlabel=r"Position $x$ ($\mu$m)", ylabel="Energy $E$ (eV)")
     a.legend(frameon=False, fontsize=7, loc="lower right")
     a.text(0.03, 0.03, "p side", fontsize=7, transform=a.transAxes)
     lab = _label(a, "")
     l_n, = b.semilogy([], [], color=P[1], label="electrons")
     l_p, = b.semilogy([], [], color=P[2], ls=ps.DASHES[1], label="holes")
-    b.set(xlim=(-1, 1), ylim=(1e2, 1e18), xlabel=r"$x$ ($\mu$m)", ylabel=r"density (cm$^{-3}$)")
-    b.legend(frameon=False, fontsize=7, loc="lower left")
+    b.set(xlim=(-1, 1), ylim=(1e2, 1e20), xlabel=r"Position $x$ ($\mu$m)", ylabel=r"Density $n$, $p$ (cm$^{-3}$)")
+    b.legend(frameon=False, fontsize=7, loc="upper center", ncol=2)
     cc.semilogy(Vs, np.abs(J), color=P[5], lw=ps.LW_THIN)
     dot, = cc.semilogy([], [], "o", color=P[1], markersize=5)
-    cc.set(xlabel="$V$ (V)", ylabel=r"$|J|$ (A/cm$^2$)")
+    cc.set(xlabel="Voltage $V$ (V)", ylabel=r"Current density $|J|$ (A/cm$^2$)")
 
     def update(i):
         r = res[i]
@@ -131,19 +168,19 @@ def demo_mos_gate(outdir, n_frames=40):
     x = cap.mesh.x * 1e7
     si = x >= 0
 
-    fig, (a, b, cc) = plt.subplots(1, 3, figsize=(ps.DOUBLE, 2.5), layout="constrained",
+    fig, (a, b, cc) = plt.subplots(1, 3, figsize=_figsize(2.5), dpi=DPI, layout="constrained",
                                    gridspec_kw={"width_ratios": [1.2, 1.1, 1]})
     a.axvspan(-10, 0, color=ps.tint(P[5], 0.12), lw=0)
-    a.text(-9.5, 1.45, "ox", fontsize=7, color=P[5])
+    a.text(-5, 1.45, "ox", fontsize=7, color=P[5], ha="center")
     a.axhline(0, color=P[5], lw=ps.LW_THIN, ls=ps.DASHES[3])
     a.text(52, 0.06, "$E_F$", fontsize=7, color=P[5])
     l_ec, = a.plot([], [], color=P[0])
     l_ev, = a.plot([], [], color=P[0])
-    a.set(xlim=(-10, 70), ylim=(-1.8, 1.8), xlabel="depth (nm)", ylabel="$E_c$, $E_v$ (eV)")
-    lab = _label(a, "")
+    a.set(xlim=(-10, 70), ylim=(-1.8, 1.8), xlabel="Depth $x$ (nm)", ylabel="Band edges $E_c$, $E_v$ (eV)")
+    lab = _label(a, "", x=0.15)
     l_n, = b.semilogy([], [], color=P[1], label="electrons")
     l_p, = b.semilogy([], [], color=P[2], ls=ps.DASHES[1], label="holes")
-    b.set(xlim=(0, 70), ylim=(1e2, 1e20), xlabel="depth into Si (nm)", ylabel=r"density (cm$^{-3}$)")
+    b.set(xlim=(0, 70), ylim=(1e2, 1e20), xlabel="Depth $x$ into Si (nm)", ylabel=r"Density $n$, $p$ (cm$^{-3}$)")
     b.legend(frameon=False, fontsize=7, loc="upper right")
     cox = cv.C_ox
     cc.plot(cv.V, cv.C_lf / cox, color=P[5], lw=ps.LW_THIN, label="LF")
@@ -151,7 +188,7 @@ def demo_mos_gate(outdir, n_frames=40):
     cc.axvline(VT, color=P[5], lw=ps.LW_THIN, ls=ps.DASHES[3])
     cc.text(VT + 0.05, 0.05, "$V_T$", fontsize=7, color=P[5])
     dot, = cc.plot([], [], "o", color=P[1], markersize=5)
-    cc.set(xlabel="$V_G$ (V)", ylabel=r"$C/C_{ox}$", ylim=(0, 1.05))
+    cc.set(xlabel="Gate voltage $V_G$ (V)", ylabel=r"Capacitance ratio $C/C_\mathrm{ox}$", ylim=(0, 1.05))
     cc.legend(frameon=False, fontsize=7, loc="lower left")
 
     def regime(vg, psis):
@@ -202,21 +239,21 @@ def demo_2d_gate(outdir, n_frames=40):
     vmax = max(float(r.psi[:, js:].max()) for r in res)
 
     X, Y = np.meshgrid(mx, my[js:], indexing="ij")
-    fig, (a, b) = plt.subplots(1, 2, figsize=(ps.DOUBLE, 2.6), layout="constrained",
+    fig, (a, b) = plt.subplots(1, 2, figsize=_figsize(2.6), dpi=DPI, layout="constrained",
                                gridspec_kw={"width_ratios": [1.25, 1]})
     pm = a.pcolormesh(X, Y, res[0].psi[:, js:], cmap=ps.ramp_cmap(), shading="gouraud", vmin=vmin, vmax=vmax)
-    fig.colorbar(pm, ax=a, label=r"$\psi$ (V)", pad=0.02)
+    fig.colorbar(pm, ax=a, label=r"Potential $\psi$ (V)", pad=0.02)
     Na = np.where(dev.Na[:, js:] > 0, dev.Na[:, js:], np.nan)
     a.contour(X, Y, np.log10(Na), levels=[16, 17], colors="0.15", linewidths=0.4)
-    a.set(ylim=(0.6, 0), xlabel=r"$x$ ($\mu$m; mask edge at 0, opening right)", ylabel=r"depth ($\mu$m)")
+    a.set(ylim=(0.6, 0), xlabel=r"Position $x$ ($\mu$m, mask edge at 0)", ylabel=r"Depth $y$ ($\mu$m)")
     a.tick_params(which="both", direction="out")
     lab = _label(a, "")
     b.axhline(2 * phiF, color=P[5], lw=ps.LW_THIN, ls=ps.DASHES[3])
-    b.text(mx.min() + 0.05, 2 * phiF + 0.03, r"inversion ($2\phi_F$)", fontsize=7, color=P[5])
+    b.text(mx.max() - 0.03, 2 * phiF + 0.03, r"inversion ($2\phi_F$)", fontsize=7, color=P[5], ha="right")
     b.axvline(0, color=P[5], lw=ps.LW_THIN)
     line, = b.plot(mx, bends[0], color=P[1])
     b.set(xlim=(mx.min(), mx.max()), ylim=(min(b_.min() for b_ in bends) - 0.05, max(b_.max() for b_ in bends) + 0.1),
-          xlabel=r"$x$ ($\mu$m)", ylabel="surface band bending (V)")
+          xlabel=r"Position $x$ ($\mu$m)", ylabel=r"Surface band bending $\psi_s$ (V)")
 
     def update(i):
         pm.set_array(res[i].psi[:, js:].ravel())
