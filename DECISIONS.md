@@ -1,8 +1,8 @@
 # DECISIONS (drift-diffusion-tcad)
 
-Design choices made while building v0.1 (Dec 19 overnight build). Each names its evidence. "Adé" marks choices she
-made; everything else is a default from research/1219/DEVICE-START-HERE.md sec. 4 or a build finding, open to her
-change. Physics choices without a default go to /mnt/project-files/device-build/DEFERRED.md.
+Design choices made while building v0.00 (Dec 19 overnight build). Each names its evidence. "Adé" marks choices she
+made; everything else is a default from the planning repo (not public; device start sheet sec. 4) or a build finding,
+open to her change. Physics choices without a default are in the planning repo's deferred list (not public).
 
 | id | decision | evidence / source |
 |---|---|---|
@@ -28,3 +28,7 @@ change. Physics choices without a default go to /mnt/project-files/device-build/
 | DD-20 | Canali with the plain electric field (warning raised); quasi-Fermi driving force refused in Newton (lagged only) | D7 guide P1, P2 |
 | DD-21 | DEVSIM is never a runtime dependency; parity tests read stored JSON fixtures; tests/conftest sets DEVSIM_MATH_LIBS by default | brief; reviewer note |
 | DD-22 | C-16 (negative low-frequency AC conductance on the 20 um diode) closed as a rounding effect of contact-edge current extraction; the AC solve reads current from minority currents | Adé, Dec 19 ("both yes"); tests/test_ac.py C-16 verdict test, tests/test_ac_crosscheck.py, specs/D8 sec. 8 |
+| DD-23 | Live page and notebook use `interactive.py` with coarse meshes (diode 241 nodes, junction capacitance 201, MOS 150 Si + 20 oxide nodes) so every redraw takes under 3 s in the browser; the junction-capacitance panel calls `dd.sweep` + `ac.small_signal.linearize` + `admittance` instead of `junction_capacitance`, which re-solves the DC state per point | `tests/test_interactive.py` (timing and extremes); the two paths agree to 1e-12 on the plan diode (checked in the build) |
+| DD-24 | Ruff selects E, F, W, I only; E501 and a few style rules are ignored per file for src, scripts, tests and validation; no physics line was changed to satisfy ruff (only import order and one unused import) | `pyproject.toml` `[tool.ruff]`; full test run before and after |
+| DD-25 | `PROVENANCE.md` is a hand-written table with the planning registry's status per row; rows with no registry record are second-hand and marked UNVERIFIED; the `provenance.yaml` checker of the oxidation repo is not built for v0.00 | task brief, Dec 20; `tools/const.py` of the planning repo |
+| DD-26 | Layout follows the suite: `validation/devsim/` (was `benchmarks/devsim/`), `validation/measured/README.md`, `docs/guide_mesh_poisson.md` (was `docs/D2_mesh_poisson.md`); package version 0.0.0 for release v0.00 | `SUITE-STYLE.md`; sibling repositories |

@@ -90,5 +90,5 @@ def assert_T10(value, expected):
 
 
 def within_T11(value, expected, sigma_model, sigma_meas):
-    """True when within 2 combined sigma (T11 rows report, not fail, until Adé decides)."""
+    """True when within 2 combined sigma (T11 rows report, not fail, until the maintainer decides)."""
     return abs(value - expected) <= 2.0 * math.hypot(sigma_model, sigma_meas)

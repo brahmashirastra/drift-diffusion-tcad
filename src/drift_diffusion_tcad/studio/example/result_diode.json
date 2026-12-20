@@ -47,7 +47,7 @@
   "kind": "device_result",
   "producer": {
     "package": "drift_diffusion_tcad",
-    "version": "0.1.0.dev0"
+    "version": "0.0.0"
   },
   "recipe": {
     "analyses": {
@@ -114,7 +114,7 @@
     "mu_p": null,
     "ni": 10000000000.0,
     "ni_source": "DEVSIM 2.13.0 simple_physics.py lines 34-44 (source-read)",
-    "package_version": "0.1.0.dev0",
+    "package_version": "0.0.0",
     "radiative": false,
     "recombination": "ModelSet recombination ('srh',) tau None/None auger False",
     "stop_continuity_over_J0": 7.650603961578033e-16,
@@ -159,7 +159,7 @@
       "repo": "ion-implantation-ted-simulator",
       "version": "0.0.2"
     },
-    "reader": "drift_diffusion_tcad 0.1.0.dev0",
+    "reader": "drift_diffusion_tcad 0.0.0",
     "reader_schema": "1.2",
     "recipe": null,
     "sidecar_sha256": "3e5d60ae1c6baad21e2cdccf5d3aafc987779deb8340800e19b3ee541e6affb6",

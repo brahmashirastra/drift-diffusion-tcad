@@ -9,7 +9,7 @@ mobility 400/200, SRH 1e-5 s, continuous-potential Si/SiO2 interface, extended p
 Oxide is kept off the contacts on purpose: DEVSIM 2.13.0 does not tie the oxide node of a contact node that lies on
 a continuous-potential interface to the contact potential (the oxide side floated 1.9 mV off at V_D 0.5 V in a first
 run with oxide over the whole top), which moved the drain current by 3e-8. See NOTES-d6-2d.md.
-Run: DEVSIM_MATH_LIBS=liblapack.so.3:libblas.so.3 python3 -I benchmarks/devsim/d6_mos2d_devsim.py OUT.json
+Run: DEVSIM_MATH_LIBS=liblapack.so.3:libblas.so.3 python3 -I validation/devsim/d6_mos2d_devsim.py OUT.json
 """
 import json
 import math

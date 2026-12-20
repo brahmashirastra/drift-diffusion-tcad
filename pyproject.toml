@@ -4,12 +4,18 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "drift-diffusion-tcad"
-version = "0.1.0.dev0"
+version = "0.0.0"
 description = "1D drift-diffusion and 1D/2D equilibrium Poisson device solver for silicon (box method, Scharfetter-Gummel, Newton), with DEVSIM parity mode"
 readme = "README.md"
+license = { file = "LICENSE" }
 requires-python = ">=3.10"
 classifiers = [
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "License :: OSI Approved :: MIT License",
     "Topic :: Scientific/Engineering :: Physics",
 ]
 # Runtime dependencies only. DEVSIM is never a runtime dependency (comparison tests only).
@@ -19,7 +25,15 @@ dependencies = ["numpy>=2.0", "scipy>=1.10"]
 plot = ["matplotlib>=3.6"]
 studio = ["streamlit>=1.36", "matplotlib>=3.6", "h5py>=3.8"]
 io = ["h5py>=3.8"]
-dev = ["pytest>=7", "ruff>=0.5", "sympy>=1.12", "mpmath>=1.3", "matplotlib>=3.6", "h5py>=3.8", "pint>=0.23"]
+recipe = ["pyyaml>=6.0"]
+interactive = ["matplotlib>=3.6", "ipywidgets>=8"]
+# pyyaml: recipe files (.yaml); sympy, mpmath: re-derivations in tests/derivations; pint: unit-typed oxide charge;
+# pillow comes with matplotlib (GIF demos).
+dev = ["pytest>=7", "ruff>=0.5", "sympy>=1.12", "mpmath>=1.3", "matplotlib>=3.6", "h5py>=3.8", "pint>=0.23",
+       "pyyaml>=6.0", "ipywidgets>=8"]
+
+[project.urls]
+Homepage = "https://github.com/brahmashirastra/drift-diffusion-tcad"
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -39,3 +53,21 @@ markers = [
 
 [tool.ruff]
 line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]
+
+
+[tool.ruff.lint.per-file-ignores]
+# Lint debt from the overnight build, ignored rather than rewriting physics code or long docstrings (v0.00).
+"src/drift_diffusion_tcad/*.py" = ["E501", "E731", "E741", "E402"]
+"src/drift_diffusion_tcad/*/*.py" = ["E501", "E731", "E741"]
+"src/drift_diffusion_tcad/*/*/*.py" = ["E501"]
+"scripts/*.py" = ["E402", "E501", "E731", "E741"]
+"validation/**/*.py" = ["E402", "E501", "E702", "E741"]
+"tests/**/*.py" = ["E402", "E501", "E702", "E731", "E741"]
+"examples/*.py" = ["E402", "E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["drift_diffusion_tcad"]

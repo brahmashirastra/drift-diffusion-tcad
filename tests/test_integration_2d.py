@@ -3,7 +3,7 @@
 SPEC D6 rows covered for 2D files (the 1D rows are d9-handoff's tests/test_integration_handoff.py):
 - test_integration_devsim_same_mesh_2d (SPEC test_integration_devsim_same_mesh, 1e-12 V; D6 guide measured 2.1e-14):
   writer-made masked arsenic file (tests/integration2d_case_d6.py), graded device mesh (10137 nodes), own Poisson vs
-  DEVSIM 2.13.0 extended precision on the same mesh and node doping (benchmarks/devsim/d6_integration_devsim.py).
+  DEVSIM 2.13.0 extended precision on the same mesh and node doping (validation/devsim/d6_integration_devsim.py).
 - test_reader_dose_round_trip_2d (SPEC test_reader_dose_round_trip, 1e-12): the implant repo's real 2D v0.02 file
   mask2d_B: double-integral dose kept, sidecar 'max over x of the depth integral' recomputed (producer 1e-3).
 - test_integration_vbi_from_file_2d (SPEC test_integration_vbi_from_file, T2 0.77384 V): an x-independent
@@ -17,18 +17,18 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from integration2d_case_d6 import build_device
+from tolerance import assert_T2
 
 from drift_diffusion_tcad.constants import get_constants
 from drift_diffusion_tcad.errors import RefusalError
 from drift_diffusion_tcad.io.schema import write_structure
 from drift_diffusion_tcad.io.structure_reader import read_structure
+from drift_diffusion_tcad.mesh.grid2d import Mesh2D
 from drift_diffusion_tcad.mesh.remap2d import dose_2d
 from drift_diffusion_tcad.poisson.equilibrium1d import solve_equilibrium_1d
 from drift_diffusion_tcad.poisson.equilibrium2d import solve_equilibrium_2d
-from drift_diffusion_tcad.mesh.grid2d import Mesh2D
 from drift_diffusion_tcad.structure2d import Contact2D, Device2D, device2d_from_structure
-from integration2d_case_d6 import build_device
-from tolerance import assert_T2
 
 DATA = Path(__file__).parent / "data"
 UM = 1e-4

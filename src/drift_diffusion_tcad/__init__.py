@@ -3,7 +3,7 @@
 Top-level API (tcad-plan vol1 ch04 sec. Public API): ``get_constants``, ``solve_equilibrium``, ``solve_bias``,
 ``mos_cv``, ``read_structure``. Each is imported lazily so a missing optional module never breaks the others.
 """
-__version__ = "0.1.0.dev0"
+__version__ = "0.0.0"
 
 from .constants import get_constants  # noqa: E402,F401
 

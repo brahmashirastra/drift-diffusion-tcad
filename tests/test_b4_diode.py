@@ -1,7 +1,7 @@
 """D7 parity B4-D: 0.1 um 1e18/1e18 diode with Masetti and Masetti + Canali (plain edge field) mobility in the SG
 flux, against DEVSIM 2.13.0 with the same model strings (research/1219/guides/D7.md sec. 6; SPEC D7 block).
 
-Fixtures (tests/data/devsim/, made by benchmarks/devsim/b4_mobility.py, devsim_parity constants, DEVSIM's own node set
+Fixtures (tests/data/devsim/, made by validation/devsim/b4_mobility.py, devsim_parity constants, DEVSIM's own node set
 of 465 nodes, acceptors on the top side, step(0) = 1 so the junction node is compensated, tau 1e-8 s):
 - b4_diode_<mob>_eq2.json: extended precision (top and bottom currents agree to ~1e-16): T9a, 1e-9 relative at every
   bias 0.3-0.8 V.

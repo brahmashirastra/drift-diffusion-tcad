@@ -2,19 +2,26 @@
 as DEVSIM model strings, same flux strings as DEVSIM simple_dd.py. Adapted from research/1219/guides/scripts/
 d7_devsim_mobility.py; this copy also records the node set, both contact currents and runs in extended precision.
 
-usage: DEVSIM_MATH_LIBS=/usr/local/lib/libmkl_rt.so.3 python3 benchmarks/devsim/b4_mobility.py <case> <mob> [set] [ext]
+usage: DEVSIM_MATH_LIBS=/usr/local/lib/libmkl_rt.so.3 python3 validation/devsim/b4_mobility.py <case> <mob> [set] [ext]
 case: resn | resp | diode (0.1 um, 1e18/1e18 abrupt, acceptors on the top side, tau 1e-8)
 mob: const | masetti | canaliE ; set: eq2 | tableI ; ext: 1 = extended precision (default 1)
 Writes tests/data/devsim/b4_<case>_<mob>_<set>.json. DEVSIM is a comparison tool only (never a runtime dependency).
 """
-import sys
-import os
 import json
+import os
+import sys
 from pathlib import Path
+
 import devsim as ds
-from devsim.python_packages.model_create import (CreateSolution, CreateNodeModel, CreateEdgeModel,
-    CreateEdgeModelDerivatives, CreateNodeModelDerivative, EnsureEdgeFromNodeModelExists)
 from devsim.python_packages import simple_physics as sp
+from devsim.python_packages.model_create import (
+    CreateEdgeModel,
+    CreateEdgeModelDerivatives,
+    CreateNodeModel,
+    CreateNodeModelDerivative,
+    CreateSolution,
+    EnsureEdgeFromNodeModelExists,
+)
 from devsim.python_packages.simple_dd import CreateBernoulli
 
 
@@ -149,12 +156,12 @@ def layered(name, muL, F, b, vs, vars_):
         CreateEdgeModelDerivatives(dev, reg, name, expr, v)
     return name
 if mob == 'klaassen':
-    from devsim.python_packages.Klaassen import Set_Mobility_Parameters, Klaassen_Mobility
+    from devsim.python_packages.Klaassen import Klaassen_Mobility, Set_Mobility_Parameters
     Set_Mobility_Parameters(dev, reg)
     Klaassen_Mobility(dev, reg)   # node models, geometric-mean edge models mu_bulk_e, mu_bulk_h (+ derivatives)
     mun, mup = 'mu_bulk_e', 'mu_bulk_h'
 elif mob == 'klaassen_canaliE':   # Canali (plain edge field) on top of DEVSIM's Klaassen edge mobility
-    from devsim.python_packages.Klaassen import Set_Mobility_Parameters, Klaassen_Mobility
+    from devsim.python_packages.Klaassen import Klaassen_Mobility, Set_Mobility_Parameters
     Set_Mobility_Parameters(dev, reg)
     Klaassen_Mobility(dev, reg)
     mun = layered('mun_e', 'mu_bulk_e', fn, bn, vsn, ('Potential', 'Electrons', 'Holes'))

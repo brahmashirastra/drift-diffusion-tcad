@@ -163,7 +163,7 @@ def build_system(device, consts, models=None, image_force=False, Nc=None, Nv=Non
         prov["image_force"] = True
     nie = None
     if models is not None and not isinstance(models, tuple) and getattr(models, "bgn", None) not in (None, "none"):
-        from ..physics.bgn import effective_ni   # refuses mixed bundles (ProvenanceError)
+        from ..physics.bgn import effective_ni  # refuses mixed bundles (ProvenanceError)
         _, nie = effective_ni(device.Nd, device.Na, consts, models.bgn, getattr(models, "fermi_dirac", False))
         prov = dict(prov)
         prov["bgn"] = models.bgn

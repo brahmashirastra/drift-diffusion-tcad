@@ -9,7 +9,7 @@ import math
 import mpmath as mp
 import numpy as np
 import pytest
-from tolerance import assert_T1, assert_abs, assert_rel
+from tolerance import assert_abs, assert_rel, assert_T1
 
 from drift_diffusion_tcad.constants import check_mode, contact_densities, contact_potential, get_constants
 from drift_diffusion_tcad.errors import ModeMismatchError, ProvenanceError, RefusalError

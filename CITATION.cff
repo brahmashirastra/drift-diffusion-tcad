@@ -1,11 +1,13 @@
 cff-version: 1.2.0
-message: "If you use this software, please cite it as below, and cite the physics sources listed in the README."
-title: "drift-diffusion-tcad: 1D and 2D silicon device simulation (Scharfetter-Gummel drift-diffusion, MOS C-V, AC small-signal) with DEVSIM parity"
+message: "If you use this software, please cite it as below, and cite the physics sources listed in PROVENANCE.md."
+title: "drift-diffusion-tcad: drift-diffusion, MOS capacitor and small-signal AC device simulation of silicon"
 type: software
 authors:
   - name: "drift-diffusion-tcad contributors"
-version: "0.1.0.dev0"
-date-released: "2026-12-19"
+version: "0.0.0"
+date-released: "2026-12-20"
+url: "https://brahmashirastra.github.io/drift-diffusion-tcad/"
+repository-code: "https://github.com/brahmashirastra/drift-diffusion-tcad"
 license: MIT
 keywords:
   - drift-diffusion

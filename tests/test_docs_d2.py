@@ -1,8 +1,8 @@
-"""docs/D2_mesh_poisson.md: every python block runs, in order, in one namespace (the doc cannot drift from the code)."""
+"""docs/guide_mesh_poisson.md: every python block runs, in order, in one namespace (the doc cannot drift from the code)."""
 import re
 from pathlib import Path
 
-DOC = Path(__file__).resolve().parent.parent / "docs" / "D2_mesh_poisson.md"
+DOC = Path(__file__).resolve().parent.parent / "docs" / "guide_mesh_poisson.md"
 
 
 def test_d2_doc_examples_run():

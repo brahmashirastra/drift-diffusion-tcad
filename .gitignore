@@ -5,3 +5,12 @@ build/
 *.pyc
 examples/out/
 example_out/
+.venv/
+venv/
+.DS_Store
+.ruff_cache/
+dist/
+
+# Built by .github/workflows/pages.yml (scripts/make_site.py).
+site/wheels/
+site/panels.json

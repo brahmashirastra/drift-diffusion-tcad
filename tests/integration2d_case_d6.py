@@ -1,6 +1,6 @@
 """Shared builder for the 2D integration chain (not a test module): writer -> structure files -> reader ->
 device2d_from_structure (graded device mesh, dose-keeping remap) -> Device2D. Used by tests/test_integration_2d.py and by
-benchmarks/devsim/d6_integration_devsim.py (DEVSIM on the same mesh and node doping).
+validation/devsim/d6_integration_devsim.py (DEVSIM on the same mesh and node doping).
 
 Producer field (imitates the implant repo's masked_implant_2d export, D6 guide sec. 5 integration case): arsenic
 Q 1e15 cm^-2, R_p 0.05 um, dR_p 0.02 um, lateral sigma 0.03 um, mask on x < 0, on a 5 nm x 2 nm producer grid,

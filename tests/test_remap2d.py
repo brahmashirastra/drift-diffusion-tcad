@@ -16,8 +16,14 @@ from scipy.special import erfc
 from drift_diffusion_tcad.errors import RefusalError
 from drift_diffusion_tcad.mesh.grid2d import Mesh2D, place_lines, rule_spacing
 from drift_diffusion_tcad.mesh.remap import remap_1d
-from drift_diffusion_tcad.mesh.remap2d import (check_dose_2d, check_junction_2d, depth_dose, dose_2d, remap_2d,
-                                               remap_doping_2d)
+from drift_diffusion_tcad.mesh.remap2d import (
+    check_dose_2d,
+    check_junction_2d,
+    depth_dose,
+    dose_2d,
+    remap_2d,
+    remap_doping_2d,
+)
 
 UM = 1e-4
 RP, DRP, SX, Q = 0.04 * UM, 0.018 * UM, 0.02 * UM, 1e14

@@ -17,8 +17,15 @@ from scipy.special import erfc
 
 from drift_diffusion_tcad.constants import get_constants
 from drift_diffusion_tcad.errors import RefusalError
-from drift_diffusion_tcad.mesh.grid2d import (Mesh2D, check_graph, check_mesh, graph_from_triangles, place_lines,
-                                              rule_spacing, triangle_area)
+from drift_diffusion_tcad.mesh.grid2d import (
+    Mesh2D,
+    check_graph,
+    check_mesh,
+    graph_from_triangles,
+    place_lines,
+    rule_spacing,
+    triangle_area,
+)
 from drift_diffusion_tcad.poisson.equilibrium2d import laplacian, solve_equilibrium_2d, space_charge
 from drift_diffusion_tcad.structure2d import Contact2D, Device2D
 

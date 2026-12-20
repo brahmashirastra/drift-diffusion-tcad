@@ -5,7 +5,7 @@ Not SPEC rows yet (SPEC D6 covers equilibrium only); proposed additions, each wi
   codata): current per width = DEVSIM 2.13.0 extended-precision table of the D3 guide sec. 6 (T9a 1e-9), and = the
   1D solver to 1e-12.
 - test_dd2d_devsim_parity: a true 2D diode (scratch device, masked n+ implant, 5151 nodes) against DEVSIM 2.13.0
-  extended precision (benchmarks/devsim/d6_dd2d_devsim.py): currents at 0.2-0.6 V within 1e-9 (T9a), node psi within
+  extended precision (validation/devsim/d6_dd2d_devsim.py): currents at 0.2-0.6 V within 1e-9 (T9a), node psi within
   1e-12 V and electrons within 1e-12 relative at 0.6 V.
 - test_dd2d_kirchhoff: contact currents sum to zero; residual and minority forms agree where both are accurate.
 - test_dd2d_gated_equilibrium: with oxide and a gate, zero bias reproduces the 2D equilibrium Poisson (1e-12 V) and
@@ -19,6 +19,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 from scipy.special import erfc
+from tolerance import assert_T9a_current
 
 from drift_diffusion_tcad.constants import get_constants
 from drift_diffusion_tcad.dd import constant_models, plan_diode
@@ -28,7 +29,6 @@ from drift_diffusion_tcad.kernels.jacobian_check import taylor_ratios
 from drift_diffusion_tcad.mesh.grid2d import Mesh2D
 from drift_diffusion_tcad.poisson.equilibrium2d import solve_equilibrium_2d
 from drift_diffusion_tcad.structure2d import Contact2D, Device2D
-from tolerance import assert_T9a_current
 
 DATA = Path(__file__).parent / "data" / "devsim"
 UM = 1e-4
@@ -180,7 +180,7 @@ def test_dd2d_refusals():
 
 @pytest.mark.medium
 def test_dd2d_mos_devsim_parity():
-    """Gated device with oxide (Q_f 0) against DEVSIM 2.13.0 extended precision (benchmarks/devsim/d6_mos2d_devsim.py):
+    """Gated device with oxide (Q_f 0) against DEVSIM 2.13.0 extended precision (validation/devsim/d6_mos2d_devsim.py):
     gate charge 1e-12 relative at every bias; drain and source currents at V_G 1.5 V, V_D 0.1 and 0.5 V within 1e-9
     (T9a; measured 1e-13); node psi 1e-12 V at V_D 0.5 V."""
     d = json.loads((DATA / "d6_mos2d.json").read_text())

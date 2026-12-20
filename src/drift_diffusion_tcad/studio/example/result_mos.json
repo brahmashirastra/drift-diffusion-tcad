@@ -45,7 +45,7 @@
   "kind": "device_result",
   "producer": {
     "package": "drift_diffusion_tcad",
-    "version": "0.1.0.dev0"
+    "version": "0.0.0"
   },
   "recipe": {
     "analyses": {
@@ -125,7 +125,7 @@
       "repo": "deal-grove-thermal-oxidation",
       "version": "0.0.2"
     },
-    "reader": "drift_diffusion_tcad 0.1.0.dev0",
+    "reader": "drift_diffusion_tcad 0.0.0",
     "reader_schema": "1.2",
     "recipe": {
       "name": "example_dry_1000C_export",

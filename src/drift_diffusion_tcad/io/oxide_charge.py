@@ -1,11 +1,11 @@
 """Fixed oxide charge Q_f and interface-trap density defaults from the process history (traps-report sec. 3, P2).
 
-Adé's answer (Dec 18, 11:36 PM, "yes default"): device oxide charge 1e10 cm^-2 by default with 3e11 cm^-2 as the high
+The maintainer's decision (Dec 18, DD-17): device oxide charge 1e10 cm^-2 by default with 3e11 cm^-2 as the high
 case; DEVICE-START-HERE sec. 4: "From the recipe when the sidecar has it, else 1e10 / 3e11 cm^-2". The recipe rules
 are the traps-report table (sec. 3), graded there:
 
 | sidecar `interface` | Q_f default (cm^-2) | high case | source |
-| none | 1e10 | 3e11 | Sze p393 (100) (registry ox.charge.Qf.sze.100, VERIFIED); high case Adé's pick |
+| none | 1e10 | 3e11 | Sze p393 (100) (registry ox.charge.Qf.sze.100, VERIFIED); high case the maintainer's pick |
 | final inert anneal: T >= 1100 C for >= 1 min, or >= 30 min below | 1e10 (100), 5e10 (111) | 3.3e10 / 1e11 | Sze p393; Plummer p267 (read) |
 | last step dry O2 at T (600-1200 C), no inert anneal | Q_f(111) = 10^(12 - (T-600)/600), (100) / 3 | x 2 | Plummer Fig. 6.22 schematic (read, +-2x) |
 | wet / steam last, or slow cool in O2 | dry rule with a warning (no sourced number; Deal 1967 not read) | x 2 | gap (DEFERRED) |
@@ -24,7 +24,7 @@ QF_HIGH = 3e11
 DIT_ANNEALED = {"100": 1e10, "111": 5e10}
 DIT_UNANNEALED_100 = 3e11
 INERT = ("inert", "N2", "Ar")
-_SRC_DEFAULT = "Adé default Dec 18 (Sze p393 (100), registry ox.charge.Qf.sze.100); high case 3e11 cm^-2"
+_SRC_DEFAULT = "maintainer's default, DD-17 (Sze p393 (100), registry ox.charge.Qf.sze.100); high case 3e11 cm^-2"
 
 
 def _orientation_factor(orient: str) -> float:

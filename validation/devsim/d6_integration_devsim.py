@@ -4,7 +4,7 @@ test_integration_devsim_same_mesh; makes tests/data/devsim/d6_integration.json).
 The chain (tests/integration2d_case.py): writer -> structure files -> reader -> device2d_from_structure (graded mesh,
 dose-keeping remap). DEVSIM gets those mesh lines (ps = 1 um: no added lines) and the node donor/acceptor values, parity
 constants (simple_physics defaults), extended precision, equilibrium Poisson, ohmic 'src' and 'sub'.
-Run from the repo root: DEVSIM_MATH_LIBS=liblapack.so.3:libblas.so.3 PYTHONPATH=src:tests python3 benchmarks/devsim/d6_integration_devsim.py OUT
+Run from the repo root: DEVSIM_MATH_LIBS=liblapack.so.3:libblas.so.3 PYTHONPATH=src:tests python3 validation/devsim/d6_integration_devsim.py OUT
 """
 import json
 import sys
@@ -14,7 +14,7 @@ from pathlib import Path
 import devsim as ds
 import devsim.python_packages.simple_physics as sp
 from devsim.python_packages.model_create import CreateNodeModel, CreateSolution
-from integration2d_case import UM, Y_UM, build_device
+from integration2d_case import UM, build_device
 
 with tempfile.TemporaryDirectory() as td:
     _, dev = build_device(Path(td) / "case")
@@ -55,7 +55,7 @@ for c in ("src", "sub"):
 ds.solve(type="dc", absolute_error=1e30, relative_error=1e-14, maximum_iterations=100)
 psi = ds.get_node_model_values(device=D, region=R, name="Potential")
 out = {"devsim": ds.get_parameter(name="info")["version"], "constants_mode": "devsim_parity", "extended": True,
-       "source": "benchmarks/devsim/d6_integration_devsim.py on tests/integration2d_case.py", "n_nodes": m.n_nodes,
+       "source": "validation/devsim/d6_integration_devsim.py on tests/integration2d_case.py", "n_nodes": m.n_nodes,
        "x_lines_cm": XS, "y_lines_cm": YS, "nodes_ij": nodes, "psi": list(psi),
        "Nd": [float(dev.Nd[i, j]) for i, j in nodes], "Na": [float(dev.Na[i, j]) for i, j in nodes],
        "Qc": {c: ds.get_contact_charge(device=D, contact=c, equation="PotentialEquation") for c in ("src", "sub")}}

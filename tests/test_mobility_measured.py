@@ -1,5 +1,5 @@
 """Mobility models vs measured silicon data (tolerance class T11, marker ``measured``: reported, not release-blocking,
-until Adé decides). Verify-list C6: the temperature gate for any T-dependent mobility is Sproul & Green's D_n(T)
+until the maintainer decides). Verify-list C6: the temperature gate for any T-dependent mobility is Sproul & Green's D_n(T)
 with chi^2/N < 1.
 
 Data:

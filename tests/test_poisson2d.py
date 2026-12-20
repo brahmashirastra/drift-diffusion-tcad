@@ -18,12 +18,12 @@ import numpy as np
 import pytest
 import scipy.sparse as sp
 import scipy.sparse.linalg as spla
+from tolerance import assert_T2, ls_order
 
 from drift_diffusion_tcad.constants import get_constants
 from drift_diffusion_tcad.mesh.grid2d import Mesh2D
 from drift_diffusion_tcad.poisson.equilibrium2d import laplacian, solve_equilibrium_2d
 from drift_diffusion_tcad.structure2d import Contact2D, Device2D
-from tolerance import assert_T2, ls_order
 
 DATA = Path(__file__).parent / "data" / "devsim"
 UM = 1e-4

@@ -15,8 +15,8 @@ import sys
 
 sys.path.insert(0, "/mnt/project-files/research/1219/golden")
 os.environ.setdefault("DEVSIM_MATH_LIBS", "liblapack.so.3:libblas.so.3")
-import golden_common as g  # noqa: E402
 import g3_dd1d as g3  # noqa: E402
+import golden_common as g  # noqa: E402
 
 CASES = {
     "A": dict(xs=[-1e-4 + 4e-4 * i / 800 for i in range(801)], acc="ifelse(x < 0, 1e18, 0)",
@@ -30,9 +30,14 @@ CASES = {
 def run(case):
     import devsim as ds
     import devsim.python_packages.simple_physics as sp
-    from devsim.python_packages.model_create import (CreateEdgeModel, CreateEdgeModelDerivatives, CreateNodeModel,
-                                                     CreateNodeModelDerivative, CreateSolution,
-                                                     EnsureEdgeFromNodeModelExists)
+    from devsim.python_packages.model_create import (
+        CreateEdgeModel,
+        CreateEdgeModelDerivatives,
+        CreateNodeModel,
+        CreateNodeModelDerivative,
+        CreateSolution,
+        EnsureEdgeFromNodeModelExists,
+    )
     from devsim.python_packages.simple_dd import CreateBernoulli
     cfg = CASES[case]
     g.set_mode("parity")

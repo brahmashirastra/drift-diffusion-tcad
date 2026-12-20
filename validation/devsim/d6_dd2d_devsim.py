@@ -6,7 +6,7 @@ sigma_x 20 nm (mask on x < 0); ohmic 'src' on y = 0, x in [0.3, 0.9] um (n+), oh
 Uniform 20 nm lines (create_2d_mesh, 5151 Si nodes, every line added with ps = 1 um so DEVSIM adds none).
 Physics: DEVSIM simple_physics defaults (parity constants: q 1.6e-19, k 1.3806503e-23, eps0 8.85e-14, eps_Si 11.1,
 n_i 1e10, mu 400/200, SRH tau 1e-5 with n1 = p1 = n_i), extended precision on. Forward bias on 'sub' 0 -> 0.6 V.
-Run: DEVSIM_MATH_LIBS=liblapack.so.3:libblas.so.3 python3 -I benchmarks/devsim/d6_dd2d_devsim.py OUT.json
+Run: DEVSIM_MATH_LIBS=liblapack.so.3:libblas.so.3 python3 -I validation/devsim/d6_dd2d_devsim.py OUT.json
 """
 import json
 import math

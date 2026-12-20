@@ -1,0 +1,35 @@
+name: ci
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+      - name: Lint
+        run: ruff check .
+      - name: Tests (DEVSIM parity runs from stored fixtures; the devsim-marked tests skip without DEVSIM)
+        run: pytest -q
+      - name: Figures regenerate (exits 1 when a caption number fails its check)
+        run: |
+          python scripts/make_figures.py --outdir /tmp/figs > /tmp/figures_report.txt
+          grep -c " PASS" /tmp/figures_report.txt
+          ! grep " FAIL" /tmp/figures_report.txt
+          for f in docs/figures/F*.png; do test -s "/tmp/figs/$(basename "$f")" || { echo "missing $f"; exit 1; }; done
+      - name: Demos regenerate
+        if: matrix.python-version == '3.12'
+        run: |
+          python scripts/make_demos.py --outdir /tmp/demos
+          for f in docs/figures/demo_*.gif; do test -s "/tmp/demos/$(basename "$f")" || { echo "missing $f"; exit 1; }; done
