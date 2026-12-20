@@ -171,11 +171,12 @@
     let n = 0;
     for (const g of cfg.groups) {
       const sec = el("section", { class: "group" }, [el("h2", { text: g.title }), g.text ? el("p", { text: g.text }) : null]);
-      const row = el("div", { class: "row" }, [el("span", { class: "grp", text: g.title })]);
+      const links = el("span", { class: "toc-links" });
+      const row = el("div", { class: "row" }, [el("span", { class: "grp", text: g.title }), links]);
       for (const spec of g.panels) {
         n += 1;
         const p = { spec, id: spec.id, state: {}, defaults: {}, ctl: {}, seen: false, want: DPI_FULL, timer: null, last: 0, drawnKey: null, url: null };
-        row.appendChild(el("a", { href: "#" + spec.id }, [el("span", { class: "n", text: n + "." }), document.createTextNode(spec.title)]));
+        links.appendChild(el("a", { href: "#" + spec.id }, [el("span", { class: "n", text: n + "." }), document.createTextNode(spec.title)]));
         const ctls = el("div", { class: "controls" });
         for (const c of spec.controls) {
           p.state[c.name] = c.value;
