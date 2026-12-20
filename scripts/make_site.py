@@ -42,25 +42,30 @@ def log(name, label, value, lo_exp, hi_exp, step, unit=""):
 
 
 PAGE = {
-    "kicker": "Silicon device simulation",
-    "title": "Drift-diffusion devices, live",
-    "lede": ("Each control change reruns the drift_diffusion_tcad package and redraws the figure. The page runs "
-             "the same Python code as the repository, with the same models and the same refusals outside the "
-             "range a source covers."),
+    "kicker": "Silicon device simulation · drift-diffusion",
+    "title": "Drift-diffusion devices: interactive figures",
+    "lede": "Pyodide runs the package's own code; every panel calls one public plot function with the controls as "
+            "arguments.",
     "module": "drift_diffusion_tcad.interactive",
     "packages": ["numpy", "scipy", "matplotlib"],
+    "download": "about 25 MB",
     "links": [
         {"label": "Code on GitHub", "href": DEV_REPO},
-        {"label": "Thermal oxidation, live", "href": OX_DEMO},
-        {"label": "Thermal oxidation code", "href": OX_REPO},
-        {"label": "Ion implantation and TED, live", "href": IM_DEMO},
-        {"label": "Ion implantation code", "href": IM_REPO},
+        {"label": "Notebooks", "href": DEV_REPO + "/tree/main/examples/notebooks"},
+        {"label": "PROVENANCE.md", "href": DEV_REPO + "/blob/main/PROVENANCE.md"},
+        {"label": "Thermal oxidation, interactive", "href": OX_DEMO},
+        {"label": "Implant and anneal, interactive", "href": IM_DEMO},
     ],
     "footer": [
-        "The page loads Python with Pyodide, with numpy, scipy and matplotlib. The first visit downloads them; "
-        "later visits use the cache.",
-        "Meshes are coarser than in the figure scripts so that each redraw takes about a second. The same controls "
-        "are in examples/notebooks/explore_device.ipynb, and every constant is traced in PROVENANCE.md.",
+        {"label": "Runtime.", "text": "Pyodide 0.29.5 (jsdelivr) runs in a worker thread. The first visit downloads "
+                                      "about 25 MB (Python, numpy, scipy, matplotlib, the package wheel); the "
+                                      "browser caches it afterwards. Meshes are coarser than in the figure scripts "
+                                      "so that a redraw takes about a second (DD-23)."},
+        {"label": "Notebooks.", "text": "The same functions drive the ipywidgets notebook",
+         "links": [{"label": "explore_device.ipynb",
+                    "href": DEV_REPO + "/blob/main/examples/notebooks/explore_device.ipynb"}]},
+        {"label": "Provenance.", "text": "Every constant and model parameter is listed in",
+         "links": [{"label": "PROVENANCE.md", "href": DEV_REPO + "/blob/main/PROVENANCE.md"}]},
     ],
 }
 
@@ -78,7 +83,7 @@ GROUPS = [
          ]},
         {"id": "cj", "fn": "junction_capacitance", "title": "Junction capacitance and Mott-Schottky line",
          "caption": ("Small-signal capacitance from the AC solve, and 1/C² against bias. The slope of the line "
-                     "gives back N_A N_D / (N_A + N_D)."),
+                     "gives back the junction's effective doping, the product of the two dopings over their sum."),
          "controls": [
              log("na_cm3", "Acceptor doping, p side", 1e16, 14, 19, 0.25, "cm⁻³"),
              log("nd_cm3", "Donor doping, n side", 1e17, 14, 19, 0.25, "cm⁻³"),
@@ -108,7 +113,7 @@ GROUPS = [
          ]},
         {"id": "velocity", "fn": "drift_velocity", "title": "Drift velocity at high field",
          "caption": ("Canali's field dependence on the Klaassen low-field mobility. The velocity saturates at "
-                     "v_s. Table I has rows at 300, 370 and 430 K only; other temperatures are refused."),
+                     "Canali's saturation velocity. Table I has rows at 300, 370 and 430 K only; other temperatures are refused."),
          "controls": [
              select("carrier", "Carrier", "n", ix.CARRIERS),
              slider("temperature_k", "Temperature", 300, 250, 450, 10, "K"),

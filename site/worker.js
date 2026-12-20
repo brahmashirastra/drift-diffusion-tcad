@@ -1,10 +1,12 @@
-// Runs the package with Pyodide off the main thread, so the sliders stay smooth.
+// Runs the package with Pyodide off the main thread, so the controls stay responsive.
 const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v0.29.5/full/";
 importScripts(PYODIDE + "pyodide.js");
 
 let py = null;
 let render = null;
 
+// render() calls one public plot function and returns the PNG plus a JSON record: the package warnings
+// ("notes"), the key numbers the function attached as fig.readout, and the refusal text if it refused.
 const GLUE = `
 import importlib, io, json, warnings
 import matplotlib
@@ -27,14 +29,20 @@ def render(fn, kwargs_json, dpi):
         text = str(w.message)
         if _pkg in str(w.filename) and text not in notes:
             notes.append(text)
-    return buf.getvalue(), json.dumps(notes)
+    for text in getattr(fig, "notes", []):
+        if str(text) not in notes:
+            notes.append(str(text))
+    readout = [[str(a), str(b)] for a, b in getattr(fig, "readout", [])][:4]
+    refusal = getattr(fig, "refusal", None)
+    record = {"notes": notes, "readout": readout, "refusal": None if refusal is None else str(refusal)}
+    return buf.getvalue(), json.dumps(record)
 `;
 
-async function init({ wheel, packages, module }) {
+async function init({ wheel, packages, module, size }) {
   const say = (pct, text) => postMessage({ type: "progress", pct, text });
-  say(8, "Starting Python in your browser…");
+  say(8, "Starting Pyodide…");
   py = await loadPyodide({ indexURL: PYODIDE });
-  say(25, "Loading numpy, scipy and matplotlib (about 30 MB the first time, cached after)…");
+  say(25, "Loading " + packages.join(", ") + " (" + size + " on the first visit, cached afterwards)…");
   await py.loadPackage(["micropip", ...packages]);
   say(85, "Installing the package…");
   const micropip = py.pyimport("micropip");
@@ -46,17 +54,18 @@ async function init({ wheel, packages, module }) {
   postMessage({ type: "ready" });
 }
 
-function draw({ id, fn, kwargs, dpi }) {
+function draw({ id, fn, kwargs, dpi, key }) {
+  const t0 = performance.now();
   try {
     const out = render(fn, JSON.stringify(kwargs), dpi);
     const png = out.get(0).toJs();
-    const notes = JSON.parse(out.get(1));
+    const record = JSON.parse(out.get(1));
     out.destroy();
-    postMessage({ type: "figure", id, png, notes }, [png.buffer]);
+    postMessage({ type: "figure", id, key, png, ms: performance.now() - t0, ...record }, [png.buffer]);
   } catch (err) {
     const msg = String(err && err.message ? err.message : err);
     const last = msg.trim().split("\n").filter(Boolean).pop() || msg;
-    postMessage({ type: "error", id, message: last });
+    postMessage({ type: "error", id, key, message: last });
   }
 }
 

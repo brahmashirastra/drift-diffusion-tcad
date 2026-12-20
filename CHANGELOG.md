@@ -33,8 +33,9 @@ caption checks pass.
 - Figures F10-F24 and three demo GIFs (`scripts/make_figures.py`, `scripts/make_demos.py`); every caption number is recomputed
   and checked on each run.
 - Five worked examples in `examples/`; build notes in `docs/build-notes/`.
-- Live page (`site/`, Pyodide), `src/drift_diffusion_tcad/interactive.py` (five plot functions), notebook
-  `examples/notebooks/explore_device.ipynb`.
+- Live page (`site/`, Pyodide), `src/drift_diffusion_tcad/interactive.py` (five plot functions with numeric
+  readouts), notebook `examples/notebooks/explore_device.ipynb`. The page code is shared with the oxidation and
+  implant repositories: typed inputs beside each slider, Reset, Copy link and PNG per panel.
 - `docs/models.md`, `docs/parameter_sets.md`, `PROVENANCE.md`, `LIMITATIONS.md`, `DISPUTES.md`; CI and Pages workflows.
 
 ### Changed

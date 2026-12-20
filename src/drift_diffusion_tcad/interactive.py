@@ -122,6 +122,13 @@ def _choice(name, value, options):
     return value
 
 
+def _chip(v, digits=3):
+    """Plain-text number for a readout chip: 1.29 × 10⁻² style."""
+    m, e = f"{float(v):.{digits - 1}e}".split("e")
+    sup = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")
+    return m if int(e) == 0 else f"{m} × 10{str(int(e)).translate(sup)}"
+
+
 def _sci(v, digits=2):
     """v as mathtext without dollar signs: 3.2\\times10^{16}, 10^{16} for an exact power of ten, plain for 0.1 to 1e4."""
     if 0.1 <= abs(v) < 1e4:
@@ -210,7 +217,7 @@ def pn_diode(*, na_cm3=1e16, nd_cm3=1e17, bias_v=0.4, tau_s=1e-8, mobility="cons
     lo_e, hi_e = float((-psi - EG_SI / 2).min()), float((-psi + EG_SI / 2).max())
     lo_e = min(lo_e, float((-phip).min()), float((-phin).min()))
     hi_e = max(hi_e, float((-phin).max()), float((-phip).max()))
-    a.set_ylim(lo_e - 0.28 * (hi_e - lo_e), hi_e + 0.04 * (hi_e - lo_e))
+    a.set_ylim(lo_e - 0.28 * (hi_e - lo_e), hi_e + 0.14 * (hi_e - lo_e))
     a.set_xlabel(DEPTH_UM)
     a.set_ylabel(ENERGY)
     a.legend(fontsize=7, loc="lower center", ncol=3)
@@ -220,11 +227,11 @@ def pn_diode(*, na_cm3=1e16, nd_cm3=1e17, bias_v=0.4, tau_s=1e-8, mobility="cons
     b.semilogy(x_um, np.maximum(np.abs(net), 1.0), color=GREY, ls=ps.DASHES[3], lw=ps.LW_THIN,
                label=r"$|N_D - N_A|$")
     b.set_xlim(-half, half)
-    b.set_ylim(max(1.0, min(n.min(), p.min()) / 3.0), max(n.max(), p.max()) * 30.0)
+    b.set_ylim(max(1.0, min(n.min(), p.min()) / 3.0), max(n.max(), p.max()) * 1e3)
     b.set_xlabel(DEPTH_UM)
     b.set_ylabel(DENS)
-    b.legend(fontsize=7, loc="upper center", ncol=3)
-    ps.panel_label(b, "b", x=0.03, y=0.82)
+    b.legend(fontsize=7, loc="upper right", ncol=3)
+    ps.panel_label(b, "b", x=0.03, y=0.95)
     cc.semilogy(vs, np.maximum(np.abs(js), 1e-30), color=BLUE)
     jb = abs(r.current["anode"])
     cc.semilogy([bias], [max(jb, 1e-30)], ls="none", marker="o", ms=5, color=MAGENTA,
@@ -240,11 +247,15 @@ def pn_diode(*, na_cm3=1e16, nd_cm3=1e17, bias_v=0.4, tau_s=1e-8, mobility="cons
     d.set_xlim(-half, half)
     d.set_xlabel(DEPTH_UM)
     d.set_ylabel(r"Current density $J$ (A/cm$^2$)")
+    jl, jh = d.get_ylim()
+    d.set_ylim(jl, jh + 0.12 * (jh - jl))                         # room for the panel letter above the curves
     d.legend(fontsize=7, loc="best")
     ps.panel_label(d, "d", x=0.03, y=0.95)
     fig.suptitle(TX(f"$N_A$ = ${_sci(na)}$, $N_D$ = ${_sci(nd)}$ cm$^{{-3}}$, $\\tau$ = ${_sci(tau)}$ s, "
                     f"mobility {mob}"), fontsize=8)
     fig.data = {"V": vs, "J": js, "x_um": x_um, "psi": psi, "n": n, "p": p, "vbi": vbi, "length_cm": length}
+    fig.readout = [("Current density |J|", f"{_chip(jb)} A/cm²"), ("Built-in voltage", f"{vbi:.3f} V"),
+                   ("Depletion width at 0 V", f"{w0:.3f} µm")]
     return fig
 
 
@@ -301,10 +312,10 @@ def mos_capacitor(*, t_ox_nm=10.0, n_sub_cm3=1e17, sub_type="p", vg_v=1.0):
     a.plot([cv.V[kg]] * 2, [cv.C_lf[kg] / cv.C_ox, cv.C_hf[kg] / cv.C_ox], ls="none", marker="o", ms=4, color=GREEN)
     a.axvline(vg, color=GREEN, lw=ps.LW_THIN)
     a.set_xlim(-5, 5)
-    a.set_ylim(0, 1.08)
+    a.set_ylim(0, 1.15)
     a.set_xlabel(r"Gate voltage $V_G$ (V)")
     a.set_ylabel(r"Capacitance ratio $C/C_\mathrm{ox}$")
-    a.legend(fontsize=7, loc="center right" if sub == "p" else "center left")
+    a.legend(fontsize=7, loc="lower left" if sub == "p" else "lower right")
     ps.panel_label(a, "a", x=0.03, y=0.95)
     si = slice(iif, None)
     b.axvspan(x_nm[0], 0.0, color=ps.tint(GREY, 0.18), lw=0, zorder=0)
@@ -317,7 +328,10 @@ def mos_capacitor(*, t_ox_nm=10.0, n_sub_cm3=1e17, sub_type="p", vg_v=1.0):
     b.set_xlim(x_nm[0] - pad, xmax)
     b.set_xlabel(r"Position $x$ from the Si/SiO$_2$ interface (nm)")
     b.set_ylabel(ENERGY)
-    b.legend(fontsize=7, loc="best", ncol=2)
+    e_all = np.r_[-cap.psi[si] + EG_SI / 2, -cap.psi[si] - EG_SI / 2, -cap.psi[: iif + 1], 0.0, -vg]
+    e_lo, e_hi = float(e_all.min()), float(e_all.max())
+    b.set_ylim(e_lo - 0.36 * (e_hi - e_lo), e_hi + 0.14 * (e_hi - e_lo))   # room for the legend and the panel letter
+    b.legend(fontsize=7, loc="lower center", ncol=2)
     ps.panel_label(b, "b", x=0.03, y=0.95)
     sim = cap.mesh.x >= 0
     d.semilogy(x_nm[sim], np.maximum(n[sim], 1e-10), color=BLUE, label="$n$")
@@ -325,14 +339,16 @@ def mos_capacitor(*, t_ox_nm=10.0, n_sub_cm3=1e17, sub_type="p", vg_v=1.0):
     d.axhline(ns, color=GREY, ls=ps.DASHES[3], lw=ps.LW_THIN, label="$N_{sub}$")
     d.set_xlim(0, xmax)
     lo = max(1e-2, min(n[sim].min(), p[sim].min()) / 10.0)
-    d.set_ylim(lo, max(n[sim].max(), p[sim].max(), ns) * 30.0)
+    d.set_ylim(lo, max(n[sim].max(), p[sim].max(), ns) * 1e3)    # headroom for the legend and the letter
     d.set_xlabel(r"Depth $x$ (nm)")
     d.set_ylabel(DENS)
-    d.legend(fontsize=7, loc="upper center", ncol=3)
-    ps.panel_label(d, "c", x=0.03, y=0.82)
+    d.legend(fontsize=7, loc="upper right", ncol=3)
+    ps.panel_label(d, "c", x=0.03, y=0.95)
     fig.suptitle(TX(f"{sub}-type ${_sci(ns)}$ cm$^{{-3}}$, $t_{{ox}}$ = {tox:g} nm, $V_G$ = {vg:+.1f} V: "
                     f"{regime}; $V_{{FB}}$ = {cf['V_FB']:+.2f} V, $V_T$ = {cf['V_T']:+.2f} V"), fontsize=8)
     fig.data = {"V": cv.V, "C_lf": cv.C_lf, "C_hf": cv.C_hf, "C_ox": cv.C_ox, "regime": regime, "closed_forms": cf}
+    fig.readout = [("Flat-band voltage", f"{cf['V_FB']:+.2f} V"), ("Threshold voltage", f"{cf['V_T']:+.2f} V"),
+                   ("Oxide capacitance", f"{cv.C_ox * 1e6:.4f} µF/cm²"), ("Low-frequency minimum C/Cₒₓ", f"{float(np.min(cv.C_lf) / cv.C_ox):.3f}")]
     return fig
 
 
@@ -395,6 +411,9 @@ def mobility_models(*, carrier="n", dopant="phosphorus", temperature_k=300.0, do
                     f"$N$ = ${_sci(n_ref)}$ cm$^{{-3}}$"), fontsize=8)
     fig.notes = notes
     fig.data = {"N": N, "T": T, "klaassen_T": kl_T, "arora_T": arora_T}
+    fig.readout = [(f"Klaassen, {temp:g} K", f"{float(klaassen_at(np.array([n_ref]), temp)[0]):.0f} cm²/V s"),
+                   (f"Arora, {temp:g} K", f"{float(mob.arora(n_ref, car, temp)):.0f} cm²/V s"),
+                   ("Masetti, 300 K", f"{float(mob.masetti(n_ref, car, don if car == 'n' else 'boron')):.0f} cm²/V s")]
     return fig
 
 
@@ -456,6 +475,8 @@ def junction_capacitance(*, na_cm3=1e16, nd_cm3=1e17, freq_hz=1.0):
     fig.suptitle(TX(f"$N_A$ = ${_sci(na)}$, $N_D$ = ${_sci(nd)}$ cm$^{{-3}}$, $f$ = ${_sci(f)}$ Hz; line fitted over "
                     f"$V \\leq -0.5$ V, $V_0$ = {v0:.2f} V"), fontsize=8)
     fig.data = {"V_rev": vr, "C_rev": cr, "V_fwd": vf, "C_fwd": cf_, "N_fit": float(n_fit), "N_exact": float(n_eff)}
+    fig.readout = [("Doping from slope", f"{_chip(n_fit)} cm⁻³"), ("Effective doping, exact", f"{_chip(n_eff)} cm⁻³"),
+                   ("Voltage intercept", f"{v0:.3f} V")]
     return fig
 
 
@@ -500,4 +521,6 @@ def drift_velocity(*, carrier="n", temperature_k=300.0, doping_cm3=1e14, canali_
     fig.suptitle(TX(f"{'Electrons' if car == 'n' else 'Holes'}, {temp:g} K, $N$ = ${_sci(n_ref)}$ cm$^{{-3}}$, set "
                     f"{SN(cset)}: $\\mu_L$ = {mu_l:.0f} cm$^2$/V s, $\\beta$ = {beta:.3g}"), fontsize=8)
     fig.data = {"E": e, "v": v, "mu": mu, "mu_low": mu_l, "beta": float(beta), "v_sat": float(vs)}
+    fig.readout = [("Low-field mobility", f"{mu_l:.0f} cm²/V s"), ("Saturation velocity", f"{_chip(vs)} cm/s"),
+                   ("Canali exponent β", f"{float(beta):.3g}")]
     return fig
