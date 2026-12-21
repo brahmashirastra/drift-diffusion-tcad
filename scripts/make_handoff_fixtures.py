@@ -1,7 +1,7 @@
 """Make the real process-repo handoff files used by the reader tests (tests/data/handoff/).
 
 The device package never imports the process repos (C-22). This script does, once, to write fixtures with the
-frozen v0.02 writers (oxidation io.write_structure / write_thermal_history, implant export.export_structure).
+frozen v0.0.1 writers (oxidation io.write_structure / write_thermal_history, implant export.export_structure).
 Cases follow research/1219/handoff/scripts/gen_files.py (illustrative, not process-of-record), plus one 2D file:
 
   ox_structure (+ ox_thermal_history.json) : oxidation example recipe example_dry_1000C_export.yaml
@@ -9,7 +9,7 @@ Cases follow research/1219/handoff/scripts/gen_files.py (illustrative, not proce
   chan_B       : p 1e15 + B 20 keV 2e12 cm^-2, 900 C 20 min, oxide thickness from the oxidation case
   mask2d_B     : chan_B depth profile x the gibbons1975 lateral factor at a mask edge (schema 1.1, 2D)
 
-Run (process repos at tag/branch v0.02):
+Run (process repos at v0.0.1):
   PYTHONPATH=<implant>/src:<oxidation>/src python3 scripts/make_handoff_fixtures.py tests/data/handoff
 """
 import json

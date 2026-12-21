@@ -4,7 +4,7 @@ SPEC D6 rows covered for 2D files (the 1D rows are d9-handoff's tests/test_integ
 - test_integration_devsim_same_mesh_2d (SPEC test_integration_devsim_same_mesh, 1e-12 V; D6 guide measured 2.1e-14):
   writer-made masked arsenic file (tests/integration2d_case_d6.py), graded device mesh (10137 nodes), own Poisson vs
   DEVSIM 2.13.0 extended precision on the same mesh and node doping (validation/devsim/d6_integration_devsim.py).
-- test_reader_dose_round_trip_2d (SPEC test_reader_dose_round_trip, 1e-12): the implant repo's real 2D v0.02 file
+- test_reader_dose_round_trip_2d (SPEC test_reader_dose_round_trip, 1e-12): the implant repo's real 2D v0.0.1 file
   mask2d_B: double-integral dose kept, sidecar 'max over x of the depth integral' recomputed (producer 1e-3).
 - test_integration_vbi_from_file_2d (SPEC test_integration_vbi_from_file, T2 0.77384 V): an x-independent
   1e16/1e17 junction written as a 2D file: V_bi from the file's own doping; 2D = the 1D chain (to_device1d +

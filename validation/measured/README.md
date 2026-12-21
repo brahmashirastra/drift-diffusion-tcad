@@ -9,7 +9,7 @@ parity with another simulator.
 python3 -m pytest -m measured -q -s
 ```
 
-`-s` prints the per-point numbers. Last run for v0.00: 23 passed, 2 skipped (Streamlit not installed; DEVSIM not
+`-s` prints the per-point numbers. Last run for v0.0.0: 23 passed, 2 skipped (Streamlit not installed; DEVSIM not
 installed), 744 deselected.
 
 ## Datasets

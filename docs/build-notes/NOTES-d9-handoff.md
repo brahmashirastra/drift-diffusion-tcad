@@ -4,7 +4,7 @@
 - `io/schema.py`, `io/structure_reader.py`, `io/oxide_charge.py`, `io/__init__.py` (read_structure, Structure,
   SchemaError, write_structure). INTERFACE names kept. `read_structure` not yet exported at top level (lead wires
   `__init__.py`): suggest `from .io import read_structure`.
-- Fixtures `tests/data/handoff/`: 4 real files from the frozen v0.02 writers (oxidation example recipe, implant diode
+- Fixtures `tests/data/handoff/`: 4 real files from the frozen v0.0.1 writers (oxidation example recipe, implant diode
   B 30 keV, MOS channel B 20 keV with 47.44 nm oxide, 2D masked implant schema 1.1) + oxidation thermal history,
   made by `scripts/make_handoff_fixtures.py` (needs the process repos on PYTHONPATH; the package never imports them);
   `seg_profile.npz` (implant moving-interface result, 33.8 % boron into oxide) and `devsim_diode_results.json` copied

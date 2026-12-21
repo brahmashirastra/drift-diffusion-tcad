@@ -1,12 +1,12 @@
 # Changelog
 
 All notable changes to this project, in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) layout. Versions are
-v0.00, v0.01, v0.02 ...; v0.0N is package version 0.0.N. The structure-file schema version (1.2) is separate and is
+v0.0.0, v0.0.1, ...; tag `v0.0.N` is package version 0.0.N. The structure-file schema version (1.2) is separate and is
 stored in the file.
 
 ## [Unreleased]
 
-## [v0.00] - 2026-12-20
+## [v0.0.0] - 2026-12-20
 
 First release (package 0.0.0). Built 2026-12-19 and 2026-12-20 from specs D0-D9; the DEVSIM parity gates and the figure
 caption checks pass.
@@ -39,6 +39,8 @@ caption checks pass.
 - `docs/models.md`, `docs/parameter_sets.md`, `PROVENANCE.md`, `LIMITATIONS.md`, `DISPUTES.md`; CI and Pages workflows.
 
 ### Changed
+- `PROVENANCE.md` Sources is now a table of every work the code, data, tests, figures and README cite (27 rows), with
+  its library key and what it supplies; earlier it listed only the main sources.
 - `benchmarks/devsim/` moved to `validation/devsim/`; `docs/D2_mesh_poisson.md` renamed `docs/guide_mesh_poisson.md`.
 - Axis labels, F10 and several other figures redrawn in the suite style; GIFs rendered at 1000 px width. No computed number changed.
 
