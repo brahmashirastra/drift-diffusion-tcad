@@ -41,9 +41,20 @@ def test_integration_devsim_same_mesh_2d(tmp_path):
     st, dev = build_device(tmp_path / "case")
     m = dev.mesh
     assert m.n_nodes == d["n_nodes"]
-    assert np.array_equal(m.x, d["x_lines_cm"]) and np.array_equal(m.y, d["y_lines_cm"])
+    # Same mesh lines as the DEVSIM run. The graded lines come from exp/log, whose last bits depend on the SIMD path
+    # NumPy picks for the CPU (AVX2 vs AVX-512: up to 5.3e-16 relative); bound 100 eps of the extent, DD-27.
+    for got, ref in ((m.x, d["x_lines_cm"]), (m.y, d["y_lines_cm"])):
+        ref = np.asarray(ref)
+        assert got.shape == ref.shape
+        assert np.max(np.abs(got - ref)) <= 100 * np.finfo(float).eps * np.ptp(ref)
     ij = np.array(d["nodes_ij"])
-    assert np.max(np.abs(dev.Nd[ij[:, 0], ij[:, 1]] - d["Nd"]) / np.maximum(d["Nd"], 1.0)) <= 1e-15
+    # Doping N = N_pk exp(-a): an argument rounded at the 1-ulp level (and the mesh shift above) gives a relative
+    # error of order eps * a, with a = ln(N_pk / N). Bound per node 100 eps * max(1, a), absolute below 1 cm^-3; DD-27.
+    # Measured: 0 on AVX-512 machines; worst 8 eps * a (5.0e-14 at N = 7.9e7) with NumPy's AVX2 path.
+    nd_ref = np.asarray(d["Nd"])
+    a_exp = np.log(nd_ref.max() / np.maximum(nd_ref, 1.0))
+    err = np.abs(dev.Nd[ij[:, 0], ij[:, 1]] - nd_ref) / np.maximum(nd_ref, 1.0)
+    assert np.all(err <= 100 * np.finfo(float).eps * np.maximum(1.0, a_exp))
     r = solve_equilibrium_2d(dev, c)
     assert np.max(np.abs(r.psi[ij[:, 0], ij[:, 1]] - d["psi"])) <= 1e-12
     assert abs(r.contact_charge["src"] / d["Qc"]["src"] - 1) <= 1e-9

@@ -14,6 +14,7 @@ from drift_diffusion_tcad.dd import constant_models, solve_bias_1d
 from drift_diffusion_tcad.dd.contacts import contact_values
 from drift_diffusion_tcad.dd.newton import NewtonInfo, newton_solve
 from drift_diffusion_tcad.dd.solve import build_system, equilibrium_state
+from drift_diffusion_tcad.dd.stopping import stop_report
 from drift_diffusion_tcad.mesh.grid1d import Mesh1D
 from drift_diffusion_tcad.structure import Contact, Device1D
 
@@ -68,5 +69,11 @@ def test_one_contact_equilibrium_current_zero():
     Nd, Na = _doping(xh)
     dev = Device1D(Mesh1D(xh), Nd, Na, [Contact("a", 0)])
     r = solve_bias_1d(dev, {"a": 0.3}, C, models=constant_models(1e-6))
-    assert abs(r.current["a"]) <= 1e-18
+    # The exact current is zero. With one contact it is read from the contact-edge electron flux, a majority flux
+    # here, so the attainable floor is the round-off of the largest flux term J0, not the 1e-18 A/cm2 of the
+    # minority form. Bound: 100 eps * J0, the floor spec D3 sets for majority-flux sums (test_zero_bias_floor);
+    # DD-27. Measured: 1e-27 A/cm2 on AVX-512 machines, 2.9e-10 A/cm2 = 1.0e-16 J0 on GitHub's runners.
+    s, _ = build_system(dev, C, constant_models(1e-6))
+    j0 = stop_report(s, r.state.psi / s.Vt, r.state.n, r.state.p).J0
+    assert abs(r.current["a"]) <= 100 * np.finfo(float).eps * j0
     assert np.max(np.abs(np.diff(r.state.psi[1:] - r.state.psi[1]))) < 1.0   # finite, solved

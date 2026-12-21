@@ -41,3 +41,9 @@ caption checks pass.
 ### Changed
 - `benchmarks/devsim/` moved to `validation/devsim/`; `docs/D2_mesh_poisson.md` renamed `docs/guide_mesh_poisson.md`.
 - Axis labels, F10 and several other figures redrawn in the suite style; GIFs rendered at 1000 px width. No computed number changed.
+
+### Fixed
+- Two tests that passed locally and failed on GitHub's runners now bound round-off instead of asking for bit equality
+  (DD-27): `test_one_contact_equilibrium_current_zero` (100 eps of the largest flux term) and
+  `test_integration_devsim_same_mesh_2d` (mesh lines and doping). Cause: NumPy's AVX2 and AVX-512 exp/log differ in
+  the last bits.
