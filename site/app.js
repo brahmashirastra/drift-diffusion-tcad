@@ -405,7 +405,8 @@ function refresh() {
   writeHash();
   const key = keyOf(tab, values);
   if (cache.has(key)) { wanted = null; show(cache.get(key)); status(); return; }
-  if (!shown && cache.has(keyOf(tab, defaults(tab)))) show(cache.get(keyOf(tab, defaults(tab))));   // something to look at meanwhile
+  if ((failure || !shown) && cache.has(keyOf(tab, defaults(tab)))) show(cache.get(keyOf(tab, defaults(tab))));   // something to look at meanwhile
+  if (failure) { status(); return; }                                                   // no engine: the starting values stay
   main.classList.add("busy");
   wanted = { key, fn: tab.view, kwargs: JSON.stringify(values) };
   pump();
@@ -427,11 +428,12 @@ function status(message) {
 function startWorker() {
   try { worker = new Worker("worker.js"); } catch (err) { failure = "Python could not start: " + err; status(); return; }
   const stopped = "Python did not load, so changed conditions cannot be computed. The starting values shown are correct. Reload the page to try again.";
-  worker.onerror = (e) => { console.warn(e.message); failure = stopped; main.classList.remove("busy"); status(); };
+  const fail = (why) => { console.warn(why); failure = stopped; refresh(); };
+  worker.onerror = (e) => fail(e.message);
   worker.onmessage = ({ data: m }) => {
     if (m.type === "progress") progress = m.text;
     else if (m.type === "ready") { ready = true; pump(); }
-    else if (m.type === "failed") { console.warn(m.message); failure = stopped; main.classList.remove("busy"); }
+    else if (m.type === "failed") { fail(m.message); return; }
     else {
       inflight = null;
       if (m.type === "view") {
