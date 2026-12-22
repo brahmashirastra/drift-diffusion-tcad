@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "drift-diffusion-tcad"
-version = "0.0.0"
+version = "0.0.1"
 description = "1D drift-diffusion and 1D/2D equilibrium Poisson device solver for silicon (box method, Scharfetter-Gummel, Newton), with DEVSIM parity mode"
 readme = "README.md"
 license = { file = "LICENSE" }
@@ -40,6 +40,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 "drift_diffusion_tcad.studio" = ["example/*.h5", "example/*.json"]
+"drift_diffusion_tcad" = ["data/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -60,6 +61,9 @@ select = ["E", "F", "W", "I"]
 
 
 [tool.ruff.lint.per-file-ignores]
+"scripts/*site*.py" = ["E501", "E402"]
+"tests/test_site.py" = ["E501"]
+"tests/test_views.py" = ["E501"]
 # Lint debt from the overnight build, ignored rather than rewriting physics code or long docstrings (v0.0.0).
 "src/drift_diffusion_tcad/*.py" = ["E501", "E731", "E741", "E402"]
 "src/drift_diffusion_tcad/*/*.py" = ["E501", "E731", "E741"]

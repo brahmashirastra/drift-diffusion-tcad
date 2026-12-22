@@ -4,8 +4,8 @@ title: "drift-diffusion-tcad: drift-diffusion, MOS capacitor and small-signal AC
 type: software
 authors:
   - name: "drift-diffusion-tcad contributors"
-version: "0.0.0"
-date-released: "2026-12-20"
+version: "0.0.1"
+date-released: "2026-12-22"
 url: "https://brahmashirastra.github.io/drift-diffusion-tcad/"
 repository-code: "https://github.com/brahmashirastra/drift-diffusion-tcad"
 license: MIT

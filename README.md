@@ -14,9 +14,11 @@ The $`10^{16}/10^{17}\ \mathrm{cm^{-3}}`$ diode swept from −1 V to +0.65 V: ba
 split by the applied bias; electron and hole densities; the bias point on the I-V curve. Constant mobility, SRH
 lifetime $`10^{-8}`$ s.
 
-**Live demo:** [brahmashirastra.github.io/drift-diffusion-tcad](https://brahmashirastra.github.io/drift-diffusion-tcad/)
-(published by `.github/workflows/pages.yml` when GitHub Pages is on). Pyodide runs this package in the page; each
-panel calls one function of `drift_diffusion_tcad.interactive`.
+**Live demo:** [brahmashirastra.github.io/drift-diffusion-tcad](https://brahmashirastra.github.io/drift-diffusion-tcad/).
+Pyodide runs this package in the page. Each tab calls one function of `drift_diffusion_tcad.views`; the Validation tab sets every
+published measurement beside the package, point by point.
+
+<p align="center"><img src="docs/figures/live_page.png" width="100%" alt="The live page: conditions, plot, deviation from measurements and results"></p>
 
 **Suite:** [oxidation](https://github.com/brahmashirastra/deal-grove-thermal-oxidation) ·
 [implant](https://github.com/brahmashirastra/ion-implantation-ted-simulator) · device (this repository).
@@ -337,13 +339,14 @@ src/drift_diffusion_tcad/       the library
     physics/                                  mobility, recombination, band-gap narrowing, contacts
     mos/  ac/                                 MOS closed forms, quasi-static C-V, traps; AC small-signal
     io/                                       structure-file reader, result files
-    interactive.py                            plot functions for the notebook and the live page
+    interactive.py                            plot functions for the notebook
+    views.py, viewkit.py                      curves and tables of the live page (no matplotlib)
     paperstyle.py                             figure settings, identical in the three repositories
     studio/                                   Streamlit viewer and playground
 examples/                       worked scripts, a device recipe; notebooks/
 scripts/make_figures.py         every figure in docs/figures/ with its caption checks
 scripts/make_demos.py           the three GIFs
-scripts/make_site.py            panels of the live page (site/panels.json)
+scripts/make_site.py            data files of the live page; its tabs and controls are in site_config.py
 site/                           live page, published by .github/workflows/pages.yml
 validation/devsim/              DEVSIM comparison scripts and PARITY.md
 validation/measured/            the measured-data comparisons

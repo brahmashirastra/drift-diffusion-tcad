@@ -14,3 +14,4 @@ dist/
 # Built by .github/workflows/pages.yml (scripts/make_site.py).
 site/wheels/
 site/panels.json
+site/defaults.json
