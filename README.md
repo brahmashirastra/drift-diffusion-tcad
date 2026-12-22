@@ -371,7 +371,7 @@ figure with its caption checks, and redraws the GIFs.
 
 [`PROVENANCE.md`](PROVENANCE.md): value, source and status word of every constant and model parameter (a hand-written
 table; no checker rebuilds it yet). [`DECISIONS.md`](DECISIONS.md): every choice a source left open.
-[`specs/`](specs/): the milestone specs the code implements. [`CHANGELOG.md`](CHANGELOG.md): versions (v0.0N =
+[`specs/`](specs/): the milestone specs the code implements. [`CHANGELOG.md`](CHANGELOG.md): versions (tag v0.0.N =
 package 0.0.N).
 
 ```mermaid

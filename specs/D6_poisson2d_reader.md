@@ -19,7 +19,7 @@ Milestone: D6 (v1.0)
 | `test_parallel_dielectric` | SiO2 3.9 under Si 11.7, 1 V across x, 2-32 rows per layer | C = 1.380600e-12 F/cm exact to 1e-12 (harmonic gives -6.25 % to -0.39 %) | D6-04 | T6 (1e-12) | fast |
 | `test_gauss_law_2d` | uniform and masked cases | total charge / sum\|rho A\| <= 1e-12 | D6-03 | T6 | fast |
 | `test_2d_devsim_parity` | DEVSIM's 2959- and 4355-node meshes | node psi within 1e-10 V (measured 2.9e-11, 3.4e-11) | D6-02 | 1e-10 V | fast (fixture) |
-| `test_reader_schema` | process-repo export files (v0.02) | refuses missing units, unknown convention, wrong axes; accepts the 4 real files | handoff INTERFACE.md, ch04 tab:dd-struct | T8 | fast |
+| `test_reader_schema` | process-repo export files (v0.0.1) | refuses missing units, unknown convention, wrong axes; accepts the 4 real files | handoff INTERFACE.md, ch04 tab:dd-struct | T8 | fast |
 | `test_reader_dose_round_trip` | implant export | dose before and after remap within 1e-12 (measured 5.6e-15) | D6-05 | T6 | fast |
 | `test_reader_oxide_loss_recorded` | boron file with 34 % dose into oxide | reader requires `dose_lost_to_oxide` field; refuses if absent | D6-10 | T8 | fast |
 | `test_integration_vbi_from_file` | abrupt junction written to `structure.h5` | V_bi 0.77384 V from the file's own doping; provenance fields survive | ch05 integration gate | T2 | medium |
@@ -63,7 +63,7 @@ Grades as in D4 (read / own calc / text-only).
 
 The field-by-field mapping of what each process repo writes (and what is missing: active vs chemical doping, oxide
 charge, gate data, dopant type) is the handoff run's job: `research/1219/handoff-report.md` and its
-`handoff/scripts/device_reader.py` (a reader sketch already tested on real v0.02 files). This guide does not repeat it.
+`handoff/scripts/device_reader.py` (a reader sketch already tested on real v0.0.1 files). This guide does not repeat it.
 
 ## 2. Discretised 2D Poisson (box method on a tensor mesh)
 

@@ -1,7 +1,7 @@
 """Suite structure-file schema, device side (D6 reader; tcad-plan vol1 ch01 sec:suite:contract, ch04 tab:dd-struct).
 
 The handoff pair is `<stem>.h5` (arrays) + `<stem>.json` (sidecar), tied by the sidecar's SHA-256 in the HDF5 root
-attribute `sidecar_sha256`. Frozen v0.02 writers: implant `export.py` (schema 1.0 in 1D, 1.1 in 2D) and oxidation
+attribute `sidecar_sha256`. Frozen v0.0.1 writers: implant `export.py` (schema 1.0 in 1D, 1.1 in 2D) and oxidation
 `io.py` (schema 1.0). This module holds the schema constants, the version and units rules, the device's dopant type
 table, and `write_structure`, a writer for tests that produces byte-for-byte the same layout as those writers plus the
 optional schema 1.2 blocks (research/1219/handoff/INTERFACE.md, A1-A5 approved by the maintainer Dec 18, DD-18; the
@@ -37,7 +37,7 @@ UM_TO_CM = 1e-4                        # the only unit conversion, done once in 
 NET_DOPING_RTOL = 1e-12                # ch01 invariant 3
 DOSE_RTOL = 1e-10                      # ch01 invariant 4, class T6: reader trapezoid vs sidecar checks.dose_cm2
 OXIDE_MATCH_UM = 1e-6                  # A4: layers thickness vs oxide block / thermal history, um
-ACTIVATION = "assumed_full"            # the only activation the v0.02 writers emit (C-11, C-31)
+ACTIVATION = "assumed_full"            # the only activation the v0.0.1 writers emit (C-11, C-31)
 
 # Device type table (ch04 tab:dd-struct: donors and acceptors stored separately). Same membership as both writers'
 # tables (implant diffusivity.DOPANT_TYPE, oxidation io.DONORS/ACCEPTORS); A1 lets the file state it too.
@@ -174,7 +174,7 @@ def validate_optional_blocks(side: dict) -> None:
 def write_structure(path, x_um, species: dict, *, y_um=None, background=None, oxide_thickness_um=0.0,
                     x_original_surface_um=0.0, schema_version=None, dose_checks=None, extra=None,
                     producer=None, net_doping=None, units=None, interstitial_supersaturation=None):
-    """Write a structure pair in the frozen v0.02 layout (plus any 1.2 blocks in ``extra``) for tests.
+    """Write a structure pair in the frozen v0.0.1 layout (plus any 1.2 blocks in ``extra``) for tests.
 
     Arrays in um and cm^-3 as at the suite API. 2D when ``y_um`` is given: fields are [n_y, n_x], x is lateral and y
     is depth (implant AXES_2D). ``dose_checks`` {species: block} goes to checks.dose_check verbatim. ``net_doping``

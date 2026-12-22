@@ -13,7 +13,7 @@ code comments name them.
 Citations: "Author Year, Table or eq N, page". A page is the PDF page of the planning library unless it says "printed".
 Unqualified "eq" numbers never appear here.
 
-Scope of v0.00: this file is written by hand. There is no `provenance.yaml` and no checker that rebuilds each chain
+Scope of v0.0.0: this file is written by hand. There is no `provenance.yaml` and no checker that rebuilds each chain
 from the printed text (the oxidation repository has one); that is left for a later version. `tests/test_docs_sets.py`
 keeps `docs/parameter_sets.md` in step with the code registries, and `tests/test_constants.py` and
 `tests/test_mobility.py` hold the values below to their printed digits.
@@ -25,23 +25,30 @@ keeps `docs/parameter_sets.md` in step with the code registries, and `tests/test
 | codata2022 | NIST SP 961 (May 2024), CODATA 2022 recommended values | $`q`$, $`k`$, $`\varepsilon_0`$ |
 | devsim_simple_physics | DEVSIM 2.13.0 `simple_physics.py`, lines 34-44, 140-141, 257 (source read) | `devsim_parity` constants, SRH form |
 | sze_ng2007 | Sze and Ng, *Physics of Semiconductor Devices*, 3rd ed. (2007), pp. 89, 397, 1429, 1436 | band gap, affinity, $`\varepsilon_{ox}`$ |
-| sze_li_ng2021 | Sze, Li and Ng, *Physics of Semiconductor Devices*, 4th ed. (2021) | Richardson constants (p. 317), contact equations, general reference |
+| (no key) | Sze, Li and Ng, *Physics of Semiconductor Devices*, 4th ed. (2021) | Richardson constants (p. 317), contact equations, general reference |
 | plummer2023icf | Plummer and Griffin, *Integrated Circuit Fabrication* (ICF) | Varshni set `icf` (p. 600), oxide charge (Fig. 6.22) |
 | selberherr1984 | Selberherr, *Analysis and Simulation of Semiconductor Devices* (1984), pp. 36, 100-101, 119 | Arora mobility, Varshni set, lifetime sets |
 | caughey1967 | Caughey and Thomas, *Proc. IEEE* 55 (1967) 2192, Table I | `caughey_thomas` |
 | masetti1983 | Masetti, Severi and Solmi, *IEEE Trans. Electron Devices* 30 (1983) 764, Table I | `masetti` |
 | thurber1980b | Thurber et al., *J. Electrochem. Soc.* 127 (1980) 2291, Table III (boron) | Masetti boron $`\alpha`$, $`p_c`$ (as read by the models run) |
 | canali1975 | Canali et al., *IEEE Trans. Electron Devices* 22 (1975) 1045, eq 2a, 2b, Table I | `canali` |
-| klaassen1992 | Klaassen, *Solid-State Electron.* 35 (1992) 953 and 961 (not in the planning library) | `klaassen` (as coded in DEVSIM `Klaassen.py`, lines 18-217) |
+| (no key) | Klaassen, *Solid-State Electron.* 35 (1992) 953 and 961 (not in the planning library) | `klaassen` (as coded in DEVSIM `Klaassen.py`, lines 18-217) |
 | dziewior1977 | Dziewior and Schmid, *Appl. Phys. Lett.* 31 (1977) 346, Table I | Auger coefficients |
-| trupke2003 | Trupke et al., *J. Appl. Phys.* 94 (2003) 4930, Table I | radiative coefficient |
+| (no key) | Trupke et al., *J. Appl. Phys.* 94 (2003) 4930, Table I | radiative coefficient |
 | slotboom1976 | Slotboom and de Graaff, *Solid-State Electron.* 19 (1976) 857, eq 18 and eqs 4-7 | `slotboom` band-gap narrowing |
-| taur_ning | Taur and Ning, *Fundamentals of Modern VLSI Devices*, 3rd ed., eq 9.18 (PDF p. 397) | `klaassen` band-gap narrowing |
+| taur_ning_3e | Taur and Ning, *Fundamentals of Modern VLSI Devices*, 3rd ed., eq 9.18 (PDF p. 397) | `klaassen` band-gap narrowing |
 | misiakos1993 | Misiakos and Tsamakis, *J. Appl. Phys.* 74 (1993) 3293, eq 5 | $`n_i(T)`$ shape |
 | sproul1991 | Sproul and Green, *J. Appl. Phys.* 70 (1991) 846, Table I | $`n_i`$ at 300 K; measured data |
 | green1990 | Green, *J. Appl. Phys.* 67 (1990) 2944, Table I | $`N_c`$, $`N_v`$ |
 | bank_rose1981 | Bank and Rose, *Numer. Math.* 37 (1981) 279 | damping rule |
 | nicollian1982 | Nicollian and Brews, *MOS Physics and Technology* (1982), eq 5.7a,b, Fig. 4.27 | interface-trap check, measured C-V |
+| (no key) | DEVSIM 2.13.0, <https://devsim.org> (the 2.12 web manual is `devsim_manual`) | reference simulator for every parity test (stored fixtures; not a runtime dependency) |
+| scharfetter1969 | Scharfetter and Gummel, *IEEE Trans. Electron Devices* 16 (1969) 64 | edge flux discretisation |
+| gummel1964 | Gummel, *IEEE Trans. Electron Devices* 11 (1964) 455 | Gummel start before Newton |
+| markowich1986 | Markowich, *The Stationary Semiconductor Device Equations* (1986), eqs 2.4.9-2.4.17 | scaling (`scaling.py`) |
+| ruiz2001 | Ruiz, RAL-TR-2001-034 (2001), Algorithm 2.1 | row and column equilibration (`kernels/equilibrate.py`) |
+| laux1985_ted | Laux, *IEEE Trans. Electron Devices* 32 (1985) 2028, eqs 9-13 | AC small-signal solve (`ac/small_signal.py`) |
+| pierret1996_partial | Pierret, *Semiconductor Device Fundamentals* (1996), eqs 7.28-7.29a | diode admittance check (`tests/test_ac.py`) |
 
 ## Fundamental constants and material values
 

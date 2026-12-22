@@ -4,7 +4,7 @@ SPEC D6 rows covered for 2D files (the 1D rows are d9-handoff's tests/test_integ
 - test_integration_devsim_same_mesh_2d (SPEC test_integration_devsim_same_mesh, 1e-12 V; D6 guide measured 2.1e-14):
   writer-made masked arsenic file (tests/integration2d_case_d6.py), graded device mesh (10137 nodes), own Poisson vs
   DEVSIM 2.13.0 extended precision on the same mesh and node doping (validation/devsim/d6_integration_devsim.py).
-- test_reader_dose_round_trip_2d (SPEC test_reader_dose_round_trip, 1e-12): the implant repo's real 2D v0.02 file
+- test_reader_dose_round_trip_2d (SPEC test_reader_dose_round_trip, 1e-12): the implant repo's real 2D v0.0.1 file
   mask2d_B: double-integral dose kept, sidecar 'max over x of the depth integral' recomputed (producer 1e-3).
 - test_integration_vbi_from_file_2d (SPEC test_integration_vbi_from_file, T2 0.77384 V): an x-independent
   1e16/1e17 junction written as a 2D file: V_bi from the file's own doping; 2D = the 1D chain (to_device1d +
@@ -41,9 +41,20 @@ def test_integration_devsim_same_mesh_2d(tmp_path):
     st, dev = build_device(tmp_path / "case")
     m = dev.mesh
     assert m.n_nodes == d["n_nodes"]
-    assert np.array_equal(m.x, d["x_lines_cm"]) and np.array_equal(m.y, d["y_lines_cm"])
+    # Same mesh lines as the DEVSIM run. The graded lines come from exp/log, whose last bits depend on the SIMD path
+    # NumPy picks for the CPU (AVX2 vs AVX-512: up to 5.3e-16 relative); bound 100 eps of the extent, DD-27.
+    for got, ref in ((m.x, d["x_lines_cm"]), (m.y, d["y_lines_cm"])):
+        ref = np.asarray(ref)
+        assert got.shape == ref.shape
+        assert np.max(np.abs(got - ref)) <= 100 * np.finfo(float).eps * np.ptp(ref)
     ij = np.array(d["nodes_ij"])
-    assert np.max(np.abs(dev.Nd[ij[:, 0], ij[:, 1]] - d["Nd"]) / np.maximum(d["Nd"], 1.0)) <= 1e-15
+    # Doping N = N_pk exp(-a): an argument rounded at the 1-ulp level (and the mesh shift above) gives a relative
+    # error of order eps * a, with a = ln(N_pk / N). Bound per node 100 eps * max(1, a), absolute below 1 cm^-3; DD-27.
+    # Measured: 0 on AVX-512 machines; worst 8 eps * a (5.0e-14 at N = 7.9e7) with NumPy's AVX2 path.
+    nd_ref = np.asarray(d["Nd"])
+    a_exp = np.log(nd_ref.max() / np.maximum(nd_ref, 1.0))
+    err = np.abs(dev.Nd[ij[:, 0], ij[:, 1]] - nd_ref) / np.maximum(nd_ref, 1.0)
+    assert np.all(err <= 100 * np.finfo(float).eps * np.maximum(1.0, a_exp))
     r = solve_equilibrium_2d(dev, c)
     assert np.max(np.abs(r.psi[ij[:, 0], ij[:, 1]] - d["psi"])) <= 1e-12
     assert abs(r.contact_charge["src"] / d["Qc"]["src"] - 1) <= 1e-9

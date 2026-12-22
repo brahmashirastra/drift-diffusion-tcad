@@ -1,6 +1,6 @@
 """D6 structure-file reader (specs D6; research/1219/tests/SPEC.md sec. D6; handoff/INTERFACE.md; guide D6 sec. 4).
 
-Fixtures: tests/data/handoff/ holds real files written by the frozen v0.02 process writers
+Fixtures: tests/data/handoff/ holds real files written by the frozen v0.0.1 process writers
 (scripts/make_handoff_fixtures.py; the package itself never imports those repos, C-22) and seg_profile.npz, the
 implant repo's moving-interface result from research/1219/handoff (boron 33.8 % into a growing oxide). Files that
 break the contract are made with io.schema.write_structure, the same layout.
@@ -141,7 +141,7 @@ def test_refusal_messages_name_both_versions(tmp_path):
 
 
 def test_reader_accepts_older_and_current_minor(tmp_path):
-    """1.0 and 1.1 (2D) files from v0.02 read; a 1.2 file with every optional block reads."""
+    """1.0 and 1.1 (2D) files from v0.0.1 read; a 1.2 file with every optional block reads."""
     x = np.linspace(0, 1, 101)
     write_structure(tmp_path / "s12", x, {"boron": np.full_like(x, 1e15)}, schema_version="1.2")
     assert read_structure(tmp_path / "s12").schema_version == "1.2"
