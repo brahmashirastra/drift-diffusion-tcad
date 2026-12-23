@@ -1,6 +1,6 @@
 # D2 as built: 1D mesh, dose-keeping remap, equilibrium Poisson
 
-What this part of the package does, in the order you use it. Units: cm, V, cm^-3. Every example below runs as a test
+What this part of the package does, in order of use. Units: cm, V, cm^-3. Every example below runs as a test
 (`tests/test_docs_d2.py`).
 
 ## 1. Make a mesh
@@ -72,7 +72,7 @@ assert abs(np.abs(E_edge).max() / 45319.534 - 1) < 1e-3   # exact 45319.534 V/cm
 ```
 
 Newton on psi with an Armijo line search from the charge-neutral guess; it stops when the update is below 1e-12 U_T
-and the residual below 1e-12 of the largest flux term, else raises `ConvergenceError`. A wild `psi0` is clamped into
+and the residual below 1e-12 of the largest flux term, else raises `ConvergenceError`. An extreme `psi0` is clamped into
 the band of charge-neutral potentials first (maximum principle). Contacts: ohmic psi = U_T asinh(C/2n_i); gate
 psi = V_G - phi_ms + psi_bulk (`gate_bias={"gate": V}`), with SiO2 edges and `Device1D.Qf` at the interface node.
 

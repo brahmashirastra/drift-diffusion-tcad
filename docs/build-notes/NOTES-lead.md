@@ -17,9 +17,9 @@
 - D1 test_ruiz_norms: SPEC "1e-8 after 30 sweeps" was not reached by the guide's own run either (d13_numerics.py
   stops at its 30-sweep cap). On the 401-node diode at 0.5 V: 2.7e-8 after 30 sweeps, 6.9e-9 after 60; cond
   3.3e16 -> 7.1e5. Test gates 1e-7 at 30 and 1e-8 at 60.
-- D1 test_newton_bias_jump: our driver takes 0 -> 0.8 V in 8 (armijo) and 9 (bank_rose) iterations (guide 9 and 13).
+- D1 test_newton_bias_jump: the driver takes 0 -> 0.8 V in 8 (armijo) and 9 (bank_rose) iterations (guide 9 and 13).
   Bank-Rose needs a scaled residual norm: with the plain cm^-2 norm (|g| ~ 4e22) its first reduced step is
   t = 1/(1 + |g|) ~ 2e-23 and the search stalls. Damping norm default: 2-norm of the row-scaled residual.
 
-## Still to do (lead)
-- (done) DD-level D1 rows in tests/test_dd_kernels.py.
+## Later additions
+- DD-level D1 rows in tests/test_dd_kernels.py: done.

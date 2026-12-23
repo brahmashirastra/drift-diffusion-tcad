@@ -1,4 +1,4 @@
-"""2D equilibrium (or frozen quasi-Fermi) Poisson on a tensor box-method mesh (D6; owner d6-2d).
+"""2D equilibrium (or frozen quasi-Fermi) Poisson on a tensor box-method mesh (D6).
 
 Guide: research/1219/guides/D6.md sec. 2; ch04 sec. dd-poisson "2D equilibrium". Residual at node k (C/cm):
 

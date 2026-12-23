@@ -1,4 +1,4 @@
-"""Independent derivations for the device package (owner: reviewer). SPEC.md sec. 0: SymPy / mpmath only, no import
+"""Independent derivations for the device package (for the review). SPEC.md sec. 0: SymPy / mpmath only, no import
 of drift_diffusion_tcad. `tests/test_derivations_vs_code.py` checks the package against these at relative 1e-12.
 
 Each function returns plain floats (or mpmath values converted to float) computed from closed forms or from a

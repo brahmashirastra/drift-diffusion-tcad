@@ -1,4 +1,4 @@
-"""D8 small-signal AC (owner d8-cv): quasi-Fermi unknowns with running balances (research/1219/cv-report.md s2.4).
+"""D8 small-signal AC: quasi-Fermi unknowns with running balances (research/1219/cv-report.md s2.4).
 
 ``ac_solve(bias_result, device, consts, models=None, freqs=...)`` -> ACResult (Y, C, G per contact pair);
 ``mos_ac_cv(stack, sweep, consts, freqs)`` -> gate C and G over V_G and f from the D5 equilibrium states;

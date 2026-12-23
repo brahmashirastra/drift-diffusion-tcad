@@ -3,7 +3,7 @@
 p-n diode: drift-diffusion (dd.sweep on dd.plan_diode, constant mobility, SRH) -> bands with quasi-Fermi levels,
 carriers, field, current split and the J-V point. MOS capacitor: equilibrium Poisson (mos.quasi_static) -> C-V with
 the gate-voltage marker and the band bending. Solves are cached with st.cache_data on the slider values; meshes are
-coarser than the figure scripts' (stated on the page). Every curve is computed by the package; nothing is typed in.
+coarser than the figure scripts' (stated on the page). Every curve is computed by the package; none is entered by hand.
 """
 import math
 

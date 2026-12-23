@@ -1,5 +1,5 @@
 """Package code vs the independent derivations in tests/derivations/device.py, for the rows that had no code-side
-check yet (BOARD item "test_derivations_vs_code.py extensions"; the reviewer's own file is left untouched).
+check yet (extends test_derivations_vs_code.py, which is unchanged).
 
 The derivations are written separately (mpmath, parameter tables transcribed from the guides), so agreement checks
 both the formulas and the parameter transcription in the package. Classes: T6 (identity, 1e-12 relative unless the

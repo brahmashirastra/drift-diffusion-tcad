@@ -1,7 +1,7 @@
 """
 scripts/figures_gallery.py
 
-The README gallery figures F15-F24, added in the Dec 20 polish pass on top of the plan's F10-F14. They are drawn by
+The README gallery figures F15-F24, added in the 2026-12-20 polish pass on top of the plan's F10-F14. They are drawn by
 scripts/make_figures.py (same paper style, same report, same caption checks); this file only holds the drawing
 functions. Every curve comes from the package's public functions or from the stored DEVSIM and measured data in
 tests/data; caption numbers are recomputed and checked on each run, against the value and tolerance the matching test

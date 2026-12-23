@@ -1,4 +1,4 @@
-"""ModelSet (INTERFACE.md sec. 3, d7-models): defaults, validation and provenance (T8 refusals)."""
+"""ModelSet (INTERFACE.md sec. 3): defaults, validation and provenance (T8 refusals)."""
 import pytest
 
 from drift_diffusion_tcad.constants import get_constants

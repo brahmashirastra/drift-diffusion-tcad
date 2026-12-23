@@ -2,7 +2,7 @@
 
 Short scripts to read top to bottom. Each prints a few key numbers and saves one figure (PNG) to `./example_out/`,
 or to the folder given with `--outdir`. Every number is computed by the package (or read from the stored files in
-`tests/data/handoff`); nothing is typed in. Each runs in a few seconds.
+`tests/data/handoff`); no result is entered by hand. Each runs in a few seconds.
 
 | Script | What it shows | Run |
 |---|---|---|

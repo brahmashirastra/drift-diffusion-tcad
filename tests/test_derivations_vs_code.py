@@ -1,4 +1,4 @@
-"""Package vs independent derivations (owner: reviewer; SPEC.md sec. 0, as the implant repo does).
+"""Package vs independent derivations (review; SPEC.md sec. 0, as the implant repo does).
 
 `tests/derivations/device.py` computes each quantity from a closed form in 50-digit mpmath or SymPy, with no import of
 the package. Code vs derivation: relative 1e-12 (T6, 1e-12) unless a row says otherwise. The second group checks the

@@ -1,4 +1,4 @@
-"""Small-signal (AC) analysis on the 1D box-method drift-diffusion model (D8, owner d8-cv).
+"""Small-signal (AC) analysis on the 1D box-method drift-diffusion model (D8).
 
 Sources: Laux 1985 (doi 10.1109/T-ED.1985.22235) eq. 9-13, sinusoidal steady state (J + j w M) X = B on the dc
 Jacobian; research/1219/cv-report.md sec. 2.4 (formulation that works in inversion), guides/D8.md sec. 2-3.
@@ -81,7 +81,7 @@ def _dbern(x):
     return out
 
 
-try:  # prefer the package kernel once the lead fills it in (same function; local copy is the fallback)
+try:  # prefer the package kernel (same function; the local copy is the fallback)
     from ..kernels.bernoulli import bernoulli as _kb  # type: ignore
     from ..kernels.bernoulli import bernoulli_deriv as _kdb
     _bern_k, _dbern_k = _kb, _kdb

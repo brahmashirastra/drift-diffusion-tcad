@@ -1,6 +1,6 @@
 """Fixed oxide charge Q_f and interface-trap density defaults from the process history (traps-report sec. 3, P2).
 
-The maintainer's decision (Dec 18, DD-17): device oxide charge 1e10 cm^-2 by default with 3e11 cm^-2 as the high
+The maintainer's decision (2026-12-18, DD-17): device oxide charge 1e10 cm^-2 by default with 3e11 cm^-2 as the high
 case; DEVICE-START-HERE sec. 4: "From the recipe when the sidecar has it, else 1e10 / 3e11 cm^-2". The recipe rules
 are the traps-report table (sec. 3), graded there:
 
@@ -12,7 +12,7 @@ are the traps-report table (sec. 3), graded there:
 
 Interface traps (D_it at midgap, cm^-2 eV^-1): hydrogen anneal 350-500 C for <= 30 min present -> 1e10 (100),
 5e10 (111) (Nicollian p782, read); none -> 3e11 (100) default (Nicollian p782, Plummer Fig. 6.23, read). D_it is
-reported in provenance only; the v1.0 solver takes Q_f alone (interface traps are an unowned BOARD item).
+reported in provenance only; the v1.0 solver takes Q_f alone (interface traps are not in it).
 Charge sign: Q_f is a positive sheet density (q units) at the Si/SiO2 interface node (Device1D.Qf).
 """
 from __future__ import annotations

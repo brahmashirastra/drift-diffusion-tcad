@@ -1,6 +1,6 @@
 # NOTES-reviewer
 
-Ready to merge (lead):
+Delivered:
 - `tests/derivations/device.py`: independent mpmath/SymPy derivations (thermal voltage, contact potential and
   densities, Bernoulli series and identity, V_bi, exact junction peak field 45319.534 V/cm, depletion estimate, MOS
   closed forms codata + parity, Q_f and mobile-ion shifts, parallel dielectric). No package import.
@@ -11,5 +11,5 @@ Ready to merge (lead):
   build guide.
 
 Review findings: /mnt/project-files/device-build/REVIEW.md (newest first) and coverage table.
-Tip for everyone: DEVSIM imports only with `DEVSIM_MATH_LIBS=liblapack.so.3:libblas.so.3`; without it conftest
+DEVSIM imports only with `DEVSIM_MATH_LIBS=liblapack.so.3:libblas.so.3`; without it conftest
 silently skips every `devsim`-marked test.

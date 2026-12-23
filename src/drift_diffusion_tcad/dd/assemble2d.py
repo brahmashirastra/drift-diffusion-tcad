@@ -1,4 +1,4 @@
-"""Coupled 2D drift-diffusion residual and analytic Jacobian on a tensor box-method mesh (D6; owner d6-2d).
+"""Coupled 2D drift-diffusion residual and analytic Jacobian on a tensor box-method mesh (D6).
 
 Same equations and unknown layout as the 1D system (dd/assemble1d.py, D3 guide sec. 2), on the edge graph of a
 Mesh2D: unknowns per free node interleaved [u, n, p], u = psi/U_T, rows divided by q, so every row is in cm^-1 (per cm

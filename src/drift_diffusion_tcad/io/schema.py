@@ -4,7 +4,7 @@ The handoff pair is `<stem>.h5` (arrays) + `<stem>.json` (sidecar), tied by the 
 attribute `sidecar_sha256`. Frozen v0.0.1 writers: implant `export.py` (schema 1.0 in 1D, 1.1 in 2D) and oxidation
 `io.py` (schema 1.0). This module holds the schema constants, the version and units rules, the device's dopant type
 table, and `write_structure`, a writer for tests that produces byte-for-byte the same layout as those writers plus the
-optional schema 1.2 blocks (research/1219/handoff/INTERFACE.md, A1-A5 approved by the maintainer Dec 18, DD-18; the
+optional schema 1.2 blocks (research/1219/handoff/INTERFACE.md, A1-A5 approved by the maintainer 2026-12-18, DD-18; the
 `h2_anneal` field, traps-report P1, default yes):
 
   A1 sidecar fields[i].dopant_type "n" | "p"

@@ -2,7 +2,7 @@
 (research/1219/contacts-report.md sec. 2 block C, 3.2, 3.6; building blocks in physics/contacts.py).
 
 The Schottky and surface-recombination (Robin) contacts themselves live in the main assembly (dd/assemble1d.py,
-dd/contacts.py; d3-diode). This module adds, without changing those files:
+dd/contacts.py; D3). This module adds, without changing those files:
 
 - ``BoundarySolver``: a stateful bias-continuation driver around the same system, Newton and terminal-current code, with
   optional image-force lowering at Schottky contacts (Genius form, both barriers moved, holes mirrored; contacts

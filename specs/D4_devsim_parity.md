@@ -1,6 +1,6 @@
 # Spec D4: devsim parity
 
-Status: draft from the research build guide (research/1219/guides/D4.md, Dec 19), copied into the repo by the reviewer so the repo is self-contained. Where the guide and the corrections below differ, the corrections win (research/1219/verify-report.md, "The one list").
+Status: draft from the research build guide (research/1219/guides/D4.md, 2026-12-19), copied here so that the repository is self-contained. Where the guide and the corrections below differ, the corrections take precedence (research/1219/verify-report.md, "The one list").
 
 Milestone: D4 (v1.0)
 
@@ -39,8 +39,8 @@ numerical. *float128* = DEVSIM's extended-precision mode (about 33 digits instea
 current of the carrier type that is scarce at a contact (electrons at the p-side contact), which can be computed
 without cancelling two huge numbers.
 
-Grades used: **read** (I opened the file or page and saw it), **own calc** (script named), **text-only** (not
-re-read here). Every DEVSIM line number below was read in this session in DEVSIM 2.13.0 (pip wheel
+Grades used: **read** (the file or page was opened and seen), **own calc** (script named), **text-only** (not
+re-read here). Every DEVSIM line number below was read for this guide in DEVSIM 2.13.0 (pip wheel
 `devsim-2.13.0`, `python_packages/*.py`; examples from the GitHub source at commit
 `3542497a7a6045f5a12c26f29f577c3b5bf1708f`, 2026-12-18, whose newest CHANGES.md entry is 2.13.0).
 
@@ -179,9 +179,9 @@ Charge on contact1 = 3.45149999999999898e-13 C/cm², contact2 = −3.45150000000
   `relative_error` is what actually stops the runs (1e-13 to 1e-15 at exit, log `diode_1d.log`). Every parity run
   sets both explicitly (ch04 already says so).
 - **P7. `1e-10 +` in the contact density** (simple_physics.py:31-32) shifts contact n or p by 1e-10 cm⁻³; effect on
-  any reported number < 1e-26 relative. Ignore it, but do not be surprised by it.
+  any reported number < 1e-26 relative. It can be ignored.
 - **P8. Model-string precedence.** DEVSIM 2.13.0 parses `-x^2` as `(-x)^2` (prints 0, 1, 4 for x = 0, 1, 2;
-  `exp(-x^2)` gives 1, e, e⁴). Write `-(x^2)` or `0-x^2`. Found when a Gaussian implant exploded to 1e105 in D6;
+  `exp(-x^2)` gives 1, e, e⁴). Write `-(x^2)` or `0-x^2`. Found when a Gaussian implant grew to 1e105 in D6;
   check: `scripts/devsim_unary_minus_check.py`. Relevant for every hand-written model string in B4.
 - **P9. DEVSIM's B′ loses digits for small |x|** ((expm1(x) − x e^x)/expm1(x)² cancels). It only slows Newton; the
   residual uses B itself, which is accurate. Our five-branch kernel (ch04 F10) is better; no parity effect.
@@ -231,7 +231,7 @@ def test_b1_currents():
 
 ## 10. Reference code and links
 
-- DEVSIM files above; my runs and scripts: `research/1219/guides/devsim/runs/` (logs, JSON) and
+- DEVSIM files above; runs and scripts: `research/1219/guides/devsim/runs/` (logs, JSON) and
   `research/1219/guides/scripts/` (`d4_diode_dump.py`, `d4_b2_analytic.py`, `d4_indep_diode.py`,
   `b3_cap1d_digits.py`, `devsim_unary_minus_check.py`).
 - Charon and other open codes for doping/mesh input: see the handoff run (`research/1219/handoff-report.md`).

@@ -1,4 +1,4 @@
-"""Reviewer blind cases: DEVSIM 2.13.0 (extended precision) on devices no agent tuned against.
+"""Reviewer blind cases: DEVSIM 2.13.0 (extended precision) on devices not used in tuning.
 
 Usage: python3 -I blind_devsim.py <case> > out.json
 case A: p+ 1e18 (x < 0) / n 1e15 (x >= 0), [-1, 3] um, 801 uniform nodes (junction on a node, DEVSIM's

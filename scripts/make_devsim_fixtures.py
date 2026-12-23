@@ -17,7 +17,7 @@ DEVSIM solves every device it holds together, so each case runs in its own proce
 Run (about 40 s): DEVSIM_MATH_LIBS=liblapack.so.3:libblas.so.3 python3 scripts/make_devsim_fixtures.py [outdir]
 The default outdir is tests/data/devsim. Values are stored with repr() (17 significant digits).
 
-JSON keys (INTERFACE.md, d4-parity): constants_mode, source, devsim_info, settings, mesh {x_cm, n_nodes, lines},
+JSON keys (INTERFACE.md, D4): constants_mode, source, devsim_info, settings, mesh {x_cm, n_nodes, lines},
 bias [V...], current [{"top", "bot", "top_n", "top_p", "bot_n", "bot_p"}...] (A/cm^2, DEVSIM's contact current:
 positive = conventional current from the contact into the device), q_int_usrh [A/cm^2], psi [[V]...], n, p
 [[cm^-3]...] per bias, psi_eq (Poisson-only start, V).

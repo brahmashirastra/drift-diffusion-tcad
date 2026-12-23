@@ -1,4 +1,4 @@
-"""2D device and result containers (D6; owner d6-2d). Lead may re-export them from ``structure``.
+"""2D device and result containers (D6). They may be re-exported from ``structure``.
 
 Device2D: Mesh2D + node doping arrays (nx, ny) in cm^-3 (zero outside the semiconductor), contacts as node sets,
 fixed interface sheet charge Q_f (cm^-2, in units of q) on Si/SiO2 interface nodes.

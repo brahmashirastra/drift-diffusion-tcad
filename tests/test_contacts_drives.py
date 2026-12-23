@@ -1,4 +1,4 @@
-"""(d5-mos; renamed from test_contacts_dd.py when merged with d3's native flux contacts.) Contacts end to end in the 1D drift-diffusion solver (SPEC.md "Added from the contacts ... runs": test_schottky_iv,
+"""(D5; renamed from test_contacts_dd.py when merged with the native D3 flux contacts.) Contacts end to end in the 1D drift-diffusion solver (SPEC.md "Added from the contacts ... runs": test_schottky_iv,
 test_surface_recombination; contacts-report.md sec. 3.2, 3.4, 3.6; dd/boundary.py).
 
 Rows and classes:

@@ -7,7 +7,7 @@ break the contract are made with io.schema.write_structure, the same layout.
 
 SPEC rows: test_reader_schema (T8), test_reader_dose_round_trip (T6, 1e-12), test_reader_oxide_loss_recorded (T8);
 guide D6 rows test_reader_axes_2d (1e-12), test_dose_check_2d (producer's 1e-3); schema 1.2 A1-A5 and h2_anneal
-(maintainer, Dec 18, DD-17/DD-18) refusal and pass-through rows (T8). Expected numbers: handoff/INTERFACE.md test-value
+(DD-17/DD-18, maintainer) refusal and pass-through rows (T8). Expected numbers: handoff/INTERFACE.md test-value
 table (boron dose 9.909e13, x_j 383.5 nm, t_ox 47.44 nm, chan_B dose 1.969e12, oxidation substrate 2.000e11),
 quoted digits, class T2.
 """

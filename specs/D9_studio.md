@@ -1,6 +1,6 @@
 # Spec D9: studio
 
-Status: draft from the research build guide (research/1219/guides/D9.md, Dec 19), copied into the repo by the reviewer so the repo is self-contained. Where the guide and the corrections below differ, the corrections win (research/1219/verify-report.md, "The one list").
+Status: draft from the research build guide (research/1219/guides/D9.md, 2026-12-19), copied here so that the repository is self-contained. Where the guide and the corrections below differ, the corrections take precedence (research/1219/verify-report.md, "The one list").
 
 Milestone: D9 (v1.1)
 
@@ -125,7 +125,7 @@ T3 provenance: every page's first caption contains "constants mode:" and "n_i so
 
 ## 6. DEVSIM and other references
 Not applicable: DEVSIM has no GUI; its examples write Tecplot or VTK files (`write_devices(type="tecplot")` in
-`examples/diode/diode_1d.py`). If you want a viewer for DEVSIM parity runs, read those files into the same loader.
+`examples/diode/diode_1d.py`). A viewer for DEVSIM parity runs can read those files into the same loader.
 
 ## 7. Open questions, each with a default
 1. Plot library: matplotlib (default, same as the figure scripts, so the studio and the PDFs match) or plotly

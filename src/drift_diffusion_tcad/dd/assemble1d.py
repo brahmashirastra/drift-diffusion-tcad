@@ -38,7 +38,7 @@ class EdgeFluxes:
     Fn: np.ndarray
     Fp: np.ndarray
     # hole-flux Bernoulli pieces: the same arrays as the electron ones unless band-gap narrowing shifts the
-    # carriers' effective potentials apart (u + theta for electrons, u - theta for holes; d7-models)
+    # carriers' effective potentials apart (u + theta for electrons, u - theta for holes; D7)
     hBp: np.ndarray | None = None
     hBm: np.ndarray | None = None
     hdB: np.ndarray | None = None
@@ -60,7 +60,7 @@ class DDSystem1D:
     device : structure.Device1D (node doping Nd, Na >= 0, contacts on nodes)
     consts : constants.Constants
     recombination : object with ``rate(n, p, ni) -> (R, dR/dn, dR/dp)``
-    mobility : object with ``edge(Nd_edge, Na_edge) -> (mu_n, mu_p)`` (cm^2/Vs per edge). Optional (d7-models):
+    mobility : object with ``edge(Nd_edge, Na_edge) -> (mu_n, mu_p)`` (cm^2/Vs per edge). Optional (D7):
         - ``carrier_dependent`` true and ``node(n, p) -> (mu_n, dmu_n/dn, dmu_n/dp, mu_p, dmu_p/dn, dmu_p/dp)`` per
           node (Klaassen): the low-field edge mobility is the geometric mean of the two node values (DEVSIM
           Klaassen.py CreateGeometricMean), re-evaluated at every residual call;

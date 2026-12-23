@@ -1,4 +1,4 @@
-"""Public 2D drift-diffusion entry point (D6; owner d6-2d): ``solve_bias_2d``.
+"""Public 2D drift-diffusion entry point (D6): ``solve_bias_2d``.
 
 Flow as in 1D (dd/solve.py): equilibrium 2D Poisson -> Boltzmann n, p -> bias continuation (0.1 V first step, x1.5
 after success, /2 after failure, minimum 1e-4 V) -> damped, density-scaled Newton (dd/newton.py, reused unchanged) to a
@@ -58,7 +58,7 @@ class _Recombination2D:
 
 
 def resolve_models_2d(models, consts, device: Device2D):
-    """(recombination, mobility, provenance) for the 2D assembly. models None -> the lead's defaults (devsim_parity:
+    """(recombination, mobility, provenance) for the 2D assembly. models None -> the package defaults (devsim_parity:
     constant 400/200 + SRH 1e-5; codata: ModelSet() = Masetti with named dopants, SRH); a tuple of duck-typed
     objects passes through. Refused in 2D v1: Klaassen, Canali field mobility, BGN, Fermi-Dirac."""
     if isinstance(models, tuple):

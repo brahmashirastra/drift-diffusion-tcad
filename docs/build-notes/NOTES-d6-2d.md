@@ -1,15 +1,15 @@
 # NOTES d6-2d (D6: 2D mesh, 2D Poisson, 2D remap, 2D drift-diffusion)
 
-Plain summary: the 2D solver matches DEVSIM to 15 digits on every case we have a DEVSIM number for (equilibrium,
-oxide interface with the field along it, and a real 2D diode under forward bias), so 2D device work can build on it.
+Summary: the 2D solver matches DEVSIM to 15 digits on every case with a DEVSIM reference value (equilibrium,
+oxide interface with the field along it, and a 2D diode under forward bias).
 
-## Ready to merge (branch build/d6-2d)
+## Delivered (branch build/d6-2d)
 | Module | What | Owner files |
 |---|---|---|
 | `mesh/grid2d.py` | `Mesh2D(x, y, material)` tensor grid, material per cell (nx-1, ny-1), None = void; half-face (arithmetic) permittivity rule; `graph()`, `graph_from_triangles()` (signed circumcentric couplings), `check_graph`/`check_mesh` (refuse obtuse/negative couplings, area sum, slivers, forced lines), graded rule `place_lines`/`rule_spacing`/`graded_lines` (mesh-report s7) | new |
-| `structure2d.py` | `Contact2D(name, nodes, kind="ohmic"/"gate", phi_mi)`, `Device2D(mesh, Nd, Na, contacts, Qf, semiconductor, eps_r)`, `Result2D` | new (lead may re-export from `structure`) |
+| `structure2d.py` | `Contact2D(name, nodes, kind="ohmic"/"gate", phi_mi)`, `Device2D(mesh, Nd, Na, contacts, Qf, semiconductor, eps_r)`, `Result2D` | new (may be re-exported from `structure`) |
 | `poisson/equilibrium2d.py` | `solve_equilibrium_2d(device, consts, gate_bias=None, tol=1e-12, bias=None, phi_n=0, phi_p=0, ...)`, `gate_charge`, `space_charge`, `Poisson2D`, `laplacian` | new |
-| `mesh/remap2d.py` | `remap_2d` (layout "yx" file / "xy" device, built on d2's `overlap_matrix`), `dose_2d`, `depth_dose`, `check_dose_2d` (two-part check), `check_junction_2d`, `remap_doping_2d` | new (INTERFACE named `mesh.remap.remap_2d`; lead: add `from .remap2d import remap_2d` to remap.py, or update INTERFACE) |
+| `mesh/remap2d.py` | `remap_2d` (layout "yx" file / "xy" device, built on d2's `overlap_matrix`), `dose_2d`, `depth_dose`, `check_dose_2d` (two-part check), `check_junction_2d`, `remap_doping_2d` | new (INTERFACE named `mesh.remap.remap_2d`; either add `from .remap2d import remap_2d` to remap.py or update INTERFACE) |
 | `dd/assemble2d.py`, `dd/solve2d.py` | `DDSystem2D` (same method names as `DDSystem1D`, so `dd.newton.newton_solve` and `resolve_models` are reused unchanged), `solve_bias_2d`, `sweep_2d`; oxide nodes carry psi only; gate and ohmic contacts; minority-current estimator generalised to 2D | new |
 
 Gate convention: psi_gate = V - phi_mi, phi_mi = metal work function minus Si intrinsic-level work function (midgap
@@ -33,7 +33,7 @@ schema-1.1 file arrays [n_y, n_x] directly.
 - `tests/test_remap2d.py`: identity exact; dose 1e-12 (3 device grids, numpy trapezoid as the independent dose);
   column = d2's 1D remap; two-part dose check incl. refusals; junction guard.
 - `tests/test_dd2d.py` (proposed SPEC rows): 2D extrusion of the D3 diode = DEVSIM extended table (T9a) and = 1D
-  solver to 1e-12; **true 2D diode vs DEVSIM 2.13.0 extended precision: currents 0.2-0.6 V within 4e-15 rel, psi
+  solver to 1e-12; **2D diode vs DEVSIM 2.13.0 extended precision: currents 0.2-0.6 V within 4e-15 rel, psi
   1.7e-16 V, n 1e-14 rel**; Kirchhoff; gated device with oxide and Q_f: zero bias = 2D Poisson to 1e-12 V; Jacobian
   Taylor ratios 4; **gated device with oxide vs DEVSIM extended precision: gate charge 2e-16, drain current 1.4e-13
   (V_G 1.5, V_D 0.1 and 0.5 V), psi 1e-15 V**; default codata ModelSet (Masetti) 2D = 1D to 1e-12; refusals
@@ -50,19 +50,19 @@ schema-1.1 file arrays [n_y, n_x] directly.
   refined mesh; 2D junction file: V_bi 0.77384 V (T2) and 2D = 1D chain (to_device1d + solve_equilibrium_1d) to
   1e-12 V.
 - New `structure2d.device2d_from_structure(structure, mesh=None, contacts=..., gate=None, Qf=None)`: d9-handoff's
-  `Structure.to_device2d(**kw)` can simply `return device2d_from_structure(self, **kw)` (it currently raises
+  `Structure.to_device2d(**kw)` can `return device2d_from_structure(self, **kw)` (it currently raises
   NotImplementedError and imports Device2D from the wrong module).
 
-## SPEC / plan points with evidence (not blockers)
+## SPEC / plan points with evidence (not blocking)
 0. **DEVSIM 2.13.0 contact-on-interface artefact (new finding).** When an ohmic contact lies on a
    continuous-potential Si/SiO2 interface (oxide covering the contact edge), DEVSIM does not tie the oxide-side node
    to the contact potential: with oxide over the whole top of the gated device, the oxide node at each source/drain
    contact node floated 1.88 mV (source) and -1.96 mV (drain) off the silicon contact potential at V_G 1.5, V_D 0.5 V
-   (benchmarks/devsim/d6_mos2d_devsim.py variant, printed node by node). Our shared-node treatment keeps them equal
+   (benchmarks/devsim/d6_mos2d_devsim.py variant, printed node by node). The shared-node treatment here keeps them equal
    (the physical answer: one metal, one potential). Effect: drain current 2.9e-8 relative, gate charge 1.9e-8 here,
    below any result's uncertainty, but it breaks a 1e-9 parity test. The parity fixture keeps the oxide off the
-   contacts (then agreement is 1.4e-13 on current, 2e-16 on gate charge). Anyone writing DEVSIM MOSFET references
-   (D5/D8 2D, studio examples) should keep contacts off oxide interfaces or expect this.
+   contacts (then agreement is 1.4e-13 on current, 2e-16 on gate charge). DEVSIM MOSFET references
+   (D5/D8 2D, studio examples) should keep contacts off oxide interfaces.
 1. The interface-parity numbers (-2.691640586101 pC/cm etc.) were made with eps0 = 8.8541878128e-14 (CODATA 2018,
    mesh/scripts/scratch2d.py and interface2d.py), not codata2022's 8.8541878188e-14. With the codata2022 value the
    charges move by about 7e-10 relative, above the 1e-10 gate. The tests set the 2018 eps0 explicitly and say why.
@@ -74,7 +74,7 @@ schema-1.1 file arrays [n_y, n_x] directly.
 4. SPEC D6 equilibrium rows are all here; the reader rows (test_reader_*, test_integration_*) belong to d9-handoff.
    `remap_doping_2d` and `Device2D` are what `Structure.to_device2d` should call.
 
-## Interface requests (also on BOARD)
+## Interface requests
 - conftest: `os.environ.setdefault("DEVSIM_MATH_LIBS", "liblapack.so.3:libblas.so.3")` before `import devsim`, or
   DEVSIM never loads here and every devsim-marked test is skipped (it prints a library error on every run).
 - Re-export `Device2D, Contact2D, Result2D` from `structure`, and `remap_2d` from `mesh.remap`; top-level

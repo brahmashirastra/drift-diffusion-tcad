@@ -1,5 +1,5 @@
 """Contact values and flux parameters for the drift-diffusion solver (D3; contacts-report.md sec. 2-3;
-physics.contacts holds the pure building blocks, d5-mos).
+physics.contacts holds the pure building blocks, D5).
 
 Ideal ohmic contact (block A, Dirichlet on psi, n, p): psi = U_T asinh(C/(2 n_i)) + V, n, p charge-neutral (stable
 form). Densities do not depend on V.
@@ -83,7 +83,7 @@ def contact_values(device, consts, bias: dict, ni=None, system=None):
     bias maps contact name -> applied voltage (V); contacts not named are at 0 V. Unknown names are refused.
     For flux contacts the arrays hold the identity-row targets (psi, and c0 for carriers held at c0). With a
     ``system`` (DDSystem1D) its bias-dependent flux parameters are used and stored (image-force lowering).
-    ni: per-node effective intrinsic density (band-gap narrowing on, d7-models); each contact then uses the n_ie of
+    ni: per-node effective intrinsic density (band-gap narrowing on, D7); each contact then uses the n_ie of
     its own node, the same statistics and n_ie as the bulk equations (ch04 contacts paragraph).
     """
     names = {c.name for c in device.contacts}

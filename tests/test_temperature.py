@@ -1,4 +1,4 @@
-"""Temperature dependence of the intrinsic density and band gap (lead's item 10:21; tcad-plan constants rows
+"""Temperature dependence of the intrinsic density and band gap (tcad-plan constants rows
 mat.ni.fit.misiakos.eq5.*, mat.Eg.varshni.*). At T != 300 K the codata2022 set now carries n_i(T); devsim_parity keeps
 DEVSIM's 1e10 at every T (DEVSIM does the same, so parity fixtures at 350 K stay valid).
 

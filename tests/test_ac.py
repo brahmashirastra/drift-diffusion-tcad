@@ -194,7 +194,7 @@ def test_mos_ac_limits(f12):
     """cv-report s3.2 gate T3, corrected: AC at 1e-8 Hz equals the quasi-static LF capacitance within 1e-5 at every V_G
     including inversion (measured 1.2e-10), and AC at 100 kHz equals Brews' HF within 1e-8 (measured 6e-10). The
     cv-report's "10 Hz = Brews within 1e-5 at every V_G" fails near the onset of inversion: there the transition is not
-    complete at 10 Hz (9.1e-5 at 1.05 V; found by d2-poisson, confirmed here), so 10 Hz is gated only in strong
+    complete at 10 Hz (9.1e-5 at 1.05 V; found in the D2 workstream, confirmed here), so 10 Hz is gated only in strong
     inversion (V_G >= 1.2 V, measured <= 1.9e-6)."""
     dev, c, psib, Cox, rows = f12
     extra = {}
@@ -425,7 +425,7 @@ def _p_plus_n_diode():
 def test_ac_diffusion_admittance():
     """T4 (guides/D8.md): the only gate on the j w M terms of the continuity rows. Long-base p+-n diode at 0.6 V:
     Y_D = G_0 sqrt(1 + j w tau_p), Pierret 1996 eq. (7.28)-(7.29a) (pierret1996_partial p86, page image read
-    in the d8-cv run). After removing the neutral-region series resistance (Z - R, R = sum L/(q mu N)), G(w) - G(0)
+    in the D8 build). After removing the neutral-region series resistance (Z - R, R = sum L/(q mu N)), G(w) - G(0)
     equals G(0) [Re sqrt(1 + j w tau) - 1] within 2 % for w tau 0.1 ... 100 (measured -0.6 % flat: the
     non-diffusion part of G(0), recombination in the depletion region and the finite n region)."""
     dev, c, Lp_reg, Ln_reg = _p_plus_n_diode()
@@ -479,7 +479,7 @@ def test_trap_single_level_conductance(VG):
     the trap branch Y_it = Y_s - Y_s(no traps), Y_s = 1/(1/Y - 1/(j w C_ox)), follows Nicollian & Brews eq. (5.7a,b):
     G_P/w = C_T w tau/(1 + (w tau)^2), C_P - C_D = C_T/(1 + (w tau)^2), C_T = q N_T f0 (1 - f0)/U_T,
     tau = (1 - f0)/(c_p p_s) for majority holes (N&B p183 writes the n-type form f0/(c_n n_s); nicollian1982 p195-196
-    page images read in the d8-cv run). Within 1 % for w tau 0.1 ... 10 (measured 8e-4 G, 1.7e-3 C at 0.6 V)."""
+    page images read in the D8 build). Within 1 % for w tau 0.1 ... 10 (measured 8e-4 G, 1.7e-3 C at 0.6 V)."""
     from drift_diffusion_tcad.mos.oxide_charge import TrapSpectrum
     spec = TrapSpectrum([-0.10], [1e10], [1.0])
     c, cap, tr, mt, m0, ps = _trap_case(VG, spec)
@@ -527,7 +527,7 @@ def test_mos_ac_cv_with_dit():
 
 def test_ac_default_models_codata():
     """ac_solve(models=None) in codata2022 resolves the models as the dc solver does (ModelSet(): Masetti, named
-    dopants; d4-parity's request). Plan diode (1e16/1e17, 4 um): G at f = 0 equals dI/dV from two D3 dc solves
+    dopants; requested by D4). Plan diode (1e16/1e17, 4 um): G at f = 0 equals dI/dV from two D3 dc solves
     (0.1 mV; a 1 mV step alone gives the 2.5e-4 central-difference error) within 1e-4 at 0.3 and 0.5 V, and C is the
     same at 1 Hz and f = 0 (1e-6)."""
     from drift_diffusion_tcad.ac.small_signal import ac_solve

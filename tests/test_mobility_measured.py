@@ -7,7 +7,7 @@ Data:
   to tests/data/measured/sproul1991_tableI.csv): minority-electron diffusivity D_n with printed sigma, 21 cells,
   275-375 K, N_A 1.4e14-3.6e16. mu_n = D_n / (kT/q) with CODATA k, q.
 - NBS SP 400-64 Table 10 electron mobility fit mu(rho) for P-doped Si, 300 K, relative standard deviation 14.8 cm^2/Vs
-  (coefficients read by the Dec 11 run; text-only in the models run), evaluated inside its fitted range.
+  (coefficients read by the 2026-12-11 run; text-only in the models run), evaluated inside its fitted range.
 - Canali 1975 Table I mu_low of high-purity Si at 300, 370, 430 K (dev.canali.tableI.*, VERIFIED).
 Expected outcomes (models-report finding 3, mob_vs_measured.out part c, d): Klaassen chi^2/N 0.16, Masetti fails any
 temperature sweep (refused off 300 K), Klaassen lattice mobility within +-5 % of Canali.

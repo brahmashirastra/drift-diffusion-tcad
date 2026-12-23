@@ -1,7 +1,7 @@
 """Reviewer blind MOS stacks (not in SPEC): package quasi-static LF C-V vs the exact semi-infinite Boltzmann charge
-integral (tests/derivations/device.py mos_lf_exact, 50 digits), on stacks nobody tuned against: n-type 3e16 / 5 nm /
+integral (tests/derivations/device.py mos_lf_exact, 50 digits), on stacks not used in tuning: n-type 3e16 / 5 nm /
 phi_ms -0.25 / Q_f 2e11; p-type 5e15 / 20 nm / -0.9 / 5e10; p-type 2e18 / 3 nm / +0.2. Both constants modes,
-V_G -3..3 V. Measured (review round 6, d5-mos e5fc14e): max |dC/C_ox| 6.5e-6 .. 4.6e-5 (mesh-limited, finest stack),
+V_G -3..3 V. Measured (review round 6, commit e5fc14e): max |dC/C_ox| 6.5e-6 .. 4.6e-5 (mesh-limited, finest stack),
 max |d psi_s| 1.7e-5 V. Gate 2e-4 abs (SPEC LF class is 5e-4) and 1e-4 V.
 """
 import numpy as np

@@ -3,7 +3,7 @@
 
 Data (tests/data/measured/): Neugroschel & Lindholm 1979, NASA NTRS 19800011329 (no DOI), Table 2.4 (PDF p32: area,
 emitter doping 3e19-2.1e20, junction depth 0.15-0.32 um, base 2e17, diffusion length L_n 62-76 um) and Tables 2.5a-d
-(PDF pp35-36: 25 ideal saturation-current points J_QNO, 322-359 K); page images read by the data run (Dec 19).
+(PDF pp35-36: 25 ideal saturation-current points J_QNO, 322-359 K); page images read by the data run (2026-12-19).
 
 Model (no fitting): n+p diode, box emitter to x_j, uniform p base 2e17, 300 um long base (L_n << W), ohmic contacts,
 Klaassen mobility (T-dependent; phosphorus donor row), SRH with tau = L_n^2 / D_n from the measured L_n and Klaassen's

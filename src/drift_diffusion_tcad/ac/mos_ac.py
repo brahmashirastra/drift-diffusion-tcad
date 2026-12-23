@@ -1,4 +1,4 @@
-"""MOS capacitor C-V and conductance at any frequency, from the D5 equilibrium state (D8, owner d8-cv).
+"""MOS capacitor C-V and conductance at any frequency, from the D5 equilibrium state (D8).
 
 The dc state of a MOS capacitor is exact equilibrium (J = 0, both quasi-Fermi levels at the body Fermi level), so the
 D5 solver (``mos.quasi_static.MOSCapacitor1D``) gives it; this module linearises the full drift-diffusion system at

@@ -64,7 +64,7 @@ select = ["E", "F", "W", "I"]
 "scripts/*site*.py" = ["E501", "E402"]
 "tests/test_site.py" = ["E501"]
 "tests/test_views.py" = ["E501"]
-# Lint debt from the overnight build, ignored rather than rewriting physics code or long docstrings (v0.0.0).
+# Lint exceptions from the v0.0.0 build, ignored rather than rewriting physics code or long docstrings (v0.0.0).
 "src/drift_diffusion_tcad/*.py" = ["E501", "E731", "E741", "E402"]
 "src/drift_diffusion_tcad/*/*.py" = ["E501", "E731", "E741"]
 "src/drift_diffusion_tcad/*/*/*.py" = ["E501"]

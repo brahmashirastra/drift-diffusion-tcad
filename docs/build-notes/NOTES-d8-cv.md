@@ -1,6 +1,6 @@
 # NOTES d8-cv (D8 small-signal AC, v1.1)
 
-## Ready to merge (branch build/d8-cv, merged with main at 10:31 UTC; whole suite 532 green)
+## Delivered (branch build/d8-cv, merged with main; whole suite 532 green)
 - `src/drift_diffusion_tcad/ac/small_signal.py`: `linearize`, `SmallSignalModel`, `admittance`, `ac_solve`
   (INTERFACE signature), `gate_charge_response`, `hf_capacitance` ('lf' | 'brews' | 'frozen').
   Unknowns are quasi-Fermi shifts; flux d psi terms carry (n_b - n_a e^D) computed from the quasi-Fermi difference, so
@@ -52,16 +52,16 @@ the gate on the j w terms of the continuity rows): long-base p+-n diode at 0.6 V
    which uses `step(x - xj)`). With a compensated node the C-16 C differs by 1.7e-4.
 3. `test_raw_rows_fail_in_inversion`: on the F12 mesh the raw rows (with the exact quasi-Fermi d psi cancellation)
    give the right LF; what fails is the transition: C stays at LF (0.9395 C_ox) at 1 Hz instead of Brews 0.2187.
-   That is cv-report finding 2's "transition 100x too fast", here even worse. The test asserts that.
+   That is cv-report finding 2's "transition 100x too fast", here by a larger factor. The test asserts that.
 
 4. cv-report gate T3 "AC at 10 Hz = Brews within 1e-5 at every V_G": fails near the onset of inversion, where the
    transition is not finished at 10 Hz (7.4e-5 at 1.00 V, 9.1e-5 at 1.05 V, 3.0e-5 at 1.10 V on F12; d2-poisson found
    it, same digits here). Gate now: 100 kHz = Brews within 1e-8 everywhere, 10 Hz only at V_G >= 1.2 V. Proposed
    chapter wording: "AC at 1e-8 Hz = C_lf within 1e-5 and at 100 kHz = C_hf(Brews) within 1e-8, at every V_G".
 
-## For other agents
+## For other workstreams
 - d4-parity: `devsim_1d_nodes` in tests/test_ac.py reproduces DEVSIM create_1d_mesh node sets (r = 1 + (ps_b -
-  ps_a)/(L - ps_b), stop when x + h >= b, last cell is the remainder). Move it into `devsim_mesh.py` if useful.
+  ps_a)/(L - ps_b), stop when x + h >= b, last cell is the remainder). It could move into `devsim_mesh.py`.
 - d5-mos: `mos_ac_cv` agrees with `mos_cv` to 3e-10 (LF and Brews); Berman-Kerr gate with the AC at 100 kHz is in
   test_ac.py (`test_berman_kerr_ac`, `test_berman_kerr_blind_doping`, marker measured).
 

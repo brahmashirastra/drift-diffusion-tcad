@@ -1,4 +1,4 @@
-"""Write the D8 AC fixtures tests/data/devsim/ac_ssac_diode.json and ac_mos.json (owner d8-cv).
+"""Write the D8 AC fixtures tests/data/devsim/ac_ssac_diode.json and ac_mos.json (D8).
 
 Sources (DEVSIM 2.13.0 runs, research/1219):
 - golden/out/g8_ssac_C.csv: C_top on DEVSIM's own CreateMesh2 node set (column C_top_m1), ssac_diode.py device

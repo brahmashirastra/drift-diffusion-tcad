@@ -1,6 +1,6 @@
 """D6 2D integration chain: structure files -> reader -> device2d_from_structure -> 2D Poisson / drift-diffusion.
 
-SPEC D6 rows covered for 2D files (the 1D rows are d9-handoff's tests/test_integration_handoff.py):
+SPEC D6 rows covered for 2D files (the 1D rows are in tests/test_integration_handoff.py):
 - test_integration_devsim_same_mesh_2d (SPEC test_integration_devsim_same_mesh, 1e-12 V; D6 guide measured 2.1e-14):
   writer-made masked arsenic file (tests/integration2d_case_d6.py), graded device mesh (10137 nodes), own Poisson vs
   DEVSIM 2.13.0 extended precision on the same mesh and node doping (validation/devsim/d6_integration_devsim.py).

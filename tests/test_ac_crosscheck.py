@@ -1,7 +1,7 @@
 """D8 cross-check: the package's AC solver against an independent AC implementation (tests/reference/ac1d_indep.py)
 and that reference against DEVSIM (specs/D8_ac.md; research/1219/guides/D8.md; golden g8_ssac_C.csv).
 
-Two codes written separately (d8-cv's ac/small_signal.py builds its own linearisation; the reference linearises
+Two codes written separately (the D8 ac/small_signal.py builds its own linearisation; the reference linearises
 through the D3 assembly's analytic Jacobian) must give the same admittance. Rows (class):
   test_reference_vs_devsim_ssac   reference C vs DEVSIM ssac_diode.py at 0-0.5 V, T9a (1e-9); row sums <= 1e-10 |Y11|
   test_package_vs_reference       package Y vs reference Y, 1 Hz to 1e11 Hz, relative 1e-7 in C and |dG|/|Y|

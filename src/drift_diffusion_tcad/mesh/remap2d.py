@@ -1,4 +1,4 @@
-"""2D dose-keeping remap onto a Mesh2D, and the two-part 2D dose check (D6; owner d6-2d).
+"""2D dose-keeping remap onto a Mesh2D, and the two-part 2D dose check (D6).
 
 Guide research/1219/guides/D6.md sec. 4 and mesh-report.md sec. 6. Built on d2's 1D overlap matrices
 (``mesh.remap.overlap_matrix``): C_new = R_x C R_y^T in the device layout [x, y] (= the producer's R_y C R_x^T in its

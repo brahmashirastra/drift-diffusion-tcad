@@ -364,7 +364,7 @@ def test_equilibrium_robust_doping_range(na, nd):
 
 @pytest.mark.parametrize("guess", [0.0, 3.0, -3.0])
 def test_equilibrium_bad_guess(guess):
-    """A wild user guess (0 or +-3 V everywhere, i.e. +-116 U_T) is clamped into the band of charge-neutral
+    """An extreme user guess (0 or +-3 V everywhere, i.e. +-116 U_T) is clamped into the band of charge-neutral
     potentials (maximum principle) and Newton still converges to the same solution."""
     x = g.sinh_nodes(2e-4, 405, g.sinh_k(2e-4, 135, 2e-7))
     d, r0 = solve(x)

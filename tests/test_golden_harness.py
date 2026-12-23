@@ -14,7 +14,7 @@ from drift_diffusion_tcad.errors import ModeMismatchError, RefusalError
 
 def test_every_table_loads_with_units_and_mode():
     names = list_golden()
-    assert len(names) == 45  # every CSV in research/1219/golden/out (Dec 19)
+    assert len(names) == 45  # every CSV in research/1219/golden/out (2026-12-19)
     for name in names:
         t = load_golden(name)
         assert t.units_text and t.rows, name

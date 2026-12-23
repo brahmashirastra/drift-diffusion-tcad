@@ -92,7 +92,7 @@ def solve_box_poisson(x, eps_e, vol_c, Q, fixed: dict, ni: float, Vt: float, q: 
         if psi.shape != (N,) or not np.all(np.isfinite(psi)):
             raise RefusalError("psi0 must be finite with one value per node")
         # maximum principle: the solution lies between the smallest and largest charge-neutral (or fixed) potential,
-        # so clamping a user guess into that band loses nothing and keeps a wild guess from overflowing e^(psi/U_T)
+        # so clamping a user guess into that band loses nothing and keeps an extreme guess from overflowing e^(psi/U_T)
         semi = vol_c > 0
         Cn = np.where(semi, Q / np.where(semi, vol_c, 1.0), 0.0)
         bounds = list(Vt * np.arcsinh(Cn[semi] / (2.0 * ni)) + 0.5 * (phi_n[semi] + phi_p[semi]))

@@ -1,7 +1,7 @@
 """D1 Taylor-remainder Jacobian checker (specs/02_kernels.md; SPEC.md D1 test_jacobian_taylor, T7 [3.9, 4.1]).
 
 Kernel-level part here (Bernoulli, SG flux pair, equilibrium Poisson residual). The assembled 1D drift-diffusion
-case (1e16/1e17 at 0.5 V, 11 halvings) is in tests/test_dd_jacobian.py once dd/ is on main (BOARD item).
+case (1e16/1e17 at 0.5 V, 11 halvings) is in tests/test_dd_jacobian.py.
 """
 import numpy as np
 

@@ -1,4 +1,4 @@
-"""Core device and state containers shared by all solvers (owned by lead; change only via INTERFACE.md).
+"""Core device and state containers shared by all solvers (interface fixed by INTERFACE.md).
 
 Device1D: mesh + node doping (cm^-3, both >= 0) + contacts. State1D: psi (V, from the intrinsic level at the
 reference temperature), n, p (cm^-3) at the nodes. All arrays have length mesh.n_nodes.

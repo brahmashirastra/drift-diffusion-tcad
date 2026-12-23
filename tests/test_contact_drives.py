@@ -1,6 +1,6 @@
 """Contact options on top of the coupled solver (dd/boundary.py): Schottky image-force lowering and circuit drives
-(contacts-report.md sec. 3.2, 3.6). The SPEC rows test_schottky_iv / test_surface_recombination are d3-diode's
-(tests/test_contacts_dd.py, main assembly).
+(contacts-report.md sec. 3.2, 3.6). The SPEC rows test_schottky_iv / test_surface_recombination are in
+tests/test_contacts_dd.py (main assembly).
 
 Rows and classes:
 - test_schottky_image_force: Genius form (both barriers, holes mirrored), bias-only depletion field as in the contacts

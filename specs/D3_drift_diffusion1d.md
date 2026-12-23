@@ -1,6 +1,6 @@
 # Spec D3: drift diffusion1d
 
-Status: draft from the research build guide (research/1219/guides/D3.md, Dec 19), copied into the repo by the reviewer so the repo is self-contained. Where the guide and the corrections below differ, the corrections win (research/1219/verify-report.md, "The one list").
+Status: draft from the research build guide (research/1219/guides/D3.md, 2026-12-19), copied here so that the repository is self-contained. Where the guide and the corrections below differ, the corrections take precedence (research/1219/verify-report.md, "The one list").
 
 Milestone: D3 (v1.0)
 

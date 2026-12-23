@@ -1,6 +1,6 @@
 # Spec D5: mos cv
 
-Status: draft from the research build guide (research/1219/guides/D5.md, Dec 19), copied into the repo by the reviewer so the repo is self-contained. Where the guide and the corrections below differ, the corrections win (research/1219/verify-report.md, "The one list").
+Status: draft from the research build guide (research/1219/guides/D5.md, 2026-12-19), copied here so that the repository is self-contained. Where the guide and the corrections below differ, the corrections take precedence (research/1219/verify-report.md, "The one list").
 
 Milestone: D5 (v1.0)
 
@@ -163,11 +163,11 @@ claim" to "LF parity possible (user-built case), HF analytic and own-Poisson onl
 
 - **Gate BC sign** (section 2): the biggest single risk; a 0.417 V shift is silent unless V_FB is tested.
   Test V_FB directly: with φ_ms = Q_f = 0, ψ_s(V_G = 0) = 0 to 1e-12 V.
-- **Overflow in inversion.** Jumping straight to a large V_G from flat band overflows e^{ψ/U_T} (my first run gave
+- **Overflow in inversion.** Jumping straight to a large V_G from flat band overflows e^{ψ/U_T} (the first run gave
   NaN at 51 V); always continue in V_G from flat band, with log damping on ψ (DEVSIM's `log_damp`).
 - **V_G sweep order.** Sweep outward from flat band in both directions (as `d5_devsim_moscap.py` does).
 - **Mesh at the interface.** Inversion and accumulation layers are a few nm; with 0.02 nm finest spacing (DEVSIM run) the charge
-  error is ≤ 2.4e-4; my own-code mesh starts at 0.01 nm and grows geometrically (400 Si nodes to 1 µm). Put ≥ 10 nodes in the first
+  error is ≤ 2.4e-4; the own-code mesh starts at 0.01 nm and grows geometrically (400 Si nodes to 1 µm). Put ≥ 10 nodes in the first
   5 nm of silicon.
 - **Body thickness.** Must exceed W_max (104 nm) by several L_D; 1 µm used. A thin body makes the HF curve rise.
 - **Interface charge.** Q_f enters only the interface node's balance (as q Q_f, a sheet); it shifts V_FB by −qQ_f/C_ox.

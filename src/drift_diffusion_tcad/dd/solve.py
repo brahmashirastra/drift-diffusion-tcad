@@ -1,4 +1,4 @@
-"""Public 1D drift-diffusion entry points (D3): solve_bias_1d and sweep (INTERFACE.md sec. 3, d3-diode).
+"""Public 1D drift-diffusion entry points (D3): solve_bias_1d and sweep (INTERFACE.md sec. 3).
 
 Flow (ch04 sec. Gummel to Newton; D3 guide sec. 4): equilibrium Poisson with Boltzmann carriers -> n = n_i e^u,
 p = n_i e^-u -> bias continuation from the previous solution (0.1 V first step, x1.5 after success, /2 after a
@@ -54,7 +54,7 @@ class _ModelSetRecombination:
 
 
 def _ModelSetMobility(models, consts, device):
-    """physics.mobility.AssemblyMobility (d7-models): every low-field model from edge-averaged total doping,
+    """physics.mobility.AssemblyMobility (D7): every low-field model from edge-averaged total doping,
     Klaassen per node (carrier_dependent, geometric-mean edge as DEVSIM), Canali on the edge field (field_on)."""
     from ..physics.mobility import AssemblyMobility
     return AssemblyMobility(models, consts, device)
@@ -66,7 +66,7 @@ def resolve_models(models, consts, device):
     models: a physics.models.ModelSet (None -> ModelSet(): Masetti with named dopants, SRH with consts.tau or
     DEVSIM's 1e-5 s, the INTERFACE.md defaults; in devsim_parity mode None -> constant mobility as DEVSIM), or a
     tuple (recombination, mobility) of duck-typed objects with ``rate(n, p, ni)`` and ``edge(Nd_e, Na_e)``. Klaassen
-    (per node), Canali field mobility and band-gap narrowing bundles are coupled in Newton (d7-models); the
+    (per node), Canali field mobility and band-gap narrowing bundles are coupled in Newton (D7); the
     quasi-Fermi driving force and Fermi-Dirac are refused.
     """
     if models is None:

@@ -1,4 +1,4 @@
-"""ModelSet: the physical-model choices of one run (INTERFACE.md sec. 3, d7-models). Defaults follow
+"""ModelSet: the physical-model choices of one run (INTERFACE.md sec. 3). Defaults follow
 DEVICE-START-HERE sec. 4: Masetti v1.0 mobility with dopants named, SRH on, Auger off, BGN off, Boltzmann.
 
 Validation happens at construction (names) and in ``check(consts)`` (temperature range of 300 K fits, matched

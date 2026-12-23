@@ -12,7 +12,7 @@ for p in (ROOT / "src", ROOT / "tests"):
 
 
 # DEVSIM's wheel needs BLAS/LAPACK named explicitly; without it `import devsim` fails and every devsim-marked
-# test would be skipped silently (reviewer tip). Only a default: an explicit setting wins.
+# test would be skipped silently (review note). Only a default: an explicit setting wins.
 os.environ.setdefault("DEVSIM_MATH_LIBS", "liblapack.so.3:libblas.so.3")
 
 

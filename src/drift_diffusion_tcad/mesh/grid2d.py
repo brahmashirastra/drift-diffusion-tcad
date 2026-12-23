@@ -1,4 +1,4 @@
-"""2D tensor-product box-method mesh (D6; owner d6-2d). Guide: research/1219/guides/D6.md sec. 2, mesh-report.md s7.
+"""2D tensor-product box-method mesh (D6). Guide: research/1219/guides/D6.md sec. 2, mesh-report.md s7.
 
 Lines x[0..nx-1] (lateral) and y[0..ny-1] (depth), cm, strictly increasing. Cell (i, j) = [x_i, x_{i+1}] x
 [y_j, y_{j+1}] holds one material name ("Si", "SiO2", ...) or None (void: outside the device). Node (i, j) has
@@ -367,7 +367,7 @@ def place_lines(s0, s1, h_of_s, forced=(), r_max=1.25, nsamp=20001) -> np.ndarra
 def rule_spacing(axis_s, other_s, total_doping, along, beta=0.25, alpha=1e9, h_max=np.inf, eps=None, Vt=None,
                  q=None, ni=1e10, nsamp=8001):
     """Spacing function h(s) along one axis: min over the other axis of min(beta N/|dN/ds|, alpha L_D(N), h_max),
-    N = |total doping| + 2 n_i (TOTAL doping N_D + N_A: the net-doping potential explodes at the junction, pitfall 2).
+    N = |total doping| + 2 n_i (TOTAL doping N_D + N_A: the net-doping potential diverges at the junction, pitfall 2).
     ``total_doping(x, y)`` vectorised in cm; ``along`` is "x" or "y". eps (F/cm), Vt (V), q (C) are needed only for
     the Debye term (alpha < 1e9)."""
     lo, hi = min(axis_s), max(axis_s)

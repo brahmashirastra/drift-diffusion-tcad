@@ -1,6 +1,6 @@
 # Spec D0: constants scaling
 
-Status: draft from the research build guide (research/1219/guides/D0.md, Dec 19), copied into the repo by the reviewer so the repo is self-contained. Where the guide and the corrections below differ, the corrections win (research/1219/verify-report.md, "The one list").
+Status: draft from the research build guide (research/1219/guides/D0.md, 2026-12-19), copied here so that the repository is self-contained. Where the guide and the corrections below differ, the corrections take precedence (research/1219/verify-report.md, "The one list").
 
 Milestone: D0 (v1.0)
 
@@ -86,9 +86,9 @@ Units inside the solver: cm, V, s, cm^-3, cm^2/(V s), A/cm^2 (1D). SI only in an
 | U_T at 300 K (V) | 0.025852000 | 0.025887193 (+0.136 %) | own calc `d0_constants_scaling.out`; DEVSIM computes `V_t = k*T/q` at line 134 |
 
 DEVSIM 2.13.0 pip wheel, sha256 `ef98f3ac2d701272e5f779c5f4ae45be3827f3343d1aabea790ac1fe7a4c26c3`;
-`simple_physics.py` sha256 `c1f66b11...4990f`, line numbers unchanged from 2.11.2 (Dec 11 device report). The 10
-registry rows that cite `devsim_simple_physics` and are `unverified` can be marked source-read (proposal; I did not
-edit constants.csv).
+`simple_physics.py` sha256 `c1f66b11...4990f`, line numbers unchanged from 2.11.2 (2026-12-11 device report). The 10
+registry rows that cite `devsim_simple_physics` and are `unverified` can be marked source-read (proposal; constants.csv
+was not edited).
 
 Sensitivity numbers the tests can use (own calc `d0_constants_scaling.out`):
 - V_bi (1e16/1e17) = 0.773844 V (codata) vs 0.774897 V (devsim), +1.053 mV; with n_i 9.65e9: 0.775686 V.
@@ -159,7 +159,7 @@ the referee correction there: psi_gate = V_G - phi_ms + psi_bulk, `referee-repor
 1. Dirichlet treatment: eliminate fixed nodes (default) or keep scaled rows. Default chosen because it makes P1 moot and
    the matrix smaller.
 2. eps_r Si: 11.7 default in codata mode until the maintainer settles C-49 (open choice, not decided here).
-3. n_i: 1.0e10 lock, 9.65e9 only as the Fermi-Dirac + BGN + Klaassen bundle (Dec 11 device report F2; referee item 8).
+3. n_i: 1.0e10 lock, 9.65e9 only as the Fermi-Dirac + BGN + Klaassen bundle (2026-12-11 device report F2; referee item 8).
 
 Nothing else in D0 needs new research: the constants table, the 16-decade span and the "no global conditioning gain"
 argument stand (also checked by the referee run); P1 is the only change to the test text.

@@ -1,6 +1,6 @@
 # Spec D7: field mobility
 
-Status: draft from the research build guide (research/1219/guides/D7.md, Dec 19), copied into the repo by the reviewer so the repo is self-contained. Where the guide and the corrections below differ, the corrections win (research/1219/verify-report.md, "The one list").
+Status: draft from the research build guide (research/1219/guides/D7.md, 2026-12-19), copied here so that the repository is self-contained. Where the guide and the corrections below differ, the corrections take precedence (research/1219/verify-report.md, "The one list").
 
 Milestone: D7 (v1.1)
 
@@ -174,7 +174,7 @@ Canali eq2, `efield` option, total doping. Reference currents (`d7_diode_table.o
 | 0.8 | 1.54736e3 | 1.12782e3 | 1.00661e3 |
 
 Compare only at >= 0.4 V and use the D4 tolerance rule (max(1e-6 |I|, 10 x DEVSIM's own top-bottom difference),
-D4.md P2 and referee item 4): below 0.4 V DEVSIM's printed currents carry a rounding floor. My junction node is
+D4.md P2 and referee item 4): below 0.4 V DEVSIM's printed currents carry a rounding floor. The junction node here is
 compensated like DEVSIM's (step(0) = 1 on both sides, D4.md P4), so N_tot there is 2e18: keep that node set for
 parity. The -5 V row in the log is not usable: at -5 V the depletion region (about 0.12 um, depletion formula)
 reaches the contacts of the 0.1 um device; at -1 V it is about 0.07 um and still fits.

@@ -1,6 +1,6 @@
 # Spec D8: ac small signal
 
-Status: draft from the research build guide (research/1219/guides/D8.md, Dec 19), copied into the repo by the reviewer so the repo is self-contained. Where the guide and the corrections below differ, the corrections win (research/1219/verify-report.md, "The one list").
+Status: draft from the research build guide (research/1219/guides/D8.md, 2026-12-19), copied here so that the repository is self-contained. Where the guide and the corrections below differ, the corrections take precedence (research/1219/verify-report.md, "The one list").
 
 Milestone: D8 (v1.1)
 
@@ -167,7 +167,7 @@ diode. The sign and size follow the contact-edge rounding floor of the majority-
 for DC), not a passivity failure of the formulation. Settles it: our code with the total-current extractor
 (guides/D8.md s3) shows G >= -error estimate on the same case. Quasi-Fermi variables are not needed for this."
 Status: closed (approved by the maintainer, 2026-12-19). T3 passes in our code (tests/test_ac.py C-16 verdict test: G >= -error
-estimate at 1 Hz, 1 kHz, 1 MHz, 0 and -1 V; d4-parity's independent AC solver agrees, tests/test_ac_crosscheck.py). The blueprint's MOS strong-inversion
+estimate at 1 Hz, 1 kHz, 1 MHz, 0 and -1 V; the independent AC solver of the D4 workstream agrees, tests/test_ac_crosscheck.py). The blueprint's MOS strong-inversion
 "collapse" numbers (Vol II ch06) are a separate claim; they belong to the C-V run's MOS AC sweep.
 
 ## 9. Open questions, each with a default

@@ -1,4 +1,4 @@
-"""DC states consistent with the small-signal linearisation (D8 helper, owner d8-cv).
+"""DC states consistent with the small-signal linearisation (D8 helper).
 
 The AC solver needs the dc state and its quasi-Fermi levels. Two paths, both written on the same residual as
 :mod:`.small_signal` (so the linearisation is exactly the Jacobian of this residual):
@@ -8,7 +8,7 @@ The AC solver needs the dc state and its quasi-Fermi levels. Two paths, both wri
 - :func:`dc_state`: coupled Newton in (psi, phi_n, phi_p) for biased two-contact 1D devices (diode at forward or
   reverse bias), continuation from equilibrium in voltage steps.
 
-Production dc is ``dd.solve_bias_1d`` (owner d3-diode); these exist so the AC module can be tested on its own and so
+Production dc is ``dd.solve_bias_1d`` (D3); these exist so the AC module can be tested on its own and so
 the two dc solvers can be checked against each other (same state to solver tolerance).
 Boundary conditions: ohmic psi = U_T asinh(C/2 n_i) + V, phi_n = phi_p = V; gate psi = V_G - phi_ms + psi_bulk
 (referee fix 1, psi_bulk = contact potential of the first ohmic contact).

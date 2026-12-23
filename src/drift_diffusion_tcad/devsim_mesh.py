@@ -118,7 +118,7 @@ def devsim_diode_mesh(variant: str = "diode_1d") -> Mesh1D:
 
 def devsim_cap_mesh() -> Mesh1D:
     """DEVSIM cap1d.py node set: 0 to 1 cm, 0.1 cm spacing (11 nodes). Material SiO2 (cap1d sets eps 3.9 eps0 on a
-    region DEVSIM calls "Si"; there are no carriers, so the dielectric name is the honest label)."""
+    region DEVSIM calls "Si"; there are no carriers, so the dielectric name is the accurate label)."""
     x = mesh_points(CAP_LINES)
     return Mesh1D(x, np.array(["SiO2"] * (x.size - 1), dtype=object))
 

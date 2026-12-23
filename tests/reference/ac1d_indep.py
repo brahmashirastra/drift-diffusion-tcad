@@ -1,6 +1,6 @@
 """Independent 1D small-signal AC reference for cross-checking the package's ac_solve (tests only, not the package).
 
-Written by d4-parity separately from d8-cv's ac/small_signal.py: it linearises through the D3 assembly's own analytic
+Written for D4, separately from the D8 ac/small_signal.py: it linearises through the D3 assembly's own analytic
 Jacobian (DDSystem1D with contacts kept), where the package builds its own linearisation, so agreement checks both.
 From here on the text is the derivation (D8, v1.1; tcad-plan vol1 ch04 sec. dd-ac; research/1219/guides/D8.md).
 

@@ -38,7 +38,7 @@ PRINTED_SIG_DIGITS = 13  # golden CSVs use %.12e
 _MODE_ALIASES = {"parity": "devsim_parity", "devsim_parity": "devsim_parity", "codata": "codata2022",
                  "codata2022": "codata2022"}
 
-# Constants mode of tables whose file name carries no mode token (golden scripts' headers, read Dec 19):
+# Constants mode of tables whose file name carries no mode token (golden scripts' headers, read 2026-12-19):
 # g0 reads DEVSIM's stored parity values; g4 is cap1d.py unmodified (no physics constants beyond eps 3.9*8.85e-14);
 # g6_2d.py line 3 "Constants: codata mode"; g8_ssac.py line 27 set_mode("parity"); g3 groups carry "mode".
 _FILE_MODES = {"g0_": "devsim_parity", "g4_": "devsim_parity", "g6_": "codata2022", "g8_": "devsim_parity"}

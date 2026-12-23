@@ -77,7 +77,7 @@ def dual_widths(x) -> np.ndarray:
 
 
 def _remap_local(x_src, c_src, x_dst):
-    """Dual-cell overlap remap (ch04 sec:dd-mesh). Fallback until d2-poisson's mesh.remap lands; same algorithm."""
+    """Dual-cell overlap remap (ch04 sec:dd-mesh). Fallback for mesh.remap; same algorithm."""
     def edges(x):
         m = 0.5 * (x[1:] + x[:-1])
         return np.concatenate(([x[0]], m, [x[-1]]))
@@ -87,7 +87,7 @@ def _remap_local(x_src, c_src, x_dst):
 
 
 def remap_conservative(x_src, c_src, x_dst):
-    """Use mesh.remap.remap_conservative (d2-poisson) when present, else the identical local kernel."""
+    """Use mesh.remap.remap_conservative when present, else the identical local kernel."""
     try:
         from ..mesh.remap import remap_conservative as rc
     except ImportError:

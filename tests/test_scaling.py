@@ -35,7 +35,7 @@ def _graded(L, n, h0):
 
 def _psi_block(x, N, consts):
     """Equilibrium psi-block Jacobian from the package's Poisson assembly (poisson.equilibrium1d.poisson_residual,
-    C/cm^2 per V), all nodes; callers drop the Dirichlet (contact) rows and columns (reviewer R2-2)."""
+    C/cm^2 per V), all nodes; callers drop the Dirichlet (contact) rows and columns (review R2-2)."""
     mesh = Mesh1D(x)
     dev = Device1D(mesh, np.where(N > 0, N, 0.0), np.where(N < 0, -N, 0.0),
                    [Contact("left", 0), Contact("right", len(x) - 1)])

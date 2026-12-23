@@ -1,4 +1,4 @@
-"""1D box-method mesh (core data structure; constructors and refinement owned by d2-poisson).
+"""1D box-method mesh (core data structure; constructors and refinement: D2).
 
 Nodes x[0..N-1] in cm, strictly increasing. Edge i joins nodes i and i+1, length h[i]. Each edge (cell) carries a
 material name ("Si" or "SiO2"); a node's control volume is half of each adjacent edge (dual volume ``vol``).
@@ -68,7 +68,7 @@ class Mesh1D:
 
 
 # ===============================================================================================================
-# D2 (owner d2-poisson): constructors, doping-driven line placement, junction rule, node doping, checks.
+# D2: constructors, doping-driven line placement, junction rule, node doping, checks.
 # Spec: guide research/1219/guides/D2.md; mesh-report sec. 3 and 7 (rule and cap); tests/SPEC.md D2 rows.
 # Terms: the control volume (dual cell) of node i is [x_i - h_{i-1}/2, x_i + h_i/2], a left half h_{i-1}/2 and a
 # right half h_i/2.
