@@ -19,7 +19,7 @@ import warnings
 
 import numpy as np
 
-from .paperstyle import PALETTE, RAMP
+from .paperstyle import RAMP
 
 _SUP = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")
 ROLES = ("model", "suprem", "measured", "measured_other", "faint", "reference", "c1", "c2", "c3", "c4", "c5")
@@ -27,9 +27,6 @@ KINDS = ("line", "points", "bars", "image")
 
 
 # -------------------------------------------------------------------------------------------------------- colours
-MAGENTA = PALETTE[1]
-
-
 def ramp(f):
     """Colour at f (0 to 1) along the README figures' map: white, sky, blue, violet, magenta."""
     f = min(max(float(f), 0.0), 1.0) * (len(RAMP) - 1)

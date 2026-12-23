@@ -111,7 +111,7 @@ def mos_capacitor(sub_type="n", n_sub_cm3=4.55e15, t_ox_nm=53.268, v_fb=-0.3535,
     plots, dev = [], []
     if same and show_measured:
         pts = np.array(d["points"])
-        ser.append(vk.points(pts[:, 0], pts[:, 1] / d["c_ox_pF"], "measured", "Berman and Kerr 1974, 100 kHz", color=vk.MAGENTA))
+        ser.append(vk.points(pts[:, 0], pts[:, 1] / d["c_ox_pF"], "measured", "Berman and Kerr 1974, 100 kHz", color=vk.ramp(1)))
         dev = 100.0 * (np.interp(pts[:, 0], r.V, r.C_hf / r.C_ox) - pts[:, 1] / d["c_ox_pF"])
         lim = 1.0 if np.max(np.abs(dev)) < 0.95 else _up(float(np.max(np.abs(dev))) * 1.05)
         plots.append(vk.plot("Deviation of the model from each measurement", ax, vk.axis("Deviation (% of *C*_{ox})", -lim, lim), [vk.points(pts[:, 0], dev, "model")],
@@ -365,7 +365,7 @@ def validation(dataset="cv"):
         v = np.linspace(-4, 5, 181)
         out.update(title="High-frequency C-V, Berman and Kerr 1974", subtitle="Aluminium gate, n-type (100), 4.55 × 10¹⁵ cm⁻³, 100 kHz. Oxide 53.27 nm, flat band −0.3535 V.",
                    plots=[vk.plot("High-frequency C-V", vk.axis("Gate voltage (V)", -4, 5), vk.axis("Capacitance (pF)", 0, 150),
-                                  [vk.line(v, np.interp(v, r.V, r.C_hf / r.C_ox) * d["c_ox_pF"], "model", "This package"), vk.points(pts[:, 0], pts[:, 1], "measured", "Measured", color=vk.MAGENTA)])],
+                                  [vk.line(v, np.interp(v, r.V, r.C_hf / r.C_ox) * d["c_ox_pF"], "model", "This package"), vk.points(pts[:, 0], pts[:, 1], "measured", "Measured", color=vk.ramp(1))])],
                    points=vk.grid("Point by point", ["Gate voltage (V)", "Measured (pF)", "Package (pF)", "Dev. (% of *C*_{ox})"],
                                   [[vk.num(a[0], 3), vk.num(a[1], 2), vk.num(m, 2), vk.num(e, 2, True)] for a, m, e in zip(pts, model, dev)]), sources=[BERMAN])
         return out
