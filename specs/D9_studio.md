@@ -91,7 +91,7 @@ and an AC tab (G and C vs f from the D8 result file).
 ## 3. Versions and pinning (checked 2026-12-19)
 - streamlit 1.68.0 is the newest on PyPI (`pip index versions streamlit`); h5py 3.16.0; plotly 7.2.0 (if used).
 - Pin exact versions in an optional extra, e.g. `pip install drift-diffusion-tcad[studio]`, so the core install
-  stays light (Adé dislikes heavy installs; tcad-project memory, Dec 2).
+  stays light (maintainer preference for a light install, recorded 2026-12-02).
 
 ## 4. Tests
 

@@ -77,7 +77,7 @@ Units inside the solver: cm, V, s, cm^-3, cm^2/(V s), A/cm^2 (1D). SI only in an
 | q (C) | 1.602176634e-19 (exact) | 1.6e-19 | registry `fund.q.C` verified-image; DEVSIM source-read `simple_physics.py` line 34 |
 | k_B (J/K) | 1.380649e-23 (exact) | 1.3806503e-23 | `fund.k.J_K` verified-image; DEVSIM line 35 |
 | eps_0 (F/cm) | 8.8541878188e-14 | 8.85e-14 | `fund.eps0.F_cm` verified-image; DEVSIM line 36 (its comment says F/cm^2; it is F/cm) |
-| eps_r Si | 11.7 | 11.1 | `mat.eps_r.si.textbook` UNVERIFIED (open choice C-49, 11.7 vs 11.9, is Adé's); DEVSIM line 38 |
+| eps_r Si | 11.7 | 11.1 | `mat.eps_r.si.textbook` UNVERIFIED (open choice C-49, 11.7 vs 11.9, is the maintainer's); DEVSIM line 38 |
 | eps_r SiO2 | 3.9 | 3.9 | `mat.eps_r.sio2.sze` verified-image; DEVSIM line 39 |
 | n_i (cm^-3) | 1.0e10 locked (9.65e9 selectable only as a bundle, C-19) | 1.0e10 | `mat.ni.300K.lock` unverified, backed by `mat.ni.300K.sproul1991` verified-image; DEVSIM line 41 |
 | mu_n, mu_p (cm^2/Vs) | model | 400, 200 | DEVSIM lines 43-44 |
@@ -158,7 +158,7 @@ the referee correction there: psi_gate = V_G - phi_ms + psi_bulk, `referee-repor
 
 1. Dirichlet treatment: eliminate fixed nodes (default) or keep scaled rows. Default chosen because it makes P1 moot and
    the matrix smaller.
-2. eps_r Si: 11.7 default in codata mode until Adé settles C-49 (her open choice, not decided here).
+2. eps_r Si: 11.7 default in codata mode until the maintainer settles C-49 (open choice, not decided here).
 3. n_i: 1.0e10 lock, 9.65e9 only as the Fermi-Dirac + BGN + Klaassen bundle (Dec 11 device report F2; referee item 8).
 
 Nothing else in D0 needs new research: the constants table, the 16-decade span and the "no global conditioning gain"

@@ -117,7 +117,7 @@ face total Fn + Fp.
 | Masetti B (holes) | 44.9, 470.5, 29.0, 2.23e17, 6.10e20, 0.719, 2.00; p_c 9.23e16 | | `dev.masetti.holes.*` | alpha, p_c unverified (the referee read alpha 0.719 in Selberherr p99; p_c still inferred) |
 | tau (parity) | 1e-5 default, 1e-8 diode_1d | s | `dev.srh.tau.devsim`, `.diode1d` | unverified (source-read here: DEVSIM lines 140-141) |
 | mu const (parity) | 400, 200 | cm^2/Vs | `dev.devsim.mu_n/mu_p` | unverified (source-read: lines 43-44) |
-| BGN | off (bundle choice is Adé's, referee item 8) | | | |
+| BGN | off (bundle choice is the maintainer's, referee item 8) | | | |
 
 Model numbers (own calc `d3_models.out`): CT at 1e15: 1280.4 / 476.6; at 1e18: 248.3 / 96.5. Masetti at 1e18: holes
 160.31 (alpha 0.709: 161.65; 0.729: 158.98), As 283.78, P 276.96. As C_s 3.43e20 vs 3.34e20: largest effect 1.86 % at

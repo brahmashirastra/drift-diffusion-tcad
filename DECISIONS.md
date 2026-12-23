@@ -1,15 +1,15 @@
 # DECISIONS (drift-diffusion-tcad)
 
-Design choices made while building v0.00 (Dec 19 overnight build). Each names its evidence. "Adé" marks choices she
-made; everything else is a default from the planning repo (not public; device start sheet sec. 4) or a build finding,
-open to her change. Physics choices without a default are in the planning repo's deferred list (not public).
+Design choices made while building v0.00 (2026-12-19). Each names its evidence. "Maintainer decision" marks
+choices made by the maintainer; everything else is a default from the planning repo (not public; device start sheet sec. 4) or a build finding,
+open to revision by the maintainer. Physics choices without a default are in the planning repo's deferred list (not public).
 
 | id | decision | evidence / source |
 |---|---|---|
 | DD-01 | Package `drift-diffusion-tcad`, import `drift_diffusion_tcad`, layout of tcad-plan vol1 ch04 Fig. dd-tree | ch04 sec. Package tree |
 | DD-02 | Two frozen constants modes, `codata2022` (default) and `devsim_parity`; never mixed; fixtures carry their mode and a mismatch is refused | ch04 sec. Constants modes; SPEC conflict 12 (3 % current difference between modes) |
 | DD-03 | n_i locked at 1.0e10 cm^-3 in both modes; a Nc/Nv/Eg bundle that does not reproduce its printed n_i is refused | C-19; D0 guide (Sze bundle gives 1.066e10, +10.4 %) |
-| DD-04 | eps_Si 11.7 in codata mode (C-49 open: 11.7 vs 11.9) | DEVICE-START-HERE sec. 4 (Adé's open choice; every codata reference file uses 11.7) |
+| DD-04 | eps_Si 11.7 in codata mode (C-49 open: 11.7 vs 11.9) | DEVICE-START-HERE sec. 4 (open maintainer decision; every codata reference file uses 11.7) |
 | DD-05 | Contact densities by the stable (majority-first) form | D0 guide P4 (naive form gives 128 instead of 100 cm^-3 at -1e18) |
 | DD-06 | Dirichlet (contact) nodes eliminated from the unknowns | D0 guide P1 (unit Dirichlet rows change cond by 7.9x under scaling) |
 | DD-07 | Five-branch Bernoulli (seams 0.02, 37, 745); DEVSIM's double-precision dBdx not used as truth near 0 | D1 guide sec. 2 |
@@ -22,12 +22,12 @@ open to her change. Physics choices without a default are in the planning repo's
 | DD-14 | `models=None`: codata -> Masetti + SRH (ModelSet()); devsim_parity -> DEVSIM simple physics (constant 400/200, SRH 1e-5) | DEVICE-START-HERE sec. 4; lead decision 10:17 (parity constants set already carries DEVSIM's mobility and lifetime) |
 | DD-15 | MOS gate boundary psi = V_G - phi_ms + psi_bulk; HF C-V default is Brews' fixed-inversion-charge rule | referee fix 1; cv-report s2.3 |
 | DD-16 | 2D Si/SiO2 interface edges use the arithmetic (half-face) permittivity | referee fix 9 |
-| DD-17 | Oxide charge from the recipe when the sidecar has it, else 1e10 cm^-2 (3e11 high case) | Adé, Dec 18 11:36 PM ("yes default") |
-| DD-18 | Handoff schema 1.2 = 1.1 + optional A1-A5 + `interface.h2_anneal`; reader refuses newer minor versions, keys on `dimension` | Adé, Dec 18 ("yes default"); verify list G |
+| DD-17 | Oxide charge from the recipe when the sidecar has it, else 1e10 cm^-2 (3e11 high case) | Maintainer decision, 2026-12-18: the proposed default was adopted |
+| DD-18 | Handoff schema 1.2 = 1.1 + optional A1-A5 + `interface.h2_anneal`; reader refuses newer minor versions, keys on `dimension` | Maintainer decision, 2026-12-18: the proposed default was adopted; verify list G |
 | DD-19 | BGN off in every v1.0 test; when on, only matched sets (Klaassen with 1.0e10, or Slotboom with its own n_i0) | referee fix 8; DEVICE-START-HERE sec. 4 |
 | DD-20 | Canali with the plain electric field (warning raised); quasi-Fermi driving force refused in Newton (lagged only) | D7 guide P1, P2 |
 | DD-21 | DEVSIM is never a runtime dependency; parity tests read stored JSON fixtures; tests/conftest sets DEVSIM_MATH_LIBS by default | brief; reviewer note |
-| DD-22 | C-16 (negative low-frequency AC conductance on the 20 um diode) closed as a rounding effect of contact-edge current extraction; the AC solve reads current from minority currents | Adé, Dec 19 ("both yes"); tests/test_ac.py C-16 verdict test, tests/test_ac_crosscheck.py, specs/D8 sec. 8 |
+| DD-22 | C-16 (negative low-frequency AC conductance on the 20 um diode) closed as a rounding effect of contact-edge current extraction; the AC solve reads current from minority currents | Maintainer decision, 2026-12-19: the closure was approved; tests/test_ac.py C-16 verdict test, tests/test_ac_crosscheck.py, specs/D8 sec. 8 |
 | DD-23 | Live page and notebook use `interactive.py` with coarse meshes (diode 241 nodes, junction capacitance 201, MOS 150 Si + 20 oxide nodes) so every redraw takes under 3 s in the browser; the junction-capacitance panel calls `dd.sweep` + `ac.small_signal.linearize` + `admittance` instead of `junction_capacitance`, which re-solves the DC state per point | `tests/test_interactive.py` (timing and extremes); the two paths agree to 1e-12 on the plan diode (checked in the build) |
 | DD-24 | Ruff selects E, F, W, I only; E501 and a few style rules are ignored per file for src, scripts, tests and validation; no physics line was changed to satisfy ruff (only import order and one unused import) | `pyproject.toml` `[tool.ruff]`; full test run before and after |
 | DD-25 | `PROVENANCE.md` is a hand-written table with the planning registry's status per row; rows with no registry record are second-hand and marked UNVERIFIED; the `provenance.yaml` checker of the oxidation repo is not built for v0.00 | task brief, Dec 20; `tools/const.py` of the planning repo |

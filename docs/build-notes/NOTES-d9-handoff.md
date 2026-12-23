@@ -33,8 +33,8 @@
   on DEVSIM's B1 node set, tau 1e-8), never-calls-solver grep, app navigation. Needs `streamlit` (tests skip
   without it); please add extra `studio = ["streamlit==1.68.0"]` to pyproject (guide D9 sec. 3 pin).
 
-## Decisions made on defaults (say if wrong)
-- Reader schema 1.2 = 1.1 + optional A1-A5 + `interface.h2_anneal` (Adé "yes default" Dec 18; traps-report P1).
+## Decisions made on defaults (open to correction)
+- Reader schema 1.2 = 1.1 + optional A1-A5 + `interface.h2_anneal` (maintainer decision, 2026-12-18: proposed default adopted; traps-report P1).
 - Version rule: ch01 (refuse higher MINOR), not ch04's "warn" (verify list G2).
 - Dose: invariant 4 at 1e-10 against sidecar; recipe check = recipe - Gaussian shortfall - A3 lost, at the block's
   tolerance; a short silicon dose with no A3 entry is refused (SPEC D6-10). 2D: producer's max-over-x quantity.

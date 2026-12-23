@@ -197,7 +197,7 @@ reaches the contacts of the 0.1 um device; at -1 V it is about 0.07 um and still
 ## 8. Open questions, each with a default
 1. Driving force: `efield` (plan) or `qf`? Default `efield` for v1.1 parity, with the P1 warning; `qf` (lagged) as
    an option, no DEVSIM parity claim.
-2. Default Canali set (C-40d, hers): eq2 (plan) or Table I? Default eq2 as the plan says. At 1e17 doping and 1e4 V/cm
+2. Default Canali set (C-40d, the maintainer's choice): eq2 (plan) or Table I? Default eq2 as the plan says. At 1e17 doping and 1e4 V/cm
    the sets differ by 10 % for electrons and 1 % for holes, so the choice is visible in any high-field test.
 3. Masetti boron alpha and pc (C-07): keep 0.719 and 9.23e16 (reproduce 160.3); a clean scan would settle it.
 4. Temperature: Masetti is 300 K only (models run); Canali eq2 carries T. Default: refuse T != 300 K when Masetti is

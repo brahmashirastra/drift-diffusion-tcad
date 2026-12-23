@@ -25,7 +25,7 @@ from ..errors import RefusalError
 
 EG_SI_TEXTBOOK = 1.12  # eV, registry mat.Eg.si.300K.textbook (unverified, see module docstring)
 
-# Defaults (DEVICE-START-HERE sec. 4; handoff choice Dec 18 "yes default"): Q_f 1e10 cm^-2 default, 3e11 high case;
+# Defaults (DEVICE-START-HERE sec. 4; DD-17, maintainer decision 2026-12-18): Q_f 1e10 cm^-2 default, 3e11 high case;
 # D_it midgap 1e10 after a hydrogen anneal, 3e11 cm^-2 eV^-1 without one, (100). traps-report sec. 3.
 QF_DEFAULT = 1e10
 QF_HIGH = 3e11

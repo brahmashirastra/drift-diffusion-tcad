@@ -47,7 +47,7 @@ Device-only classes (new, defined once here):
 | T9a DEVSIM parity, float128 fixture | same model, same mesh, same constants mode | relative 1e-9 on terminal current, 1e-12 V on potential. Three DEVSIM float128 runs (two other runs and this one, built independently) agree to all 10 printed digits; a float64 prototype on DEVSIM's node set reaches 1e-15 relative with the minority-flux current (D4-08) |
 | T9b DEVSIM parity, float64 fixture | when no float128 fixture exists | max(1e-6 \|I\|, 10 x DEVSIM's own top-bottom difference); compare only where that difference is below 1e-3 |
 | T10 mesh-converged reference | a quantity compared with its converged value | relative 1e-4; successive refinements change it by about 1e-5 (D2-02, D5-16) |
-| T11 measured data | model vs a measurement with a printed uncertainty | within 2 combined sigma; marker `measured`; failing rows are reported, not release-blocking, until Adé decides |
+| T11 measured data | model vs a measurement with a printed uncertainty | within 2 combined sigma; marker `measured`; failing rows are reported, not release-blocking, until the maintainer decides |
 
 **Runtime classes and markers.** fast (< 1 s, no marker), medium (< 30 s, `@pytest.mark.medium`), slow (> 30 s,
 `@pytest.mark.slow`, nightly), devsim (needs DEVSIM installed, `@pytest.mark.devsim`, skipped if `import devsim`

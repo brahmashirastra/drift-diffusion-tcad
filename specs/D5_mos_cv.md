@@ -156,7 +156,7 @@ interface, devsim_parity constants; results `devsim/runs/d5_moscap_parity.json`)
 (`CreateOxidePotentialOnly`, `CreateSiliconOxideInterface`, `CreateOxideContact`, simple_physics.py:400-437, 77-109)
 build one in about 40 lines, and it reproduces the analytic LF curve to 5e-5. A DEVSIM LF C-V parity claim is
 therefore possible. HF needs a frozen-minority linear solve that DEVSIM does not expose directly (its small-signal
-AC with the electron equation removed would be the route; not tried). *Proposal for Adé: change C-37 from "no DEVSIM
+AC with the electron equation removed would be the route; not tried). *Proposal for the maintainer: change C-37 from "no DEVSIM
 claim" to "LF parity possible (user-built case), HF analytic and own-Poisson only".*
 
 ## 5. Edge cases and pitfalls

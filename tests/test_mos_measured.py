@@ -1,5 +1,5 @@
 """D5 measured gate: Berman & Kerr (1974) HF C-V (tolerance class T11, marker ``measured``; research/1219/cv-report.md
-findings 7-8 and sec. 3 item 4; data-report row 5). Reported, not release-blocking, until Ade decides (SPEC T11).
+findings 7-8 and sec. 3 item 4; data-report row 5). Reported, not release-blocking, until the maintainer decides (SPEC T11).
 
 Data: tests/data/measured/berman_kerr_1974_fig4_27.csv (100 kHz, n-type, N_D 4.55e15, gate diameter 521 um; the
 digitised points and the printed device values as read by the research runs; this file does not re-read the book).

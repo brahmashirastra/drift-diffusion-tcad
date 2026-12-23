@@ -190,7 +190,7 @@ Charge on contact1 = 3.45149999999999898e-13 C/cm², contact2 = −3.45150000000
   MKL as the alternative). Without it, `import devsim` fails with "Error loading math libraries". Put this in the
   repo's `benchmarks/devsim/README`.
 
-## 7. Proposed gate text (replaces the B1 row's criterion; for Adé)
+## 7. Proposed gate text (replaces the B1 row's criterion; for the maintainer)
 
 - B1: our currents vs the stored float128 reference within 1e-9 relative at 0.1 to 0.5 V using the minority-flux
   estimator, and |J(0 V)| ≤ 1e-20 A/cm²; equilibrium ψ within 1e-12 V node by node on DEVSIM's mesh. Achieved:
@@ -223,7 +223,7 @@ def test_b1_currents():
 
 1. Pin which DEVSIM? **Default: 2.13.0 (pip), source commit 3542497.** Record `devsim.get_parameter(name="info")`.
 2. Store the float128 reference JSON in the repo (small, 465 nodes) so CI needs no DEVSIM? **Default: yes.**
-3. Change ch04's B1 length and criterion (P1, section 7)? **Default: yes, as proposed; Adé decides the wording.**
+3. Change ch04's B1 length and criterion (P1, section 7)? **Default: yes, as proposed; the maintainer decides the wording.**
 4. Add a MOS LF C-V parity phase (from D5, where a user-built DEVSIM MOS capacitor agrees with the analytic LF
    curve to 5e-5)? **Default: add as "B3b, informative" in v1.0, gating only once the device MOS solver exists.**
 5. Parity at a second length (1 µm) as the 1211 report proposed? **Default: informative only; the solver run is
