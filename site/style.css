@@ -5,8 +5,8 @@
 
 :root {
   color-scheme: light;
-  --ink: #1b2430; --muted: #465160; --rule: #dfe3e8; --edge: #d3d8df; --control: #8d98a6; --panel: #f5f6f8;
-  --model: #0b4f94; --suprem: #b34700; --selected: #e4edf6;
+  --ink: #222222; --muted: #555555; --rule: #e2e2e2; --edge: #d6d6d6; --control: #8c8c8c; --panel: #f5f5f5;
+  --model: #0072b2; --bad: #b3134d; --selected: #e5f1f7;
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: #fff; color: var(--ink); font: 400 14px/1.45 "Plex Sans", Arial, sans-serif; }
@@ -20,7 +20,7 @@ a:hover { text-decoration: underline; }
 button, select, input { font: inherit; color: inherit; }
 button { background: #fff; border: 1px solid var(--control); border-radius: 2px; min-height: 32px; padding: 0 12px; cursor: pointer; }
 button:hover { border-color: var(--ink); }
-button:disabled { color: #6b7685; border-color: var(--rule); cursor: default; }
+button:disabled { color: #6e6e6e; border-color: var(--rule); cursor: default; }
 :focus-visible { outline: 2px solid var(--model); outline-offset: 1px; }
 
 .head { display: flex; align-items: center; gap: 0 24px; padding: 0 20px; border-bottom: 1px solid var(--ink); min-height: 52px; }
@@ -35,7 +35,7 @@ button:disabled { color: #6b7685; border-color: var(--rule); cursor: default; }
 .head.two .actions { margin-left: auto; }
 .status { padding: 7px 20px; font-size: 13px; color: var(--muted); background: var(--panel); border-bottom: 1px solid var(--edge); }
 .status:empty { display: none; }
-.status.bad { color: #8c1d18; }
+.status.bad { color: var(--bad); }
 
 main { display: grid; align-items: stretch; }
 main.bench { grid-template-columns: 264px minmax(0, 1fr) 304px; grid-template-areas: "conditions plots values"; }
@@ -55,7 +55,7 @@ main > section { padding: 18px 20px 24px; min-width: 0; }
 .field.wide { grid-template-columns: minmax(0, 1fr); gap: 4px; }
 .field input[type=text], .field select { font-size: 14px; color: var(--ink); background: #fff; border: 1px solid var(--control); border-radius: 2px; height: 32px; padding: 0 8px; width: 100%; }
 .field input[type=text] { font-family: "Plex Mono", ui-monospace, monospace; text-align: right; }
-.field input.bad { border-color: #8c1d18; }
+.field input.bad { border-color: var(--bad); }
 .field input[type=range] { grid-column: 1 / -1; width: 100%; height: 24px; margin: 0; accent-color: var(--model); }
 .check { display: flex; gap: 8px; align-items: center; }
 .check input { width: 16px; height: 16px; margin: 0; accent-color: var(--model); }
@@ -108,12 +108,12 @@ td.n, th.n { text-align: right; }
 .scroll { overflow-x: auto; }
 .scroll table { min-width: 460px; }
 .caveat { font-size: 13px; color: var(--muted); }
-.refusal { border: 1px solid #8c1d18; padding: 16px; max-width: 68ch; }
+.refusal { border: 1px solid var(--bad); padding: 16px; max-width: 68ch; }
 .refusal h2 { font-size: 16px; font-weight: 600; margin-bottom: 6px; }
 
 footer { display: flex; flex-wrap: wrap; gap: 6px 24px; padding: 14px 20px 28px; border-top: 1px solid var(--ink); font-size: 13px; color: var(--muted); }
 dialog { width: min(680px, calc(100vw - 32px)); border: 1px solid var(--ink); border-radius: 2px; padding: 20px; color: var(--ink); }
-dialog::backdrop { background: rgba(27, 36, 48, .4); }
+dialog::backdrop { background: rgba(0, 0, 0, .4); }
 dialog h2 { font-size: 16px; font-weight: 600; }
 dialog p { margin-top: 8px; }
 dialog .actions { justify-content: flex-end; padding: 14px 0 0; }

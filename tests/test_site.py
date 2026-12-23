@@ -133,6 +133,17 @@ def test_page_files_load_only_pyodide_from_elsewhere():
     assert "pyodide/v0.29.5/" in (ROOT / "site" / "worker.js").read_text(encoding="utf-8")
 
 
+def test_page_uses_the_palette_of_the_readme_figures():
+    ps = importlib.import_module(PAGE["package"] + ".paperstyle")
+    text = (ROOT / "site" / "app.js").read_text(encoding="utf-8")
+    named = dict(re.findall(r'\b([A-Z]+) = "(#[0-9a-f]{6})"', text))
+    assert [named[k] for k in ("BLUE", "MAGENTA", "GREEN", "VIOLET", "SKY", "GREY")] == [c.lower() for c in ps.PALETTE]
+    ramp = re.search(r"const RAMP = \[(.*?)\]", text).group(1).split(", ")
+    assert [named.get(c, c.strip('"')) for c in ramp] == [c.lower() for c in ps.RAMP]
+    assert vk.ramp(0) == ps.RAMP[0].lower() and vk.ramp(0.5) == ps.RAMP[2].lower() and vk.ramp(1) == ps.RAMP[4].lower()
+    assert named["BLUE"] in (ROOT / "site" / "style.css").read_text(encoding="utf-8")
+
+
 def test_public_files_name_no_private_repository():
     files = [*(ROOT / "site").glob("*.*"), *(ROOT / "scripts").glob("*site*.py"), ROOT / "README.md", ROOT / "CITATION.cff"]
     for f in files:

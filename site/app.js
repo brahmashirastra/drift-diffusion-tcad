@@ -28,12 +28,16 @@ function short(v) {
 }
 
 // --------------------------------------------------------------------------------------------------------- plots
+// The palette, dash order and map of the README figures (paperstyle.py; tests/test_site.py compares the two).
+const BLUE = "#0072b2", MAGENTA = "#d81b60", GREEN = "#009e73", VIOLET = "#785ef0", SKY = "#56b4e9", GREY = "#555555";
+const RAMP = ["#f2f8fc", SKY, BLUE, VIOLET, MAGENTA];
 const STYLE = {
-  model: { c: "#0b4f94", w: 2.6 }, suprem: { c: "#b34700", w: 1.7, d: "6 3" }, faint: { c: "#8d98a6", w: 1 },
-  reference: { c: "#1b2430", w: 1.4, d: "5 3" }, measured: { c: "#1b2430", w: 1.6 },
-  measured_other: { c: "#6b7685", w: 1.2 }, c1: { c: "#a85a00", w: 2, d: "9 3" }, c2: { c: "#2e7d4f", w: 2, d: "3 3" },
-  c3: { c: "#7a3e9d", w: 2, d: "10 3 2 3" }, c4: { c: "#b3261e", w: 2, d: "14 4" }, c5: { c: "#00707f", w: 2, d: "2 4" },
+  model: { c: BLUE, w: 2.4 }, suprem: { c: "#000000", w: 1.3, d: "6 3" }, faint: { c: "#b2b2b2", w: 1.4 },
+  reference: { c: GREY, w: 1.4, d: "2 3" }, measured: { c: "#000000", w: 1.5 }, measured_other: { c: GREY, w: 1.1 },
+  c1: { c: MAGENTA, w: 2, d: "8 3" }, c2: { c: GREEN, w: 2, d: "8 3 2 3" }, c3: { c: VIOLET, w: 2, d: "2 3" },
+  c4: { c: SKY, w: 2, d: "10 2 2 2 2 2" }, c5: { c: GREY, w: 2, d: "2 2" },
 };
+const styleOf = (s) => s.color ? { ...STYLE[s.role], c: s.color } : STYLE[s.role];
 const OPEN = { measured: 4.6, measured_other: 3.5 };
 const f1 = (v) => v.toFixed(1);
 
@@ -86,21 +90,21 @@ function drawPlot(plot, index, width, [L, R]) {
   for (const b of plot.bands) {
     const a = fx(b.from), z = fx(b.to), i = plot.bands.indexOf(b);
     if (z - a < 0.5) continue;
-    g.push(`<rect x="${f1(a)}" y="${T}" width="${f1(z - a)}" height="${h - T - B}" fill="${i % 2 ? "#fff" : "#f1f3f5"}"/>`);
-    if (b.label && z - a > plain(b.label).length * 7) g.push(`<text x="${f1((a + z) / 2)}" y="${T + 16}" text-anchor="middle" style="font-size:12px;fill:#465160">${richSvg(b.label)}</text>`);
+    g.push(`<rect x="${f1(a)}" y="${T}" width="${f1(z - a)}" height="${h - T - B}" fill="${i % 2 ? "#fff" : "#f2f2f2"}"/>`);
+    if (b.label && z - a > plain(b.label).length * 7) g.push(`<text x="${f1((a + z) / 2)}" y="${T + 16}" text-anchor="middle" style="font-size:12px;fill:#555555">${richSvg(b.label)}</text>`);
   }
   let grid = "", minor = "";
   for (const k of xt.major) grid += `M${f1(fx(k.v))} ${T}V${h - B}`;
   for (const k of yt.major) grid += `M${L} ${f1(fy(k.v))}H${w - R}`;
   for (const v of xt.minor) minor += `M${f1(fx(v))} ${h - B}v-5M${f1(fx(v))} ${T}v5`;
   for (const v of yt.minor) minor += `M${L} ${f1(fy(v))}h5M${w - R} ${f1(fy(v))}h-5`;
-  g.push(`<path d="${grid}" stroke="#e2e6eb" fill="none"/>`);
+  g.push(`<path d="${grid}" stroke="#e8e8e8" fill="none"/>`);
   const tags = [], hover = [], dots = [];
   g.push(`<g clip-path="url(#${id})">`);
-  for (const l of plot.hlines) g.push(`<path d="M${L} ${f1(fy(l.at))}H${w - R}" stroke="#1b2430" stroke-width="1.2"${l.label ? ' stroke-dasharray="6 3"' : ""}/>`);
-  for (const l of plot.vlines) g.push(`<path d="M${f1(fx(l.at))} ${T}V${h - B}" stroke="#1b2430" stroke-width="1.2" stroke-dasharray="6 3"/>`);
+  for (const l of plot.hlines) g.push(`<path d="M${L} ${f1(fy(l.at))}H${w - R}" stroke="#222222" stroke-width="1.2"${l.label ? ' stroke-dasharray="6 3"' : ""}/>`);
+  for (const l of plot.vlines) g.push(`<path d="M${f1(fx(l.at))} ${T}V${h - B}" stroke="#222222" stroke-width="1.2" stroke-dasharray="6 3"/>`);
   for (const s of plot.series) {
-    const st = STYLE[s.role];
+    const st = styleOf(s);
     if (s.kind === "image") { g.push(picture(s, fx, fy)); continue; }
     if (s.kind === "bars") {
       s.y.forEach((v, i) => { if (v) g.push(`<rect x="${f1(fx(s.x[i]))}" y="${f1(fy(v))}" width="${f1(Math.max(0.5, fx(s.x[i + 1]) - fx(s.x[i]) - 1))}" height="${f1(fy(Y.min) - fy(v))}" fill="${st.c}"/>`); });
@@ -129,12 +133,12 @@ function drawPlot(plot, index, width, [L, R]) {
       hover.push([px, py, x, s.y[i], s.label || (s.role.startsWith("measured") ? "Measured" : "")]);
     });
   }
-  const marker = [];
+  const marker = [], lead = styleOf(plot.series.find((s) => s.role === "model" && s.kind === "line") || { role: "model" }).c;
   if (plot.mark) {
     const mx = fx(plot.mark.x), my = fy(plot.mark.y), right = mx > w - R - 150;
     if (isFinite(mx) && isFinite(my)) {
-      marker.push(`<path d="M${f1(mx)} ${h - B}V${f1(my)}H${L}" stroke="#0b4f94" fill="none"/><circle cx="${f1(mx)}" cy="${f1(my)}" r="4.6" fill="#0b4f94"/>`);
-      if (plot.mark.text) marker.push(`<text x="${f1(mx + (right ? -9 : 9))}" y="${f1(my - 10)}" text-anchor="${right ? "end" : "start"}" style="fill:#0b4f94;font-weight:600">${richSvg(plot.mark.text)}</text>`);
+      marker.push(`<path d="M${f1(mx)} ${h - B}V${f1(my)}H${L}" stroke="${lead}" fill="none"/><circle cx="${f1(mx)}" cy="${f1(my)}" r="4.6" fill="${lead}"/>`);
+      if (plot.mark.text) marker.push(`<text x="${f1(mx + (right ? -9 : 9))}" y="${f1(my - 10)}" text-anchor="${right ? "end" : "start"}" style="fill:${lead};font-weight:600">${richSvg(plot.mark.text)}</text>`);
     }
   }
   g.push("</g>");
@@ -143,13 +147,13 @@ function drawPlot(plot, index, width, [L, R]) {
     g.push(l.v ? `<text x="${f1(fx(l.at) + 5)}" y="${T + 16}" class="in">${richSvg(l.label)}</text>`
       : `<text x="${w - R - 6}" y="${f1(fy(l.at) + (plot.mark && !big ? 15 : -6))}" text-anchor="end" class="in">${richSvg(l.label)}</text>`);
   }
-  g.push(`<path d="${minor}" stroke="#1b2430" stroke-width=".8" fill="none"/>${dots.join("")}${marker.join("")}<rect x="${L}" y="${T}" width="${w - L - R}" height="${h - T - B}" fill="none" stroke="#1b2430"/>`);
+  g.push(`<path d="${minor}" stroke="#222222" stroke-width=".8" fill="none"/>${dots.join("")}${marker.join("")}<rect x="${L}" y="${T}" width="${w - L - R}" height="${h - T - B}" fill="none" stroke="#222222"/>`);
   for (const k of xt.major) g.push(`<text x="${f1(fx(k.v))}" y="${h - B + 19}" text-anchor="middle">${k.t}</text>`);
   for (const k of yt.major) g.push(`<text x="${L - 8}" y="${f1(fy(k.v) + 4.5)}" text-anchor="end">${k.t}</text>`);
   tags.sort((a, b) => a.y - b.y);
   for (let i = 1; i < tags.length; i++) tags[i].y = Math.max(tags[i].y, tags[i - 1].y + 13);
   const over = tags.length ? tags[tags.length - 1].y - (h - B) : 0;
-  for (const k of tags) g.push(`<text x="${w - R + 6}" y="${f1(k.y + 4.5 - Math.max(0, over))}" style="${k.on ? "fill:#0b4f94;font-weight:600" : "fill:#465160"}">${richSvg(k.t)}</text>`);
+  for (const k of tags) g.push(`<text x="${w - R + 6}" y="${f1(k.y + 4.5 - Math.max(0, over))}" style="${k.on ? "fill:#222222;font-weight:600" : "fill:#555555"}">${richSvg(k.t)}</text>`);
   const label = (a, t) => richSvg(a.label) + (t.power ? ` <tspan>(× 10${superscript(t.power)})</tspan>` : "");
   g.push(`<text x="${f1(L + (w - L - R) / 2)}" y="${h - 6}" text-anchor="middle" style="font-size:14px">${label(X, xt)}</text>`);
   g.push(`<text transform="translate(14 ${f1(T + (h - T - B) / 2)}) rotate(-90)" text-anchor="middle" style="font-size:14px">${label(Y, yt)}</text>`);
@@ -157,13 +161,15 @@ function drawPlot(plot, index, width, [L, R]) {
   return { svg, hover, w, h };
 }
 
-function picture(s, fx, fy) {                                     // values 0 to 1 as white to blue
+function picture(s, fx, fy) {                                     // values 0 to 1 along RAMP, a third of full strength, white at 0
   const c = document.createElement("canvas"), rows = s.z.length, cols = s.z[0].length;
   c.width = cols; c.height = rows;
   const ctx = c.getContext("2d"), px = ctx.createImageData(cols, rows);
   s.z.forEach((row, j) => row.forEach((v, i) => {
     const k = 4 * (j * cols + i);
-    px.data[k] = 255 - 244 * v; px.data[k + 1] = 255 - 176 * v; px.data[k + 2] = 255 - 107 * v; px.data[k + 3] = 255;
+    const at = v * (RAMP.length - 1), n = Math.min(Math.floor(at), RAMP.length - 2), part = (c, m) => parseInt(c.slice(1 + 2 * m, 3 + 2 * m), 16);
+    for (let m = 0; m < 3; m++) px.data[k + m] = 255 - 0.35 * (255 - part(RAMP[n], m) - (at - n) * (part(RAMP[n + 1], m) - part(RAMP[n], m)));
+    px.data[k + 3] = 255;
   }));
   ctx.putImageData(px, 0, 0);
   const x = fx(s.x[0]), y = fy(s.y[0]);
@@ -172,7 +178,7 @@ function picture(s, fx, fy) {                                     // values 0 to
 
 function legend(plot) {
   const items = plot.series.filter((s) => s.label && s.kind !== "image" && s.kind !== "bars").map((s) => {
-    const st = STYLE[s.role];
+    const st = styleOf(s);
     const sign = s.kind === "points"
       ? `<svg width="14" height="12" aria-hidden="true"><circle cx="7" cy="6" r="4.2" ${OPEN[s.role] ? `fill="#fff" stroke="${st.c}" stroke-width="1.5"` : `fill="${st.c}"`}/></svg>`
       : `<svg width="30" height="10" aria-hidden="true"><path d="M0 5H30" stroke="${st.c}" stroke-width="${st.w}"${st.d ? ` stroke-dasharray="${st.d}"` : ""}/></svg>`;
@@ -199,7 +205,7 @@ function paintPlots(view, holder) {
       if (!best) return clear();
       const t = short(best[2]) + ", " + short(best[3]) + (best[4] ? "  " + plain(best[4]) : ""), tw = t.length * 6.6 + 14;
       const x = Math.min(d.w - tw - 2, Math.max(2, best[0] + 10)), y = best[1] > 40 ? best[1] - 32 : best[1] + 10;
-      probe.innerHTML = `<circle cx="${f1(best[0])}" cy="${f1(best[1])}" r="6.5" fill="none" stroke="#1b2430" stroke-width="1.4"/><rect x="${f1(x)}" y="${f1(y)}" width="${f1(tw)}" height="22" fill="#fff" stroke="#8d98a6"/><text x="${f1(x + 7)}" y="${f1(y + 15.5)}" style="font-size:12px" xml:space="preserve">${esc(t)}</text>`;
+      probe.innerHTML = `<circle cx="${f1(best[0])}" cy="${f1(best[1])}" r="6.5" fill="none" stroke="#222222" stroke-width="1.4"/><rect x="${f1(x)}" y="${f1(y)}" width="${f1(tw)}" height="22" fill="#fff" stroke="#999999"/><text x="${f1(x + 7)}" y="${f1(y + 15.5)}" style="font-size:12px" xml:space="preserve">${esc(t)}</text>`;
     });
   });
 }

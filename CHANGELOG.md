@@ -21,6 +21,7 @@ stored in the file.
 - Live page redesigned as a workbench: conditions, plot with the deviation from measurements, results, validity range and
   sources. Tabs: MOS capacitor, diode, junction capacitance, mobility, drift velocity and validation.
   Export CSV, Copy link (conditions in the URL), Cite, and the Python call that gives the same result.
+- The page uses the palette, dash order and concentration map of the README figures; `tests/test_site.py` compares them.
 - The page opens with every tab already computed at build time (`site/defaults.json`) and recomputes with the package
   once Pyodide has loaded. It no longer downloads matplotlib; fonts are served from `site/fonts/` (IBM Plex, OFL).
 - Refused combinations show the package's own reason.

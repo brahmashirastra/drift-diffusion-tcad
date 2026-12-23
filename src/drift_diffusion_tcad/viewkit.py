@@ -19,9 +19,23 @@ import warnings
 
 import numpy as np
 
+from .paperstyle import PALETTE, RAMP
+
 _SUP = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")
 ROLES = ("model", "suprem", "measured", "measured_other", "faint", "reference", "c1", "c2", "c3", "c4", "c5")
 KINDS = ("line", "points", "bars", "image")
+
+
+# -------------------------------------------------------------------------------------------------------- colours
+MAGENTA = PALETTE[1]
+
+
+def ramp(f):
+    """Colour at f (0 to 1) along the README figures' map: white, sky, blue, violet, magenta."""
+    f = min(max(float(f), 0.0), 1.0) * (len(RAMP) - 1)
+    i = min(int(f), len(RAMP) - 2)
+    a, b = ([int(c[k:k + 2], 16) for k in (1, 3, 5)] for c in RAMP[i:i + 2])
+    return "#" + "".join(f"{round(p + (f - i) * (q - p)):02x}" for p, q in zip(a, b))
 
 
 # ------------------------------------------------------------------------------------------------- numbers as text
@@ -90,13 +104,14 @@ def axis(label, lo, hi, scale="linear"):
     return {"label": label, "min": lo, "max": hi, "scale": scale}
 
 
-def line(x, y, role="model", label=None, tag=None):
-    """A curve. ``label`` puts it in the legend and names its CSV column; ``tag`` is written at its right end."""
-    return _series("line", x, y, role, label, tag)
+def line(x, y, role="model", label=None, tag=None, color=None):
+    """A curve. ``label`` puts it in the legend and names its CSV column; ``tag`` is written at its right end;
+    ``color`` replaces the colour of its role."""
+    return _series("line", x, y, role, label, tag, color)
 
 
-def points(x, y, role="measured", label=None):
-    return _series("points", x, y, role, label, None)
+def points(x, y, role="measured", label=None, color=None):
+    return _series("points", x, y, role, label, None, color)
 
 
 def bars(edges, heights, role="model", label=None):
@@ -116,7 +131,7 @@ def image(x, y, z, label):
             "z": np.round(np.clip(z, 0.0, 1.0), 3).tolist()}
 
 
-def _series(kind, x, y, role, label, tag):
+def _series(kind, x, y, role, label, tag, color):
     if role not in ROLES:
         raise ValueError(f"unknown role {role!r}")
     s = {"kind": kind, "role": role, "label": label, "x": _clean(x), "y": _clean(y)}
@@ -124,6 +139,8 @@ def _series(kind, x, y, role, label, tag):
         raise ValueError(f"series {label!r}: {len(s['x'])} x values, {len(s['y'])} y values")
     if tag is not None:
         s["tag"] = str(tag)
+    if color is not None:
+        s["color"] = color
     return s
 
 
