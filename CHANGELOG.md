@@ -6,6 +6,26 @@ stored in the file.
 
 ## [Unreleased]
 
+## [v0.0.1] - 2026-12-22
+
+### Added
+- `drift_diffusion_tcad.views`: one function per tab of the live page. Each returns curves, points, tables, validity and sources as a
+  plain dictionary, without matplotlib (`viewkit.py`, identical in the three repositories). `tests/test_views.py` holds
+  them to the notebook figures and the README.
+- Validation tab: Berman and Kerr 1974 C-V, Sproul and Green 1991 at 300 K and from 275 to 375 K, Neugroschel and Lindholm 1979 and, labelled as another code, DEVSIM;
+  median and worst deviation per data set, then the selected set point by point.
+- `scripts/make_measured_reference.py` and `data/measured_comparison.json`: the measured diode data beside the package's
+  results, taken from the measured-data tests and recomputed by `tests/test_views.py`.
+
+### Changed
+- Live page redesigned as a workbench: conditions, plot with the deviation from measurements, results, validity range and
+  sources. Tabs: MOS capacitor, diode, junction capacitance, mobility, drift velocity and validation.
+  Export CSV, Copy link (conditions in the URL), Cite, and the Python call that gives the same result.
+- The page uses the palette, dash order and concentration map of the README figures; `tests/test_site.py` compares them.
+- The page opens with every tab already computed at build time (`site/defaults.json`) and recomputes with the package
+  once Pyodide has loaded. It no longer downloads matplotlib; fonts are served from `site/fonts/` (IBM Plex, OFL).
+- Refused combinations show the package's own reason.
+
 ## [v0.0.0] - 2026-12-20
 
 First release (package 0.0.0). Built 2026-12-19 and 2026-12-20 from specs D0-D9; the DEVSIM parity gates and the figure
