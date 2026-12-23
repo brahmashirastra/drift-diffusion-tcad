@@ -25,6 +25,7 @@ stored in the file.
 - The page opens with every tab already computed at build time (`site/defaults.json`) and recomputes with the package
   once Pyodide has loaded. It no longer downloads matplotlib; fonts are served from `site/fonts/` (IBM Plex, OFL).
 - Refused combinations show the package's own reason.
+- Labels of horizontal lines sit below the line, clear of the marker's label.
 
 ## [v0.0.0] - 2026-12-20
 

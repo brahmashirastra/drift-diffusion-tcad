@@ -145,7 +145,7 @@ function drawPlot(plot, index, width, [L, R]) {
   for (const l of [...plot.vlines.map((v) => ({ ...v, v: 1 })), ...plot.hlines]) {
     if (!l.label) continue;
     g.push(l.v ? `<text x="${f1(fx(l.at) + 5)}" y="${T + 16}" class="in">${richSvg(l.label)}</text>`
-      : `<text x="${w - R - 6}" y="${f1(fy(l.at) + (plot.mark && !big ? 15 : -6))}" text-anchor="end" class="in">${richSvg(l.label)}</text>`);
+      : `<text x="${w - R - 6}" y="${f1(fy(l.at) + (plot.mark && fy(l.at) + 18 < h - B ? 15 : -6))}" text-anchor="end" class="in">${richSvg(l.label)}</text>`);
   }
   g.push(`<path d="${minor}" stroke="#222222" stroke-width=".8" fill="none"/>${dots.join("")}${marker.join("")}<rect x="${L}" y="${T}" width="${w - L - R}" height="${h - T - B}" fill="none" stroke="#222222"/>`);
   for (const k of xt.major) g.push(`<text x="${f1(fx(k.v))}" y="${h - B + 19}" text-anchor="middle">${k.t}</text>`);
